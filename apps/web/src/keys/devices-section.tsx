@@ -18,6 +18,7 @@ import {
   startRotation,
   tellApart,
 } from "@pocket/shared";
+import { useRouter } from "next/navigation";
 import {
   useCallback,
   useEffect,
@@ -47,13 +48,16 @@ import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
+import { otherKey } from "./envelope";
 import { provider, useKeysDevice } from "./gate";
+import { unanswered } from "./gate-logic";
+import { keysErrorMessage } from "./key-errors";
 import {
-  catchUp,
   ROTATION_DONE,
   rotationProgress as runningProgress,
   runWebRotation,
   subscribeRotation,
+  WordsToNoteError,
 } from "./rotation";
 
 type Open =
@@ -68,12 +72,16 @@ export function DevicesSection() {
   // The store as it is when a removal runs; a sync renders nothing here (Y3).
   const latest = useLatestStore();
   const snackbar = useSnackbar();
+  const router = useRouter();
   // _Aujourd’hui_ on a device's row: the store's corrected clock (R4).
   const today = useToday();
   const online = useOnline();
   const [own, setMe] = useState<MeResponse | null>(null);
-  // Until this section's own answer (offline), the list the mode's gate read.
-  const gateMe = useSyncMode()?.me ?? null;
+  // Until this section's own answer (offline), the list the mode's gate read;
+  // read again through it, so the sign-out dialog has the same one.
+  const mode = useSyncMode();
+  const gateMe = mode?.me ?? null;
+  const recheck = mode?.recheck;
   const me = own ?? gateMe;
   const [open, setOpen] = useState<Open>(null);
   // The rotation runs once per tab (the gate resumes a saved one).
@@ -88,7 +96,10 @@ export function DevicesSection() {
   const revision = useRecordRevision();
   const list = useRef<HTMLUListElement>(null);
 
-  const load = useCallback(() => api.me().then(setMe, () => {}), []);
+  const load = useCallback(
+    () => (recheck ? recheck() : api.me()).then(setMe, () => {}),
+    [recheck],
+  );
   // Again when the connection comes back, and each time the page does: a
   // phone may have added or removed a device meanwhile (B1).
   useEffect(() => {
@@ -117,12 +128,19 @@ export function DevicesSection() {
     try {
       // The outbox empty first (the rotation's first condition).
       if (lost) {
-        const caught = await catchUp(latest).then(
-          () => true,
-          () => false,
+        const { catchUp } = await import("./rotation-operations");
+        const failed = await catchUp(latest).then(
+          () => null,
+          (error: unknown) => error,
         );
-        if (!caught) {
-          snackbar.show(C.online);
+        if (failed) {
+          snackbar.show(
+            otherKey(failed)
+              ? (await import("./new-words-copy")).NEW_WORDS.addAgain
+              : unanswered(failed)
+                ? C.online
+                : keysErrorMessage(failed),
+          );
           return;
         }
       }
@@ -155,7 +173,13 @@ export function DevicesSection() {
       });
       if (switched) snackbar.show(deviceRevoked(row.label, true));
     } catch (error) {
-      snackbar.show(apiErrorMessage(error));
+      if (error instanceof WordsToNoteError) {
+        // It is removed already; the new key waits for its words (/phrase).
+        snackbar.show(deviceRevoked(row.label, false));
+        router.push("/phrase");
+        return;
+      }
+      snackbar.show(keysErrorMessage(error));
     }
   };
 

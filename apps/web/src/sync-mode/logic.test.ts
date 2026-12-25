@@ -242,6 +242,11 @@ describe("copy", () => {
     expect(stillOff("Pixel 8")).toBe(
       "La synchronisation est toujours désactivée sur Pixel 8.",
     );
+    // The phone that kept the budget was removed: none to name.
+    expect(stillOff(null)).toBe("La synchronisation est toujours désactivée.");
+    expect(dataHomeBody(null, "")).toBe(
+      "La synchronisation est désactivée, et le téléphone qui gardait ton budget n’est plus dans ton Pocket.",
+    );
     expect(dataHomeBody("Pixel 8", "vu il y a 2 jours")).toBe(
       "Tes données sont sur ton téléphone Pixel 8 (vu il y a 2 jours). La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.",
     );
@@ -313,7 +318,7 @@ describe("turning sync off from this browser (never the home)", () => {
       api: {
         pocketSyncMode: async ({ body }) => {
           calls.push(
-            `sync-mode ${body.mode} ${body.mode === "local" ? body.homeDeviceId : ""}`,
+            `sync-mode ${body.mode} ${body.mode === "local" ? body.homeDeviceId : ""} ${body.proof}`,
           );
           return {
             homeDevice: { id: PIXEL8, label: "Pixel 8", pulledSeq: 41 },
@@ -321,6 +326,7 @@ describe("turning sync off from this browser (never the home)", () => {
         },
       },
       phone: { id: PIXEL8, label: "Pixel 8" },
+      proof: "held",
       keepOwnUnsent: async (home) => {
         calls.push(`keep past ${home.pulledSeq}`);
         return 2;
@@ -328,7 +334,7 @@ describe("turning sync off from this browser (never the home)", () => {
       mark: (m) => marks.push(m),
     });
     expect(kept).toBe(2);
-    expect(calls).toEqual([`sync-mode local ${PIXEL8}`, "keep past 41"]);
+    expect(calls).toEqual([`sync-mode local ${PIXEL8} held`, "keep past 41"]);
     const base = { homeId: PIXEL8, homeLabel: "Pixel 8" };
     expect(marks).toEqual([
       { ...base, pulledSeq: null, kept: false },

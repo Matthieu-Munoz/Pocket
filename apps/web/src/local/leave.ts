@@ -3,13 +3,13 @@
 // (its store and its key). With sync on, the budget stays encrypted on the
 // server and the other devices; changes still in the outbox are on neither,
 // so they never go without the typed _SUPPRIMER_.
-import { ApiError } from "@pocket/shared";
+import { isPocketAnswer } from "@/lib/pocket-answer";
 
-/** Changes this browser hasn't sent yet: signing out would lose them. */
-export class UnsentChangesError extends Error {
-  constructor(readonly unsent: number) {
-    super(`${unsent} unsent change(s) on this browser`);
-    this.name = "UnsentChangesError";
+/** What would go isn't what the person confirmed: asked again, nothing moved. */
+export class StakesMovedError extends Error {
+  constructor() {
+    super("leave: not what was confirmed");
+    this.name = "StakesMovedError";
   }
 }
 
@@ -48,46 +48,48 @@ export async function unsentAfterPush({
 }
 
 /**
- * Counts the unsent changes, then `logout`, then `wipe`.
- * - Unsent changes and no `lossConfirmed` (the typed _SUPPRIMER_): stops
- *   before the session ends with `UnsentChangesError` (the dialog asks).
- *   A count that fails stops too (rethrown): nothing goes unchecked.
- * - A session already ended elsewhere (401) is signed out too. Any other
- *   failure keeps the copy and is rethrown (the dialog says why).
- * - A wipe that fails is not a reason to stay signed in: the next sign-in
- *   on this browser opens over what is left.
+ * `agree`, then `logout`, then `wipe`.
+ * - `agree` resolves with the last edit the person's confirmation covers. It
+ *   fails when what would go isn't what they were shown
+ *   (`StakesMovedError`, the dialog asks again) or can't be counted: nothing
+ *   goes unchecked, and the session stays.
+ * - A session already ended elsewhere (Pocket's own 401) is signed out too;
+ *   after any other failure of `logout` (`askSignOut`: not even its answer
+ *   lost) the copy stays and it is rethrown (the dialog says why).
+ * - A wipe that fails is not a reason to stay signed in: `wipeFailed` has
+ *   the sign-in page say so, and the next sign-in opens over what is left.
  *
  * `holdRedirect` (`holdSignInRedirect`) is taken first, so a sync whose 401
  * comes from this very sign-out doesn't leave for /connexion mid-wipe; it is
  * let go only when the browser stays signed in (the caller navigates).
  */
 export async function signOutAndWipe({
-  unsent,
+  agree,
   logout,
   wipe,
-  lossConfirmed = false,
+  wipeFailed = () => {},
   holdRedirect = noHold,
 }: {
-  unsent: () => Promise<number>;
-  logout: () => Promise<unknown>;
-  wipe: () => Promise<void>;
-  lossConfirmed?: boolean;
+  agree: () => Promise<number>;
+  logout: (through: number) => Promise<unknown>;
+  wipe: (through: number) => Promise<void>;
+  wipeFailed?: () => void;
   holdRedirect?: () => () => void;
 }): Promise<void> {
   const release = holdRedirect();
+  let through: number;
   try {
-    const waiting = await unsent();
-    if (waiting > 0 && !lossConfirmed) throw new UnsentChangesError(waiting);
+    through = await agree();
     try {
-      await logout();
+      await logout(through);
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) throw error;
+      if (!(isPocketAnswer(error) && error.status === 401)) throw error;
     }
   } catch (error) {
     release();
     throw error;
   }
-  await wipe().catch(() => undefined);
+  await wipe(through).catch(() => wipeFailed());
 }
 
 /**

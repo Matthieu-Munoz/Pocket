@@ -4,9 +4,17 @@ import {
   createApiClient,
   ERROR_MESSAGES,
   type FetchLike,
+  type Id,
 } from "@pocket/shared";
 import { signInHref } from "@/app/connexion/next-path";
-import { LeaderLostError, NoLeaderError, NotPulledError } from "@/local/tabs";
+import { openIdentity, watchIdentity } from "@/local/identity";
+import {
+  LeaderLostError,
+  LeaderSilentError,
+  NoLeaderError,
+  NotPulledError,
+} from "@/local/tabs";
+import { budgetUsed } from "@/local/wipe-mark";
 import { placeOnScreen } from "@/ui/pocket/entry";
 import type { ApiOutcome } from "@/ui/pocket/online";
 import { rememberPlace } from "@/ui/pocket/return-place";
@@ -115,18 +123,41 @@ function errorCodeOf(text: string): string | null {
   }
 }
 
+/** Wraps fetch so a call the open store's session answered says its budget is in use (`budgetUsed`). */
+export function notesUse(
+  inner: FetchLike,
+  used: (pocketId: Id) => unknown = budgetUsed,
+): FetchLike {
+  return async (url, init) => {
+    const is = openIdentity();
+    const res = await inner(url, init);
+    if (is && res.ok && !url.startsWith(SIGN_IN_ROUTES)) void used(is.pocketId);
+    return res;
+  };
+}
+
+/** The browser's fetch as every API call makes it: tracked, the sign-in on a 401, the open store closed once the session is another's. */
+export const pageFetch = (): FetchLike =>
+  notesUse(
+    watchIdentity(
+      signInOnExpiry(
+        trackedFetch((url, init) =>
+          (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
+        ),
+      ),
+    ),
+  );
+
 export const api = createApiClient({
   baseUrl: "",
-  fetch: signInOnExpiry(
-    trackedFetch((url, init) =>
-      (globalThis as unknown as { fetch: FetchLike }).fetch(url, init),
-    ),
-  ),
+  fetch: pageFetch(),
+  getIdentity: openIdentity,
 });
 
 /** The French message to show for a failed call, or a write the store refused. */
 export function apiErrorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
+  if (error instanceof LeaderSilentError) return OTHER_TAB;
   if (
     error instanceof NoLeaderError ||
     error instanceof LeaderLostError ||
@@ -136,6 +167,10 @@ export function apiErrorMessage(error: unknown): string {
   }
   return ERROR_MESSAGES.network;
 }
+
+/** The tab that holds this browser's store can't answer (`LeaderSilentError`). */
+export const OTHER_TAB =
+  "Un autre onglet de Pocket ne répond pas. Ferme-le, puis réessaie.";
 
 /**
  * A write the browser's store didn't take (no leader tab, the store not

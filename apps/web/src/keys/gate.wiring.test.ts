@@ -14,6 +14,8 @@ const entry = `
   import { createRoot } from "react-dom/client";
   import { approvePairing, bytesToBase64url, encodePairingAnswer, webCryptoProvider } from "@pocket/shared";
   import { KeyGate } from "@/keys/gate";
+  import { saveRotation } from "@/keys/rotation";
+  import { phraseVault } from "@/keys/vault";
   import { LocalStoreHost } from "@/local/react";
   import { SnackbarProvider } from "@/ui/system/snackbar";
 
@@ -28,7 +30,20 @@ const entry = `
   window.fetch = async (url) => {
     const path = String(url);
     const json = (body, status = 200) => new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
-    if (path.endsWith("/api/me")) return json({ user, pocket: { id: ID(8), syncMode: "cloud", homeDevice: null, keyEpoch: 2, pendingKeyEpoch: null }, deviceId: ID(1), devices: [device, { ...device, id: ID(2) }] });
+    if (path.endsWith("/api/keys/rotate")) {
+      window.commits = (window.commits ?? 0) + 1;
+      return json({ error: { code: "internal", message: "" } }, 503);
+    }
+    if (path.endsWith("/api/health")) {
+      if (window.health === "none") throw new TypeError("offline");
+      return json({ ok: true });
+    }
+    if (path.endsWith("/api/me") && window.meFails) {
+      window.meAsked = (window.meAsked ?? 0) + 1;
+      if (window.meFails-- > 0) throw new TypeError("offline");
+    }
+    if (path.endsWith("/api/me")) window.meRead = (window.meRead ?? 0) + 1;
+    if (path.endsWith("/api/me")) return json({ user, pocket: { id: ID(8), syncMode: "cloud", homeDevice: null, keyEpoch: window.epoch ?? 2, pendingKeyEpoch: null }, deviceId: ID(1), devices: [device, { ...device, id: ID(2) }] });
     if (path.endsWith("/api/pairings")) return json({ id: ID(7), expiresAt: new Date(Date.now() + 300_000).toISOString() });
     if (path.includes("/api/pairings/")) {
       // The phone's side, from the code on the page.
@@ -39,6 +54,13 @@ const entry = `
     }
     return json({ error: { code: "not_found", message: path } }, 404);
   };
+  const asked = new URLSearchParams(location.search);
+  if (asked.has("words")) {
+    const words = Array.from({ length: 12 }, (_, i) => "mot" + i);
+    await phraseVault().keep(ID(8), words, { remember: true, noted: true });
+  }
+  if (asked.has("rotation"))
+    await saveRotation(ID(8), { pocketId: ID(8), epoch: 3, dataKey: new Uint8Array(32).fill(9), step: "commit", uploaded: 0, newWords: asked.has("words") ? [] : null });
   createRoot(document.getElementById("root")).render(
     h("div", null, h(LocalStoreHost, null, h(SnackbarProvider, null,
       h(KeyGate, { known: { pocketId: ID(8), deviceId: ID(1) }, devKey: null, pinnedToday: "2026-12-10", testDoor: true, legacyOwner: false },
@@ -92,6 +114,243 @@ async function firstSync(exit: string, remember = true) {
 
 const opacity = (p: Page) =>
   p.locator(cover).evaluate((el) => Number(getComputedStyle(el).opacity));
+
+describe("a copy under a key nothing here holds", () => {
+  const paired = async (unsent: number) => {
+    await page?.close();
+    page = await harness.open("", 390, storeDouble);
+    await page.locator("[data-pairing-code]").waitFor();
+    await page.evaluate(`window.otherCopy = ${unsent}; window.approve = true`);
+    await page.getByRole("alertdialog").waitFor();
+    return page;
+  };
+  const unlocks = (p: Page) => p.evaluate("window.unlocks");
+
+  it("says how many changes can't be carried over, and goes on only with SUPPRIMER typed", async () => {
+    const p = await paired(3);
+    const dialog = p.getByRole("alertdialog");
+    expect(await dialog.textContent()).toContain(
+      "3 modifications n’ont pas été envoyées et ne pourront pas être reprises.",
+    );
+    const go = dialog.getByRole("button", { name: "Supprimer" });
+    expect(await go.isDisabled()).toBe(true);
+    expect(await unlocks(p)).toEqual([{ remember: true }]);
+    if (process.env.GATE_SHOTS)
+      await p.screenshot({ path: `${process.env.GATE_SHOTS}/other-copy.png` });
+    await dialog.getByRole("textbox").fill("SUPPRIMER");
+    await go.click();
+    await p.locator(cover).waitFor();
+    expect(await unlocks(p)).toEqual([
+      { remember: true },
+      { remember: true, startAgain: true },
+    ]);
+  });
+
+  it("nothing unsent: a plain question; Annuler keeps the copy, says why, and gives a new code", async () => {
+    const p = await paired(0);
+    await p.evaluate("window.approve = false");
+    const dialog = p.getByRole("alertdialog");
+    expect(await dialog.getByRole("textbox").count()).toBe(0);
+    await dialog.getByRole("button", { name: "Annuler" }).click();
+    await p
+      .getByText(
+        "Ce navigateur garde toujours une copie sous une ancienne clé.",
+      )
+      .waitFor();
+    await p.locator("[data-pairing-code]").waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    expect(await unlocks(p)).toEqual([{ remember: true }]);
+    await p.evaluate("window.approve = true");
+    await p
+      .getByRole("alertdialog")
+      .getByRole("button", { name: "Repartir" })
+      .click();
+    await p.locator(cover).waitFor();
+  });
+});
+
+describe("the page of a browser without its key can't load", () => {
+  const blocked = async (health: "ok" | "none") => {
+    await page?.close();
+    page = await harness.open("", 390, async (p) => {
+      await storeDouble(p);
+      await p.addInitScript(`window.health = "${health}"`);
+      await p.route(/\/src\/keys\/unlock\.tsx/, (route) => route.abort());
+    });
+    return page;
+  };
+
+  it("offline: it says so, and Réessayer brings it", async () => {
+    const p = await blocked("none");
+    const again = p.getByRole("button", { name: "Réessayer" });
+    await again.waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    expect(await p.getByText(/changé de version/).count()).toBe(0);
+  });
+
+  it("its file went with an earlier version: Recharger loads the page anew", async () => {
+    const p = await blocked("ok");
+    await p
+      .getByText("Pocket a changé de version. Recharge la page.")
+      .waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    await p.unroute(/\/src\/keys\/unlock\.tsx/);
+    await p.getByRole("button", { name: "Recharger" }).click();
+    await p.locator("[data-pairing-code]").waitFor();
+  });
+});
+
+describe("locked, with a change of key left at its commit", () => {
+  it("while the server says nothing of it, no other key is asked for, and it is asked again", async () => {
+    await page?.close();
+    page = await harness.open("rotation", 390, storeDouble);
+    const p = page;
+    const commits = () => p.evaluate("window.commits ?? 0");
+    await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(1);
+    expect(await p.locator("[data-pairing-code]").count()).toBe(0);
+    expect(await p.getByRole("alert").count()).toBe(0);
+  }, 30_000);
+});
+
+describe("words noted here whose change of key isn't through", () => {
+  it("goes on by itself back online, and at the next sync that ends well", async () => {
+    await page?.close();
+    page = await harness.open("rotation&words", 390, storeDouble);
+    const p = page;
+    const commits = () => p.evaluate("window.commits ?? 0") as Promise<number>;
+    /** Once nothing asks any more. */
+    const still = async () => {
+      let before = -1;
+      for (let now = await commits(); now !== before; now = await commits()) {
+        before = now;
+        await p.waitForTimeout(700);
+      }
+      return before;
+    };
+    await p.evaluate(`{
+      window.heldKey = { epoch: 2, proof: "${"A".repeat(43)}" };
+      store({ phase: "ready", sync: window.pulled });
+    }`);
+    await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(0);
+    const silent = await still();
+    await p.context().setOffline(true);
+    await p.waitForTimeout(100);
+    await p.context().setOffline(false);
+    await expect.poll(commits).toBeGreaterThan(silent);
+    const online = await still();
+    const synced = (minute: number) =>
+      p.evaluate(
+        `store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:0${minute}:00.000Z" } })`,
+      );
+    // A server that answers nothing for a while, then does, is no return of
+    // the connection: the page was never offline.
+    await p.evaluate(`{
+      window.realFetch = window.fetch;
+      window.pings = 0;
+      window.fetch = async (url, init) => {
+        if (String(url).endsWith("/api/health")) window.pings++;
+        return window.realFetch(url, init);
+      };
+    }`);
+    await expect
+      .poll(() => p.evaluate("window.pings"), { timeout: 20_000 })
+      .toBeGreaterThan(0);
+    expect(await still()).toBe(online);
+    // Two failures: each try may send every record, so not at once.
+    await synced(5);
+    expect(await still()).toBe(online);
+    await p.evaluate(
+      `{ const now = Date.now; Date.now = () => now() + 120_000; }`,
+    );
+    await synced(7);
+    await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(online);
+    const last = await still();
+    await p.waitForTimeout(6_000);
+    expect(await commits()).toBe(last);
+  }, 30_000);
+});
+
+describe("another device changed the key, and there is nothing to send here", () => {
+  it("the page shown again reads it, and asks to be added", async () => {
+    await page?.close();
+    page = await harness.open("", 390, storeDouble);
+    const p = page;
+    await p.locator("[data-pairing-code]").waitFor();
+    const shown = () =>
+      p.evaluate(`document.dispatchEvent(new Event("visibilitychange"))`);
+    const reads = () => p.evaluate("window.meRead") as Promise<number>;
+    await p.evaluate(`{
+      window.heldKey = { epoch: 2, proof: "${"A".repeat(43)}" };
+      store({ phase: "ready", sync: window.pulled });
+    }`);
+    await p.locator("#budget").waitFor();
+    await p.waitForTimeout(500);
+    const before = await reads();
+    await shown();
+    await expect.poll(reads).toBe(before + 1);
+    await p.waitForTimeout(300);
+    // The same key: one read, no check.
+    expect(await reads()).toBe(before + 1);
+    expect(await p.locator("#budget").isVisible()).toBe(true);
+    await p.evaluate("window.epoch = 3");
+    await shown();
+    await p.locator("[data-pairing-code]").waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    // Added in another tab: the store syncs under the new key in all of them.
+    const synced = (held: number, minute: number) =>
+      p.evaluate(`{
+        window.heldKey = { epoch: ${held}, proof: "${"A".repeat(43)}" };
+        store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:0${minute}:00.000Z" } });
+      }`);
+    await synced(2, 1);
+    await p.waitForTimeout(300);
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    await synced(3, 2);
+    await expect.poll(() => p.locator("#budget").isVisible()).toBe(true);
+  });
+});
+
+describe("a key the relay refuses", () => {
+  it("a check cut by the network is made again at a later refused sync, not at each one, until it says to pair again", async () => {
+    await page?.close();
+    page = await harness.open("", 390, storeDouble);
+    const p = page;
+    await p.locator("[data-pairing-code]").waitFor();
+    const refusedSync = () =>
+      p.evaluate(`(async () => {
+        store({ phase: "ready", sync: { ...window.pulled, state: "syncing" } });
+        await new Promise((r) => setTimeout(r, 50));
+        store({ phase: "ready", sync: { ...window.pulled, state: "failed", error: "epoch_stale" } });
+        await new Promise((r) => setTimeout(r, 100));
+      })()`);
+    const later = (ms: number) =>
+      p.evaluate(`{ const now = Date.now; Date.now = () => now() + ${ms}; }`);
+    const asked = () => p.evaluate("window.meAsked ?? 0");
+    await p.evaluate(`{
+      window.heldKey = { epoch: 1, proof: "${"A".repeat(43)}" };
+      window.meFails = 1000;
+      store({ phase: "ready", sync: window.pulled });
+    }`);
+    await refusedSync();
+    const first = await asked();
+    expect(first).toBeGreaterThan(0);
+    // Too soon: nothing more is asked.
+    await refusedSync();
+    await refusedSync();
+    expect(await asked()).toBe(first);
+    await later(60_000);
+    await refusedSync();
+    expect(await asked()).toBe((first as number) + 1);
+    // Nothing asks by itself.
+    await later(3_600_000);
+    await p.waitForTimeout(200);
+    expect(await asked()).toBe((first as number) + 1);
+    await p.evaluate("window.meFails = 0");
+    await refusedSync();
+    await p.locator("[data-pairing-code]").waitFor();
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+  });
+});
 
 describe("the first sync's cover (WR30)", () => {
   it("covers at once, keeps its last words as it fades over the budget, then is gone", async () => {

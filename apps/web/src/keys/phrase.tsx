@@ -14,16 +14,24 @@ import {
   wordLabel,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { useLatestStore } from "@/lib/latest-store";
+import { useStoreActions } from "@/local";
 import { useToday } from "@/local/react";
 import { Button } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { Icon } from "@/ui/system/icon";
+import { Reveal } from "@/ui/system/reveal";
+import { useSnackbar } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
-import { useKeysDevice } from "./gate";
-import { phraseChanged, usePhraseOrLeave } from "./use-phrase";
-import { phraseVault } from "./vault";
+import { changedElsewhere, otherKey } from "./envelope";
+import { envelopeDeps, useKeysDevice } from "./gate";
+import { NEW_WORDS } from "./new-words-copy";
+import { rotationWords } from "./rotation-key";
+import { usePhraseOrLeave } from "./shown-phrase";
+import { phraseChanged } from "./use-phrase";
+import { type KeptPhrase, phraseVault } from "./vault";
 
 /** _Retour_ (09-content § Back a step): the kit's way back to the words. */
 const BACK = "Retour";
@@ -31,6 +39,106 @@ const BACK = "Retour";
 /** The reading page (recovery-phrase.md § Web layout), with the app's side margins. */
 const PAGE =
   "mx-auto flex max-w-180 flex-col gap-4 px-4 py-4 medium:px-6 expanded:px-8";
+
+/**
+ * _C’est noté_: the words the page shows are marked here, or, new ones (a
+ * change of key's, or /phrase/new's), put in place of the old ones. Resolves
+ * true when they are. False, `note` says which words open the budget, and the
+ * page stays with the same ones; another device's change leaves for Réglages.
+ */
+function useNoteWords() {
+  const device = useKeysDevice();
+  const { dataKey, syncNow } = useStoreActions();
+  const latest = useLatestStore();
+  const router = useRouter();
+  const snackbar = useSnackbar();
+  const [note, setNote] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const noteWords = useCallback(
+    async (kept: KeptPhrase): Promise<boolean> => {
+      if (!device) return false;
+      const { pocketId } = device;
+      const ofKey = !kept.next && rotationWords(pocketId) !== null;
+      if (!kept.next && !ofKey) {
+        // Not kept as noted: on all the same, Home's reminder asks again.
+        await phraseVault()
+          .markNoted(pocketId)
+          .then(phraseChanged)
+          .catch(() => {});
+        return true;
+      }
+      setBusy(true);
+      setNote(null);
+      try {
+        if (ofKey) {
+          const { takeRotationWords } = await import("./launch");
+          const why = await takeRotationWords(
+            {
+              pocketId,
+              envelope: envelopeDeps(),
+              store: latest,
+              refused: false,
+              say: snackbar.show,
+            },
+            kept.words,
+          );
+          setNote(why);
+          return why === null;
+        }
+        const { takeNewWords, newWordsMessage } = await import("./new-words");
+        try {
+          const deps = { ...envelopeDeps(), keys: { recall: dataKey } };
+          await takeNewWords(deps, pocketId, kept.words);
+          return true;
+        } catch (error) {
+          if (changedElsewhere(error) || otherKey(error)) {
+            snackbar.show(newWordsMessage(error));
+            router.replace("/settings");
+            // Under another key now, this browser is asked to be added again.
+            if (otherKey(error)) syncNow();
+          } else setNote(newWordsMessage(error));
+        }
+      } catch {
+        // Its code couldn't come: nothing was sent now.
+        setNote(
+          kept.waits === "unsure"
+            ? NEW_WORDS.unsure
+            : `${NEW_WORDS.notYet} ${NEW_WORDS.retry}`,
+        );
+      } finally {
+        setBusy(false);
+      }
+      return false;
+    },
+    [device, dataKey, syncNow, latest, router, snackbar],
+  );
+  return { noteWords, note, busy };
+}
+
+/** What the page says of new words noted before, not surely in place. */
+const stillWaits = ({ waits }: KeptPhrase): string | null =>
+  waits === "unsure" ? NEW_WORDS.unsure : waits ? NEW_WORDS.notYet : null;
+
+/** Why the new words aren't in place, over the buttons. */
+function NotInPlace({
+  note,
+  className,
+}: {
+  note: string | null;
+  className: string;
+}) {
+  return (
+    <Reveal show={note !== null} className={className}>
+      <p
+        role="status"
+        className="flex items-center gap-2 rounded-medium border border-outline-variant p-3 text-body-medium"
+      >
+        <Icon name="info" size={20} className="shrink-0" />
+        {note}
+      </p>
+    </Reveal>
+  );
+}
 
 function Warning() {
   return (
@@ -70,9 +178,11 @@ export function WordGrid({ words }: { words: readonly string[] }) {
   );
 }
 
-export function PhraseScreen() {
+/** `fresh`: /phrase/new, the words that will replace the ones in use. */
+export function PhraseScreen({ fresh = false }: { fresh?: boolean }) {
   const device = useKeysDevice();
-  const kept = usePhraseOrLeave(device?.pocketId ?? null);
+  const kept = usePhraseOrLeave(device?.pocketId ?? null, fresh);
+  const { noteWords, note: notInPlace, busy } = useNoteWords();
   const router = useRouter();
   const titleRef = useRef<HTMLHeadingElement>(null);
   const noting = useRef(false);
@@ -82,15 +192,19 @@ export function PhraseScreen() {
     titleRef.current?.focus();
   }, []);
 
+  // What the last press said holds while nothing settled it since.
+  const settled = kept?.noted && !kept.waits && !kept.doubted;
+  const said = settled
+    ? null
+    : (notInPlace ?? (kept ? stillWaits(kept) : null));
+
   const note = () => {
-    if (!device || noting.current) return;
+    if (!kept || noting.current) return;
     noting.current = true;
-    const goOn = () => router.push("/");
-    // Not kept as noted: on all the same, Home's reminder asks again.
-    phraseVault()
-      .markNoted(device.pocketId)
-      .then(phraseChanged)
-      .then(goOn, goOn);
+    void noteWords(kept).then((done) => {
+      if (done) router.push("/");
+      else noting.current = false;
+    });
   };
 
   return (
@@ -102,7 +216,13 @@ export function PhraseScreen() {
       >
         {C.phraseTitle}
       </h1>
-      <p className="text-body-large">{C.phraseIntro}</p>
+      <p className="text-body-large">
+        {kept?.doubted
+          ? NEW_WORDS.mayBeOld
+          : kept?.next || (kept && device && rotationWords(device.pocketId))
+            ? NEW_WORDS.toNote
+            : C.phraseIntro}
+      </p>
       {kept ? (
         <WordGrid words={kept.words} />
       ) : (
@@ -119,15 +239,21 @@ export function PhraseScreen() {
       )}
       <Warning />
       <p className="text-body-small text-on-surface-variant">{C.phraseHint}</p>
-      {kept ? (
+      <NotInPlace note={said} className="[--reveal-gap:--spacing(4)]" />
+      {/* Words to check are neither printed nor noted as the good ones. */}
+      {kept && !kept.doubted ? (
         <div
           data-recovery-actions=""
           className="flex flex-wrap justify-end gap-2"
         >
-          <Button variant="secondary" icon="print" href="/phrase/kit">
+          <Button
+            variant="secondary"
+            icon="print"
+            href={kept.next ? "/phrase/new/kit" : "/phrase/kit"}
+          >
             {C.printKit}
           </Button>
-          <Button variant="primary" onClick={note}>
+          <Button variant="primary" loading={busy} onClick={note}>
             {C.noted}
           </Button>
         </div>
@@ -139,13 +265,18 @@ export function PhraseScreen() {
 /**
  * The recovery kit (recovery-phrase.md § The recovery kit): black on white
  * whatever the theme, printed alone (the app's shell hidden from the
- * printout). Printing it counts as noting the words.
+ * printout). Printing it counts as noting words in use; new ones that will
+ * replace them wait for _C’est noté_, and the page says so.
  */
-export function KitPage() {
+export function KitPage({ fresh = false }: { fresh?: boolean }) {
   // The day the kit is printed, at the store's corrected clock (R4).
   const today = useToday();
   const device = useKeysDevice();
-  const kept = usePhraseOrLeave(device?.pocketId ?? null);
+  const kept = usePhraseOrLeave(device?.pocketId ?? null, fresh);
+  const { noteWords } = useNoteWords();
+  const waiting =
+    kept?.next === true ||
+    (device !== null && rotationWords(device.pocketId) !== null);
   // The account's address once `me()` has answered; null when it failed:
   // the kit prints all the same, the line left blank (WX14).
   const [account, setAccount] = useState<{ email: string | null } | null>(null);
@@ -157,19 +288,23 @@ export function KitPage() {
     );
   }, []);
   useEffect(() => {
-    if (!device) return;
-    const done = () => {
-      void phraseVault().markNoted(device.pocketId).then(phraseChanged);
-    };
+    if (!kept || kept.doubted || waiting) return;
+    const done = () => void noteWords(kept);
     window.addEventListener("afterprint", done);
     return () => window.removeEventListener("afterprint", done);
-  }, [device]);
+  }, [kept, waiting, noteWords]);
   useEffect(() => {
-    if (!kept || !device || account === null || printed.current) return;
+    if (!kept || kept.doubted || !device || account === null || printed.current)
+      return;
     printed.current = true;
     window.print();
   }, [kept, device, account]);
-  if (!kept) return null;
+  const router = useRouter();
+  const doubted = kept?.doubted ?? false;
+  useEffect(() => {
+    if (doubted) router.replace("/phrase");
+  }, [doubted, router]);
+  if (!kept || doubted) return null;
   const email = account?.email ?? null;
   const created = dayMonthYear(today);
   return (
@@ -177,12 +312,24 @@ export function KitPage() {
       {/* On screen only: back to the words, or the print dialog again
           (after a cancel). */}
       <div className="mb-4 flex flex-wrap justify-between gap-2 print:hidden">
-        <Button variant="text" icon="arrow_back" href="/phrase" flush="start">
+        <Button
+          variant="text"
+          icon="arrow_back"
+          href={fresh ? "/phrase/new" : "/phrase"}
+          flush="start"
+        >
           {BACK}
         </Button>
         <Button variant="secondary" icon="print" onClick={() => window.print()}>
           {C.printKit}
         </Button>
+      </div>
+      {/* A Reveal sets its own display: hidden on paper from around it. */}
+      <div className="print:hidden">
+        <NotInPlace
+          note={waiting ? NEW_WORDS.printed : null}
+          className={waiting ? "mb-4" : ""}
+        />
       </div>
       <p className="flex items-center gap-2">
         <PocketGlyph tone="onSurface" className="h-6 w-auto" />

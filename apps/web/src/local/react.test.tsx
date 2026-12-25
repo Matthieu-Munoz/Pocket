@@ -22,6 +22,7 @@ import {
 } from "./react";
 import type { TabSnapshot, TabStore } from "./tabs";
 import * as wipe from "./wipe";
+import * as wipeMark from "./wipe-mark";
 
 /** While `active`, React's useContext, useSyncExternalStore and useMemo are the harness's. */
 const harness = vi.hoisted(() => ({
@@ -320,30 +321,40 @@ describe("an unresolved local-only request", () => {
           : null,
     });
     const close = vi.fn(async () => {});
-    const remove = vi.spyOn(wipe, "wipeBrowserStore").mockResolvedValue();
+    const signOut = vi.fn();
+    const remove = vi.spyOn(wipeMark, "wipeNoted").mockResolvedValue();
     const count = vi.spyOn(wipe, "unsentInBrowser").mockResolvedValue(0);
     const logout = vi.fn(async () => {});
     const actions = renderHook(
-      { close },
+      { close, signOut },
       () => ({
         wipe: useLocalWipe(),
-        unsent: useLocalUnsent(),
+        agree: useLocalUnsent(),
         logout,
       }),
       pocket,
     );
-    await expect(signOutAndWipe(actions)).rejects.toThrow();
+    await expect(
+      signOutAndWipe({ ...actions, wipe: () => actions.wipe() }),
+    ).rejects.toThrow();
     await expect(actions.wipe()).rejects.toThrow();
     expect(logout).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
+    expect(signOut).not.toHaveBeenCalled();
     expect(remove).not.toHaveBeenCalled();
     expect(await renderHook({}, useLocalUnsent, "two" as Id)()).toBe(0);
     kept = true;
     count.mockResolvedValue(2);
-    await expect(signOutAndWipe(actions)).rejects.toMatchObject({ unsent: 2 });
-    expect(remove).not.toHaveBeenCalled();
-    await signOutAndWipe({ ...actions, lossConfirmed: true });
+    await signOutAndWipe({ ...actions, wipe: () => actions.wipe() });
     expect(logout).toHaveBeenCalledOnce();
-    expect(remove).toHaveBeenCalledWith(pocket);
+    // The other tabs close theirs before this browser's copy goes.
+    expect(signOut).toHaveBeenCalledBefore(remove);
+    expect(remove.mock.calls[0]?.[0].pocketId).toBe(pocket);
+    // A confirmed removal doesn't wait for a turn-off still being checked.
+    kept = false;
+    remove.mockClear();
+    await expect(actions.wipe()).rejects.toThrow();
+    await actions.wipe({ confirmed: true });
+    expect(remove).toHaveBeenCalledOnce();
   });
 });

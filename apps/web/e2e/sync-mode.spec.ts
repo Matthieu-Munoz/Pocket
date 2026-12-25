@@ -18,8 +18,10 @@ import { readFile } from "node:fs/promises";
 import type { Browser, Page } from "@playwright/test";
 import { schema, sql } from "@pocket/db";
 import {
+  answerPairing,
   bytesToBase64url,
   createApiClient,
+  deriveKeys,
   envelopeForWords,
   type FetchLike,
   type Id,
@@ -29,6 +31,7 @@ import {
   phraseEntropy,
   readBackupRows,
   recoveryKeyOf,
+  rosterFrom,
   webCryptoProvider,
 } from "@pocket/shared";
 import { storeDatabaseName } from "../src/local/adapter";
@@ -78,6 +81,7 @@ async function phone(baseURL: string, token: string) {
     fetch: ((url, init) => fetch(url, init)) as FetchLike,
     getToken: () => token,
   });
+  const { proof } = await deriveKeys(provider, E2E_DATA_KEY, 1);
   const pair = await provider.x25519.generate();
   const device = await api.devicesRegister({
     body: {
@@ -89,6 +93,19 @@ async function phone(baseURL: string, token: string) {
   return {
     api,
     id: device.id,
+    proof,
+    /** Shows the key it holds, as the app does once it has opened its store. */
+    async showKey() {
+      await api.devicesKey({ body: { epoch: 1, proof } });
+    },
+    /** Turns sync off with itself as the home, or on again. */
+    async setSync(on: boolean) {
+      await api.pocketSyncMode({
+        body: on
+          ? { mode: "cloud", proof }
+          : { mode: "local", homeDeviceId: device.id, proof },
+      });
+    },
     /** Pulls to the relay's newest change: the phone is caught up. */
     async catchUp() {
       let after = 0;
@@ -103,6 +120,7 @@ async function phone(baseURL: string, token: string) {
       const millis = String(Date.now()).padStart(13, "0");
       await api.syncPush({
         body: {
+          proof,
           records: [
             {
               slot: bytesToBase64url(
@@ -210,9 +228,7 @@ test("sync off with the phone as the home: a new browser shows the data-home scr
   baseURL,
 }) => {
   const { page, phone } = await browserAndPhone(browser, baseURL as string);
-  await phone.api.pocketSyncMode({
-    body: { mode: "local", homeDeviceId: phone.id },
-  });
+  await phone.setSync(false);
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: DATA_HOME })).toBeVisible();
@@ -241,7 +257,7 @@ test("sync off with the phone as the home: a new browser shows the data-home scr
   await expect(page.getByRole("heading", { name: DATA_HOME })).toBeVisible();
 
   // The phone turns sync on: this browser goes on to pairing.
-  await phone.api.pocketSyncMode({ body: { mode: "cloud" } });
+  await phone.setSync(true);
   await turnedOn.click();
   await expect(
     page.getByRole("heading", { name: "Ajoute cet appareil à ton Pocket" }),
@@ -258,11 +274,17 @@ test("the web turns sync off: a phone, the backup file first, then the server co
     baseURL as string,
   );
   await seedEncrypted(account.pocketId);
+  await phone.showKey();
   // The Pocket's 12 words: the backup opens with them alone.
   const words = newPhrase(provider);
   const envelope = await envelopeForWords(provider, words, E2E_DATA_KEY, 1);
   await phone.api.keysEnvelopePut({
-    body: { kind: "recovery", epoch: 1, blob: bytesToBase64url(envelope) },
+    body: {
+      kind: "recovery",
+      epoch: 1,
+      blob: bytesToBase64url(envelope),
+      proof: phone.proof,
+    },
   });
   await unlockStore(page, account.pocketId);
 
@@ -329,8 +351,27 @@ test("the web turns sync off: a phone, the backup file first, then the server co
   ).toBeVisible();
   await backup.check();
   await shoot(page, "off-step-2");
-  const download = page.waitForEvent("download");
+  // This browser doesn't have the words: it asks for them, in place.
   await step2.getByRole("button", { name: "Continuer" }).click();
+  await expect(
+    step2.getByText("Tape tes 12 mots pour enregistrer la sauvegarde."),
+  ).toBeVisible();
+  await expect(step2.getByLabel("Mot n° 1", { exact: true })).toBeFocused();
+  await expectAccessible(page, "turning sync off, step 2 with the words");
+  await shoot(page, "off-step-2-words");
+  // Other words open nothing: said in place, no file.
+  const typeWords = async (typed: readonly string[]) => {
+    for (const [i, word] of typed.entries()) {
+      await step2.getByLabel(`Mot n° ${i + 1}`, { exact: true }).fill(word);
+    }
+    await step2.getByRole("button", { name: "Continuer" }).click();
+  };
+  await typeWords(newPhrase(provider));
+  await expect(
+    step2.getByText("Ces mots n’ouvrent pas ce Pocket. Vérifie leur ordre."),
+  ).toBeVisible();
+  const download = page.waitForEvent("download");
+  await typeWords(words);
   const file = await download;
   expect(file.suggestedFilename()).toMatch(
     /^pocket-\d{4}-\d{2}-\d{2}\.pocket$/,
@@ -380,6 +421,7 @@ test("changes the relay never took when sync went off elsewhere: listed, exporte
     baseURL as string,
   );
   await seedEncrypted(account.pocketId);
+  await phone.showKey();
   await unlockStore(page, account.pocketId);
   // The relay takes no push: the change stays in this browser's outbox.
   await page.route("**/api/sync/changes", (route) =>
@@ -414,10 +456,9 @@ test("changes the relay never took when sync went off elsewhere: listed, exporte
   );
   await signOut.getByRole("button", { name: "Annuler" }).click();
 
-  // Sync goes off on the phone; this browser learns it at its next contact.
-  await phone.api.pocketSyncMode({
-    body: { mode: "local", homeDeviceId: phone.id },
-  });
+  // Sync goes off on the phone, up to date; this browser learns it at its next contact.
+  await phone.catchUp();
+  await phone.setSync(false);
   await page.unroute("**/api/sync/changes");
   await page.reload();
   await expect(page.getByRole("heading", { name: DATA_HOME })).toBeVisible();
@@ -468,6 +509,7 @@ test("the web turns sync off: a phone behind is listed disabled, and the server'
     baseURL as string,
   );
   await seedEncrypted(account.pocketId);
+  await phone.showKey();
   await unlockStore(page, account.pocketId);
 
   // An expense still on its way when step 1 opens (the relay slow): step 1
@@ -589,6 +631,7 @@ test("sync back on: a browser stopped when it went off never resumes its old cop
     baseURL as string,
   );
   await seedEncrypted(account.pocketId);
+  await phone.showKey();
   await unlockStore(page, account.pocketId);
   await page.goto("/plan");
   await expect
@@ -605,10 +648,8 @@ test("sync back on: a browser stopped when it went off never resumes its old cop
   // Off from the phone (this browser stopped), then on again: the relay
   // holds a new budget's first change.
   await phone.catchUp();
-  await phone.api.pocketSyncMode({
-    body: { mode: "local", homeDeviceId: phone.id },
-  });
-  await phone.api.pocketSyncMode({ body: { mode: "cloud" } });
+  await phone.setSync(false);
+  await phone.setSync(true);
   await phone.pushOne();
 
   // Pushes go through again: the server refuses this browser's.
@@ -650,4 +691,134 @@ test("sync back on: a browser stopped when it went off never resumes its old cop
   ).toBeVisible();
   await expect(title).toBeHidden();
   expect((await serverSide(account.pocketId)).records).toBe(1);
+});
+
+test("a stopped browser added again with its code, read by a phone: closed before the budget came, the next opening has it all, never an empty one", async ({
+  browser,
+  baseURL,
+}) => {
+  const { account, page, phone } = await browserAndPhone(
+    browser,
+    baseURL as string,
+  );
+  await seedEncrypted(account.pocketId);
+  await phone.showKey();
+  await unlockStore(page, account.pocketId);
+  await page.goto("/plan");
+  await expect
+    .poll(() => pulledOnce(page, account.pocketId), { timeout: 30_000 })
+    .toBe(true);
+  await waitForPush(page, account.pocketId);
+  await phone.catchUp();
+  await phone.setSync(false);
+  await phone.setSync(true);
+  // The phone puts its budget back.
+  await seedEncrypted(account.pocketId);
+  const stopped = async () => {
+    const { devices } = await phone.api.me();
+    return devices.some((d) => d.platform === "web" && d.stoppedAt !== null);
+  };
+  expect(await stopped()).toBe(true);
+
+  await page.reload();
+  await page.getByRole("button", { name: "Ajouter ce navigateur" }).click();
+  await page
+    .getByRole("alertdialog", { name: /^Ajouter ce navigateur/ })
+    .getByRole("button", { name: "Ajouter", exact: true })
+    .click();
+  const add = page.getByRole("heading", {
+    name: "Ajoute cet appareil à ton Pocket",
+  });
+  await expect(add).toBeVisible();
+  // Its rows don't come before the tab is closed.
+  await page.route("**/api/sync/changes*", (route) =>
+    route.request().method() === "GET" ? route.abort() : route.continue(),
+  );
+  const code = page.locator("[data-pairing-code]");
+  await expect(code).toBeVisible();
+  const asked = page.waitForResponse("**/api/devices/key");
+  await answerPairing(
+    provider,
+    phone.api,
+    (await code.getAttribute("data-pairing-code")) as string,
+    {
+      dataKey: E2E_DATA_KEY,
+      epoch: 1,
+      roster: rosterFrom((await phone.api.me()).devices),
+    },
+  );
+  await expect(add).toBeHidden({ timeout: 15_000 });
+  // It said it starts again with the key it was given.
+  expect((await asked).request().postDataJSON()).toMatchObject({
+    restart: true,
+  });
+  await expect(page.getByText("Premiers pas")).toHaveCount(0);
+  expect(await pulledOnce(page, account.pocketId)).toBe(false);
+  const context = page.context();
+  await page.close();
+
+  const next = await context.newPage();
+  await next.goto("/plan");
+  await expect
+    .poll(() => pulledOnce(next, account.pocketId), { timeout: 30_000 })
+    .toBe(true);
+  await expect(
+    next.getByRole("heading", { name: "Ajoute cet appareil à ton Pocket" }),
+  ).toBeHidden();
+  await expect(
+    next
+      .getByRole("main")
+      .getByText(/\d(,\d{2})?\s*€/)
+      .first(),
+  ).toBeVisible();
+  expect(await stopped()).toBe(false);
+  await context.close();
+});
+
+test("sync back on, nothing waiting: Ajouter ce navigateur asks first, offers the whole export, and Annuler keeps the old copy", async ({
+  browser,
+  baseURL,
+}) => {
+  const { account, page, phone } = await browserAndPhone(
+    browser,
+    baseURL as string,
+  );
+  await seedEncrypted(account.pocketId);
+  await phone.showKey();
+  await unlockStore(page, account.pocketId);
+  await page.goto("/plan");
+  await expect
+    .poll(() => pulledOnce(page, account.pocketId), { timeout: 30_000 })
+    .toBe(true);
+  await waitForPush(page, account.pocketId);
+  await phone.catchUp();
+  await phone.setSync(false);
+  await phone.setSync(true);
+  await phone.pushOne();
+  await page.reload();
+  const add = page.getByRole("button", { name: "Ajouter ce navigateur" });
+  await add.click();
+  const ask = page.getByRole("alertdialog", { name: /^Ajouter ce navigateur/ });
+  await expect(
+    ask.getByText(
+      "L’ancienne copie de ton budget sera effacée d’ici. Tu l’ajouteras ensuite avec ton téléphone ou tes 12 mots.",
+    ),
+  ).toBeVisible();
+  await expectAccessible(page, "adding a browser again");
+  await shoot(page, "add-browser-again");
+  const exported = page.waitForEvent("download");
+  await ask.getByRole("button", { name: "Exporter mes données" }).click();
+  const data = JSON.parse(
+    await readFile(await (await exported).path(), "utf8"),
+  ) as { accounts: unknown[] };
+  expect(data.accounts.length).toBeGreaterThan(0);
+  await ask.getByRole("button", { name: "Annuler" }).click();
+  await expect(ask).toBeHidden();
+  expect(await pulledOnce(page, account.pocketId)).toBe(true);
+
+  await add.click();
+  await ask.getByRole("button", { name: "Ajouter", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Ajoute cet appareil à ton Pocket" }),
+  ).toBeVisible();
 });

@@ -8,7 +8,9 @@ import { dropPlace, keepPlace, keptPlace } from "./return-place";
 const WAIT_MS = 4000;
 
 /** `work`'s answer, or null when it fails or takes too long. */
-function soon(work: () => Promise<string>): Promise<string | null> {
+export function soon<T extends string>(
+  work: () => Promise<T>,
+): Promise<T | null> {
   return new Promise((resolve) => {
     setTimeout(() => resolve(null), WAIT_MS);
     work().then(resolve, () => resolve(null));

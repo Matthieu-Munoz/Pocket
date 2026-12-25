@@ -11,11 +11,9 @@ import {
   maskEmail,
   type OpenPairing,
   openPairing,
-  percentText,
   pollPairing,
 } from "@pocket/shared";
 import {
-  type Ref,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -30,8 +28,12 @@ import { Reveal } from "@/ui/system/reveal";
 import { SnackbarProvider, useSnackbar } from "@/ui/system/snackbar";
 import { PocketGlyph, Wordmark } from "@/ui/system/wordmark";
 import { provider, STALE_KEY, useKeysDevice } from "./gate";
+import { aboutThisBrowser, keysErrorMessage } from "./key-errors";
+import { OtherCopyDialog } from "./other-copy-dialog";
 import { forgetfulKey, noteRemember } from "./remember";
 import { RevokedSignOut, SignOutButton } from "./sign-out";
+
+export { FirstSync } from "./first-sync";
 
 const POLL_MS = 2_000;
 
@@ -43,6 +45,8 @@ const NO_WORDS = Array.from({ length: 12 }, () => "");
 export type OnKey = (
   key: { dataKey: Uint8Array; epoch: number },
   remember: boolean,
+  /** The 12 words that gave it. */
+  opened?: readonly string[],
 ) => Promise<void>;
 
 type UnlockProps = {
@@ -50,7 +54,12 @@ type UnlockProps = {
   me: MeResponse | null;
   onUnlocked: () => void;
   onKey: OnKey;
+  /** This browser's copy is under a key nothing here holds: asked before it goes. */
+  other?: OtherCopy | null;
 };
+
+/** A copy only a lost key opens: how many changes it never sent, and the answer. */
+export type OtherCopy = { unsent: number; answer: (go: boolean) => void };
 
 /**
  * The page covers the app, its snackbars included (04-layout § Layers), so it
@@ -65,6 +74,7 @@ export function UnlockPage(props: UnlockProps) {
     <div className="fixed inset-0 z-(--z-gate) overflow-y-auto bg-surface text-on-surface">
       <SnackbarProvider>
         <UnlockContent {...props} />
+        <OtherCopyDialog other={props.other ?? null} />
       </SnackbarProvider>
     </div>
   );
@@ -258,7 +268,7 @@ function CodePanel({
 }) {
   const device = useKeysDevice();
   const [state, setState] = useState<CodeState>({ kind: "loading" });
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const rememberRef = useRef(remember);
   rememberRef.current = remember;
 
@@ -306,14 +316,15 @@ function CodePanel({
           return;
         }
         if (answer.status === "gone") {
-          setFailed(true);
+          setFailed(C.pairingFailed);
           fresh();
           return;
         }
       } catch (error) {
         if (!live) return;
-        if (error instanceof CryptoError) {
-          setFailed(true);
+        const here = aboutThisBrowser(error);
+        if (here || error instanceof CryptoError) {
+          setFailed(here ? keysErrorMessage(error) : C.pairingFailed);
           fresh();
           return;
         }
@@ -342,9 +353,9 @@ function CodePanel({
             <li key={step}>{step}</li>
           ))}
         </ol>
-        <Reveal show={failed} className="[--reveal-gap:--spacing(4)]">
+        <Reveal show={failed !== null} className="[--reveal-gap:--spacing(4)]">
           <p role="status" className="text-body-medium text-on-surface-variant">
-            {C.pairingFailed}
+            {failed}
           </p>
         </Reveal>
         {/* The way that needs no camera comes first by keyboard, right
@@ -408,51 +419,5 @@ function CodePanel({
         </Reveal>
       </div>
     </section>
-  );
-}
-
-/**
- * _Récupération de tes données… 42 %_ while the first pull runs: a
- * determinate bar (pairing.md § Added: first sync). `progress`: the sync's
- * (0 to 1), null until the relay has said how much there is. It covers at
- * once; `leaving`: it fades out over the budget.
- */
-export function FirstSync({
-  progress,
-  leaving = false,
-  ref,
-}: {
-  progress: number | null;
-  leaving?: boolean;
-  ref?: Ref<HTMLDivElement>;
-}) {
-  const percent = percentText(progress ?? 0);
-  const value = Number.parseInt(percent, 10);
-  return (
-    <div
-      ref={ref}
-      data-out={leaving || undefined}
-      className="m-fade fixed inset-0 z-(--z-gate) grid place-items-center bg-surface text-on-surface"
-    >
-      <div className="flex w-80 flex-col gap-3" aria-live="polite">
-        <p className="flex justify-between gap-4 text-title-medium">
-          <span id="first-sync">{C.firstSync}</span>
-          <span className="tabular-nums">{percent}</span>
-        </p>
-        <div
-          role="progressbar"
-          aria-labelledby="first-sync"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={value}
-          className="h-1 overflow-hidden rounded-full bg-surface-container-highest"
-        >
-          <div
-            className="h-full rounded-full bg-primary motion-safe:transition-[translate] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default"
-            style={{ translate: `${value - 100}%` }}
-          />
-        </div>
-      </div>
-    </div>
   );
 }

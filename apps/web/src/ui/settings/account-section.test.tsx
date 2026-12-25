@@ -8,8 +8,19 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace: () => {}, refresh: () => {} }),
 }));
 
-const { AccountView, DeleteAccountDialog, DeleteLocalDataDialog } =
-  await import("./account-actions");
+const { AccountView } = await import("./account-actions");
+const { DeleteAccountDialog, DeleteLocalDataDialog } = await import(
+  "./delete-account-dialog"
+);
+const mode = vi.hoisted(() => ({ me: null as object | null }));
+vi.mock("@/sync-mode/gate", () => ({ useSyncMode: () => mode }));
+const asked = vi.hoisted(() => ({
+  words: false as false | "unnoted" | "unchanged" | "unsure",
+}));
+vi.mock("@/keys/use-phrase", () => ({
+  useUnnotedWords: () => asked.words,
+  readWordsAsk: async () => asked.words,
+}));
 const { SignOutDialog, signOutUnsent } = await import("./sign-out-dialog");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
@@ -63,19 +74,60 @@ describe("AccountView (settings.md § Compte Google)", () => {
 });
 
 describe("SignOutDialog (09-content § Confirmation dialogs: Sign out, sync on)", () => {
+  it.each([
+    [
+      "unchanged",
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
+    ],
+    [
+      "unsure",
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
+    ],
+  ] as const)(
+    "new words noted but not surely in place (%s): says which to keep, and asks for SUPPRIMER",
+    (words, said) => {
+      asked.words = words;
+      const html = inApp(
+        <SignOutDialog open everywhere={false} onClose={noop} />,
+      );
+      asked.words = false;
+      expect(html).toContain(said);
+      expect(html).toContain("SUPPRIMER");
+      expect(html).not.toContain("ne sont pas encore notés");
+    },
+  );
+
   it("says the budget leaves this device, Annuler first", () => {
     const html = inApp(
       <SignOutDialog open everywhere={false} unsent={0} onClose={noop} />,
     );
     expect(html).toContain('role="alertdialog"');
     expect(html).toContain("Se déconnecter");
+    // No list of the devices here: only what is true either way.
     expect(html).toContain(
-      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.</p>",
     );
     expect(html.indexOf("Annuler")).toBeLessThan(
       html.lastIndexOf("Se déconnecter"),
     );
     expect(html).not.toContain("text-error");
+  });
+
+  it("names the other devices only when the server lists one", () => {
+    const said = (devices: { id: string; revokedAt: string | null }[]) => {
+      mode.me = { deviceId: "here", devices };
+      const html = inApp(
+        <SignOutDialog open everywhere={false} onClose={noop} />,
+      );
+      mode.me = null;
+      return html.includes("sur le serveur et sur tes autres appareils.");
+    };
+    const here = { id: "here", revokedAt: null };
+    expect(said([here])).toBe(false);
+    expect(
+      said([here, { id: "old", revokedAt: "2026-12-01T10:00:00.000Z" }]),
+    ).toBe(false);
+    expect(said([here, { id: "phone", revokedAt: null }])).toBe(true);
   });
 
   it("warns about unsent changes, the button then in the error color", () => {
@@ -143,7 +195,7 @@ describe("DeleteAccountDialog (09-content § Account: typed confirmation)", () =
 describe("DeleteLocalDataDialog (09-content § Confirmation dialogs: after asking to delete the account)", () => {
   it("asks whether this device's data goes too, Garder focused, Supprimer in the error color", () => {
     const html = inApp(
-      <DeleteLocalDataDialog open onKeep={noop} onDelete={noop} />,
+      <DeleteLocalDataDialog open onKeep={noop} onDelete={async () => {}} />,
     );
     expect(html).toContain('role="alertdialog"');
     expect(html).toContain("Supprimer aussi les données de ce navigateur ?");

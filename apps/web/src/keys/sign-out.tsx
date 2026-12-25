@@ -3,9 +3,10 @@
 // § Web: unlocking a browser): Réglages' own dialog (`SignOutDialog`), so
 // the unsent changes are sent first or listed, they go only with SUPPRIMER
 // typed, and this browser's copy and key go with the session (design §8.5).
-import { ApiError, KEYS_COPY as C } from "@pocket/shared";
+import { KEYS_COPY as C } from "@pocket/shared";
 import { useEffect, useState } from "react";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
+import { isPocketAnswer } from "@/lib/pocket-answer";
 import { LocalStoreIdentity } from "@/local/react";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { Button } from "@/ui/system/button";
@@ -65,7 +66,7 @@ export function RevokedSignOut() {
     try {
       await api.authLogout();
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) {
+      if (!(isPocketAnswer(error) && error.status === 401)) {
         setBusy(false);
         snackbar.show(apiErrorMessage(error));
         return;

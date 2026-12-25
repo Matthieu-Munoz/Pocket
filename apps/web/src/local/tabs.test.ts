@@ -12,6 +12,8 @@ import {
   type Id,
   type IsoDate,
   type MonthKey,
+  type StoreSeed,
+  sealSeed,
   webCryptoProvider,
 } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
@@ -20,6 +22,8 @@ import { IDBFactory, IDBKeyRange } from "fake-indexeddb";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { undoMonthClose } from "@/ui/close/close-screen";
 import { closeGate, resultOf } from "@/ui/close/local-run";
+import { storedKeyMark } from "./adapter";
+import { BrowserSession } from "./browser-session";
 import { KeyStore } from "./key";
 import { sealedWorld } from "./seed";
 import {
@@ -224,6 +228,18 @@ function phasesOf(t: TabStore): string[] {
     if (seen.at(-1) !== t.snapshot.phase) seen.push(t.snapshot.phase);
   });
   return seen;
+}
+
+/** What a rotation hands the switch: all `t`'s store holds, under `key`, `unsent` (`kind:id`) still to send. */
+async function seedOf(
+  t: TabStore,
+  pocketId: Id,
+  key: { dataKey: Uint8Array; epoch: number },
+  unsent: string[] = [],
+): Promise<StoreSeed> {
+  const keys = await deriveKeys(provider, key.dataKey, key.epoch);
+  const carried = await settles(t.carried());
+  return sealSeed(provider, keys, pocketId, carried, new Set(unsent));
 }
 
 const ready = (t: TabStore) => t.snapshot.phase === "ready";
@@ -825,8 +841,9 @@ describe("TabStore", () => {
     await relay.seed(await sealedWorld(provider, keys2, pocketId));
 
     // Run from the follower, as Appareils may be in any tab.
+    const next = { dataKey: newKey, epoch: 2 };
     await settles(
-      b.switchKey({ dataKey: newKey, epoch: 2 }, { remember: false }),
+      b.switchKey(next, await seedOf(b, pocketId, next), { remember: false }),
     );
     await until(() => ready(a) && txCount(a) === before, "a pulled again");
     await until(() => ready(b) && txCount(b) === before, "b follows");
@@ -857,8 +874,9 @@ describe("TabStore", () => {
         pocketId,
       ),
     );
+    const next = { dataKey: newKey, epoch: 2 };
     await settles(
-      a.switchKey({ dataKey: newKey, epoch: 2 }, { remember: true }),
+      a.switchKey(next, await seedOf(a, pocketId, next), { remember: true }),
     );
     await until(() => ready(a) && txCount(a) === before, "a pulled again");
     expect(
@@ -1119,3 +1137,211 @@ describe("TabStore", () => {
     }
   });
 });
+
+describe("a key switch keeps what the store holds", () => {
+  const NEXT = {
+    dataKey: new Uint8Array(32).fill(9),
+    epoch: 2,
+  };
+  const offline = () => new ApiError(0, "network", "Serveur injoignable");
+
+  it("a record the relay couldn't take under the new key is in the new store, in its outbox and in every tab's count", async () => {
+    const { tab, relay, pocketId } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const b = tab();
+    await until(() => ready(b) && txCount(b) > 0, "b follows");
+    await until(() => a.snapshot.sync?.state === "idle", "synced");
+    const [record] = a.snapshot.state?.all("transaction") ?? [];
+    if (!record) throw new Error("no transaction");
+    const key = `transaction:${record.id}`;
+    const before = txCount(a);
+    relay.failPush = Array.from({ length: 20 }, offline);
+
+    const seed = await seedOf(b, pocketId, NEXT, [key]);
+    expect(seed.outbox).toHaveLength(1);
+    await settles(b.switchKey(NEXT, seed, { remember: true }));
+
+    await until(() => a.snapshot.sync?.unsent === 1, "a counts it");
+    await until(() => b.snapshot.sync?.unsent === 1, "b counts it");
+    expect(txCount(a)).toBe(before);
+    expect((await a.unsentRecords()).map((r) => r.id)).toEqual([record.id]);
+    // It goes up under the new key once the relay takes it.
+    relay.failPush = [];
+    await settles(a.pushNow());
+    expect(relay.pushes.at(-1)?.map((r) => r.epoch)).toEqual([2]);
+    expect(a.snapshot.sync?.unsent).toBe(0);
+  });
+
+  it("offline, the switched store still shows everything the old one held", async () => {
+    const { tab, relay, idb, pocketId } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const before = txCount(a);
+    const seed = await seedOf(a, pocketId, NEXT);
+    relay.failPull = Array.from({ length: 20 }, offline);
+    await settles(a.switchKey(NEXT, seed, { remember: true }));
+    expect(txCount(a)).toBe(before);
+    await a.close();
+    const again = tab({ devKey: null });
+    await until(() => ready(again), "reopened");
+    expect(txCount(again)).toBe(before);
+    expect(await storedKeyMark(pocketId, idb)).toMatchObject({ epoch: 2 });
+  });
+
+  it("closed right after the store moved, the next open finds the key it is under", async () => {
+    const { tab, relay, idb, pocketId } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const before = txCount(a);
+    const held = await new KeyStore({ indexedDB: idb }).recall(pocketId);
+    expect(held).toBeNull();
+    const keys = new KeyStore({ indexedDB: idb });
+    await keys.keep(
+      pocketId,
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: true },
+    );
+    relay.rows.clear();
+    await relay.seed(
+      await sealedWorld(
+        provider,
+        await deriveKeys(provider, NEXT.dataKey, 2),
+        pocketId,
+      ),
+    );
+    // The last step, the new key in the old one's place, never runs.
+    const store = (a as unknown as { keyStore: KeyStore }).keyStore;
+    vi.spyOn(store, "keep").mockRejectedValue(new Error("tab closed"));
+    const seed = await seedOf(a, pocketId, NEXT);
+    await expect(a.switchKey(NEXT, seed, { remember: true })).rejects.toThrow(
+      "tab closed",
+    );
+    await a.close();
+    expect((await keys.recall(pocketId))?.epoch).toBe(1);
+
+    const again = tab({ devKey: null });
+    await until(() => ready(again), "reopened");
+    expect(txCount(again)).toBe(before);
+    expect(again.snapshot.sync?.quarantine).toBe(0);
+    expect(
+      (await new KeyStore({ indexedDB: idb }).recall(pocketId))?.epoch,
+    ).toBe(2);
+  });
+
+  it("closed before the store moved, the old key still opens it", async () => {
+    const { tab, idb, pocketId } = await browser();
+    const a = tab({ devKey: null });
+    await until(() => a.snapshot.phase === "locked", "a locked");
+    await a.unlock(
+      { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+      { remember: true },
+    );
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const before = txCount(a);
+    await new KeyStore({ indexedDB: idb }).keepNext(pocketId, NEXT);
+    await a.close();
+    const again = tab({ devKey: null });
+    await until(() => ready(again), "reopened");
+    expect(txCount(again)).toBe(before);
+    expect(again.snapshot.sync?.quarantine).toBe(0);
+  });
+
+  it("an edit made after the records were read keeps the old store open, with the edit", async () => {
+    const { tab, pocketId } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const b = tab();
+    await until(() => ready(b) && txCount(b) > 0, "b follows");
+    const seed = await seedOf(b, pocketId, NEXT);
+    const id = "0193a5b2-7c00-7000-8000-00000000f101" as Id;
+    const switched = b.switchKey(NEXT, seed, { remember: true });
+    await a.run(expense(id, 900));
+    await expect(settles(switched)).rejects.toThrow("store changed");
+    expect(a.snapshot.state?.get("transaction", id)?.amount).toBe(900);
+    expect((await a.heldKey())?.epoch).toBe(1);
+  });
+
+  it("a key older than the store's is refused, the store and its key as they were", async () => {
+    const { tab, idb, pocketId, relay } = await browser();
+    const a = tab();
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    await settles(
+      a.switchKey(NEXT, await seedOf(a, pocketId, NEXT), { remember: false }),
+    );
+    await a.close();
+    const again = tab({ devKey: null });
+    await until(() => again.snapshot.phase === "locked", "locked");
+    const pushes = relay.pushes.length;
+    await expect(
+      again.unlock(
+        { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+        { remember: true },
+      ),
+    ).rejects.toThrow("older");
+    expect(again.snapshot.phase).toBe("locked");
+    expect(await new KeyStore({ indexedDB: idb }).recall(pocketId)).toBeNull();
+    expect(relay.pushes).toHaveLength(pushes);
+  });
+});
+
+describe("the end of a store under its screens", () => {
+  /** Two pages of one browser: each with its own session. */
+  async function twoTabs() {
+    const world = await browser();
+    const ends: string[] = [];
+    const page = (name: string) => {
+      const session = new BrowserSession();
+      return world.tab({
+        session,
+        keyStore: new KeyStore({ indexedDB: world.idb, session }),
+        onEnd: (why) => ends.push(`${name}:${why}`),
+      });
+    };
+    const a = page("a");
+    await until(() => ready(a) && txCount(a) > 0, "a opened");
+    const b = page("b");
+    await until(() => ready(b) && txCount(b) > 0, "b follows");
+    return { ...world, a, b, ends };
+  }
+
+  it("signed out in one tab: the other shows no record, writes nothing and leaves the budget", async () => {
+    const { a, b, ends, idb, pocketId } = await twoTabs();
+    b.signOut();
+    await until(() => ends.length > 0, "a ends");
+    expect(ends).toEqual(["a:signedOut"]);
+    expect(a.snapshot).toMatchObject({ phase: "opening", state: null });
+    await expect(
+      a.run(expense("0193a5b2-7c00-7000-8000-00000000f102" as Id, 100)),
+    ).rejects.toThrow();
+    await expect(
+      a.unlock(
+        { dataKey: hexToBytes(CRYPTO_VECTORS.dataKey), epoch: 1 },
+        { remember: true },
+      ),
+    ).rejects.toThrow();
+    expect(await new KeyStore({ indexedDB: idb }).recall(pocketId)).toBeNull();
+  });
+
+  it("the session is another Pocket's: the store closes, its unsent changes still on this browser", async () => {
+    const { a, relay, ends, tab } = await twoTabs();
+    relay.failPush = Array.from(
+      { length: 9 },
+      () => new ApiError(409, "wrong_pocket", ""),
+    );
+    const id = "0193a5b2-7c00-7000-8000-00000000f103" as Id;
+    const rows = relay.rows.size;
+    await a.run(expense(id, 4200));
+    await until(() => ends.includes("a:wrongPocket"), "a ends");
+    expect(a.snapshot.state).toBeNull();
+    expect(relay.rows.size).toBe(rows);
+    for (const t of open.splice(0)) await t.close();
+    relay.failPush = Array.from({ length: 9 }, offlineAnswer);
+    const later = tab();
+    await until(() => ready(later), "opened again");
+    expect(later.snapshot.state?.get("transaction", id)?.amount).toBe(4200);
+    expect(later.snapshot.sync?.unsent).toBeGreaterThan(0);
+  });
+});
+
+const offlineAnswer = () => new ApiError(0, "network", "Serveur injoignable");

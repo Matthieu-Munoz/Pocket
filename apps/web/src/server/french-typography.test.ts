@@ -66,6 +66,7 @@ function texts(path: string): { text: string; line: number }[] {
 const looksLikeCopy = (text: string) =>
   /[A-Za-zÀ-ÿ]{2,}/.test(text) &&
   !/^\s*(SELECT|INSERT|UPDATE|DELETE|CREATE|DROP|PRAGMA)\b/.test(text) &&
+  !/\bORDER BY\b/.test(text) &&
   !/[{};]\s*$|^[.#@[]|:\/\/|var\(|^\s*[a-z-]+:\s|=>/.test(text);
 
 const RULES: { name: string; pattern: RegExp }[] = [

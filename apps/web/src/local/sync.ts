@@ -42,7 +42,9 @@ const MAX_PUSHES = 50;
  * - `offline`: the relay didn't answer; retried with the backoff.
  * - `off`: Cloud Sync is off for this Pocket (`sync_off`); the outbox stays.
  * - `signedOut`: the session is gone (401); nothing runs until sign-in.
- * - `failed`: refused for another reason (`error`); retried with the backoff.
+ * - `failed`: refused for another reason (`error`); retried with the backoff,
+ *   but `wrong_pocket`: the session is another Pocket's or device's, and
+ *   nothing more goes out from this store (`onWrongPocket`).
  */
 export type SyncState =
   | "idle"
@@ -87,9 +89,15 @@ export type SyncStatus = {
   progress: number | null;
   /** The refusal's code (`failed`), for the screens' message. */
   error: string | null;
+  /**
+   * The relay's date, ISO, while it is too far from this browser's clock to
+   * be used (`LocalStore.doubtedDate`): the person confirms it.
+   */
+  doubtedDate?: string | null;
 };
 
-export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush">;
+export type RelayClient = Pick<ApiClient, "syncPull" | "syncPush"> &
+  Partial<Pick<ApiClient, "devicesKey">>;
 
 /** The relay's `Date` header and when it came, on a monotonic clock. */
 export type ServerDate = { date: string; receivedAtMs: number };
@@ -111,7 +119,16 @@ export type SyncTarget = Pick<
   | "relayProof"
   | "meta"
 > &
-  Partial<Pick<LocalStore, "receivedPlanVersion">>;
+  Partial<
+    Pick<
+      LocalStore,
+      | "receivedPlanVersion"
+      | "toSend"
+      | "pullFrom"
+      | "doubtedDate"
+      | "setRepairsAllowed"
+    >
+  >;
 
 export type Timers = {
   setTimeout(fn: () => void, ms: number): unknown;
@@ -120,6 +137,8 @@ export type Timers = {
 
 export type SyncRunnerOptions = {
   client: RelayClient;
+  /** The epoch of the store's key, which the first sync shows the relay (`showKey`). */
+  keyEpoch?: number;
   /** The device's wall clock (uncorrected: the store adds its offset). */
   wallMs: () => number;
   /** Today in Europe/Paris at a corrected wall-clock time, ms. */
@@ -140,6 +159,10 @@ export type SyncRunnerOptions = {
    * Rows sealed with a key no other device has never go up.
    */
   holdPush?: () => boolean;
+  /** The store's key isn't the one to show now (`rotationCommitted`). */
+  holdKey?: () => boolean;
+  /** The relay named another Pocket or device for this session: the store closes, its outbox kept. */
+  onWrongPocket?: () => void;
 };
 
 const toWire = (row: SealedRow): SealedRecordWire => ({
@@ -160,9 +183,9 @@ const fromWire = (record: SealedRecordWire): SealedRow => ({
 class Stop extends Error {
   readonly state: SyncState;
   readonly code: string | null;
-  readonly retry: boolean;
+  readonly retry: boolean | "late";
 
-  constructor(state: SyncState, code: string | null, retry: boolean) {
+  constructor(state: SyncState, code: string | null, retry: boolean | "late") {
     super(`sync: ${state}`);
     this.state = state;
     this.code = code;
@@ -170,13 +193,25 @@ class Stop extends Error {
   }
 }
 
+const LATE: ReadonlySet<string> = new Set([
+  "too_large",
+  "epoch_stale",
+  "key_refused",
+  "key_unconfirmed",
+]);
+
 function stopFor(error: unknown): Stop {
   if (!(error instanceof ApiError) || error.status === 0) {
     return new Stop("offline", null, true);
   }
   if (error.status === 401) return new Stop("signedOut", error.code, false);
   if (error.code === "sync_off") return new Stop("off", error.code, false);
-  return new Stop("failed", error.code, true);
+  if (error.code === "wrong_pocket")
+    return new Stop("failed", error.code, false);
+  // Sent again at once, these get the same answer: another key is needed
+  // here, or the relay has no room left for this Pocket.
+  const late = LATE.has(error.code);
+  return new Stop("failed", error.code, late ? "late" : true);
 }
 
 export class SyncRunner {
@@ -189,6 +224,7 @@ export class SyncRunner {
   private failures = 0;
   private retryTimer: unknown = null;
   private stopped = false;
+  private keyShown = false;
   private clockWait: { done: Promise<void>; finish: () => void } | null = null;
 
   constructor(store: SyncTarget, options: SyncRunnerOptions) {
@@ -227,7 +263,8 @@ export class SyncRunner {
   refresh(): void {
     if (
       this.current.unsent === this.store.outboxCount &&
-      this.current.quarantine === this.store.quarantineCount
+      this.current.quarantine === this.store.quarantineCount &&
+      (this.current.doubtedDate ?? null) === this.doubted()
     ) {
       return;
     }
@@ -235,6 +272,20 @@ export class SyncRunner {
       ...this.current,
       quarantine: this.store.quarantineCount,
     });
+  }
+
+  private held(): boolean {
+    return this.options.holdPush?.() === true;
+  }
+
+  /** The rows a push would hand out now: an edit waiting for a row the relay holds isn't one. */
+  private left(): number {
+    return this.store.toSend ?? this.store.outboxCount;
+  }
+
+  private doubted(): string | null {
+    const ms = this.store.doubtedDate ?? null;
+    return ms === null ? null : new Date(ms).toISOString();
   }
 
   /** Runs a sync now (after the current one) and resolves with its status. */
@@ -319,10 +370,14 @@ export class SyncRunner {
     this.clearRetry();
     this.publish({ ...this.current, state: "syncing", error: null });
     try {
-      const held = this.options.holdPush?.() === true;
+      const held = this.held();
+      if (!held) await this.showKey();
+      if (this.stopped) return;
       let drained = held ? false : await this.push();
       if (this.stopped) return;
-      if ((await this.pull()) && this.store.outboxCount) drained = false;
+      await this.pull();
+      // Rows the pull read again, or edits that waited for them.
+      if (this.left() > 0) drained = false;
       if (this.stopped) return;
       await this.checkClock();
       await this.store.wipeTombstoneData(
@@ -351,7 +406,8 @@ export class SyncRunner {
         lastPulledAt: this.store.meta.lastPulledAt,
         pulled: this.store.firstPullDone,
         quarantine: this.store.quarantineCount,
-        unsent: 0,
+        // An edit that waits for a row stays counted.
+        unsent: this.store.outboxCount,
         progress: null,
         error: null,
       });
@@ -367,8 +423,42 @@ export class SyncRunner {
         progress: null,
         error: stop.code,
       });
-      if (stop.retry) this.scheduleRetry();
+      if (stop.code === "wrong_pocket") {
+        this.stop();
+        this.options.onWrongPocket?.();
+      } else if (stop.retry) this.scheduleRetry(stop.retry === "late");
     }
+  }
+
+  /**
+   * `POST devices/key`, once for this store and before any other call that
+   * needs its key: the relay learns which key this browser holds, and says
+   * whether rows that don't open may be answered (`setRepairsAllowed`). A
+   * store that has pulled nothing yet says so (`restart`), with an edit made
+   * meanwhile or not: a browser whose old copy froze and was deleted works
+   * again from there. An older Pocket's key
+   * may not be confirmed yet: syncing goes on.
+   */
+  private async showKey(): Promise<void> {
+    const { client, keyEpoch: epoch } = this.options;
+    if (this.keyShown || !client.devicesKey || epoch === undefined) return;
+    if (this.options.holdKey?.()) return;
+    const { store } = this;
+    const empty = store.cursor === 0 && !store.firstPullDone;
+    try {
+      const { confirmed, allUpdated } = await client.devicesKey({
+        body: {
+          epoch,
+          proof: store.relayProof,
+          ...(empty ? { restart: true } : {}),
+        },
+      });
+      store.setRepairsAllowed?.(confirmed && allUpdated);
+    } catch (error) {
+      if (!(error instanceof ApiError && error.code === "key_unconfirmed"))
+        throw stopFor(error);
+    }
+    this.keyShown = true;
   }
 
   /** Pushes the outbox, MAX_PUSHES requests at most: whether it is now empty. */
@@ -415,7 +505,7 @@ export class SyncRunner {
         answer.receipt,
       );
     }
-    return this.store.pending(1).length === 0;
+    return this.left() === 0;
   }
 
   /** The server's time from a `clock_skew`: its body, else the last `Date`. */
@@ -492,10 +582,11 @@ export class SyncRunner {
     this.publish({ ...this.current, progress: fraction(seq) });
   }
 
-  private scheduleRetry(): void {
+  private scheduleRetry(late: boolean): void {
     if (this.stopped) return;
+    const last = BACKOFF_MS.length - 1;
     const delay =
-      BACKOFF_MS[Math.min(this.failures, BACKOFF_MS.length - 1)] ?? 120_000;
+      BACKOFF_MS[late ? last : Math.min(this.failures, last)] ?? 120_000;
     this.failures++;
     this.retryTimer = this.timers.setTimeout(() => {
       this.retryTimer = null;
@@ -518,6 +609,7 @@ export class SyncRunner {
       pulled: this.store.firstPullDone,
       pullIncomplete: this.store.meta.pullIncomplete,
       receivedPlanVersion: this.store.receivedPlanVersion,
+      doubtedDate: this.doubted(),
     };
     this.options.onStatus?.(this.current);
   }

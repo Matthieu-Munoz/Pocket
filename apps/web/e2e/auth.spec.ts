@@ -144,9 +144,37 @@ test.describe("signed out", () => {
         },
       });
     });
+    // An earlier sign-out nobody saw end, and nobody can say now.
+    const me = "**/api/me";
+    await page.route(me, (route) => route.fulfill({ status: 503, body: "" }));
+    const mark = {
+      pocketId,
+      through: 0,
+      confirmed: false,
+      asked: { seen: 0, at: Date.now() },
+    };
+    await page.evaluate(
+      (m) => localStorage.setItem("pocket.wiping", m),
+      JSON.stringify(mark),
+    );
+    const marked = () =>
+      page.evaluate(() => localStorage.getItem("pocket.wiping") !== null);
     await page.goto("/connexion?next=%2Fsettings");
-    await page.getByRole("button", { name: "Continuer avec Google" }).click();
+    const google = page.getByRole("button", { name: "Continuer avec Google" });
+    await expect(google).toBeVisible();
+    expect(await marked()).toBe(true);
+    // The sign-in itself ends it, before any page opens the budget.
+    await page.addInitScript(() => {
+      const at = localStorage.getItem("pocket.wiping");
+      if (location.pathname === "/settings")
+        sessionStorage.setItem("test.marked", String(at !== null));
+    });
+    await google.click();
     await expect(page).toHaveURL(/\/settings$/);
+    expect(
+      await page.evaluate(() => sessionStorage.getItem("test.marked")),
+    ).toBe("false");
+    await page.unroute(me);
     expect(posted).toMatchObject({ idToken: "stub.id.token", client: "web" });
     expect((posted as { nonce: string }).nonce).toMatch(/^[\w-]{22}$/);
     await expect(
@@ -371,7 +399,8 @@ test.describe("signed in", () => {
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByText(
-        "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+        // The only device of its Pocket: no other is named.
+        "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
       ),
     ).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
@@ -406,6 +435,11 @@ test.describe("signed in", () => {
     await expect(elsewhere).toHaveURL(/\/plan$/);
 
     await everywhere.click();
+    await expect(
+      here
+        .getByRole("alertdialog")
+        .getByText("sur le serveur et sur tes autres appareils."),
+    ).toBeVisible();
     await here
       .getByRole("alertdialog")
       .getByRole("button", { name: "Se déconnecter" })

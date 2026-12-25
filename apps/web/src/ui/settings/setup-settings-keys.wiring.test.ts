@@ -2,6 +2,7 @@
 // Chromium with the app's CSS: what each change plays, what it never moves,
 // and that a word or a code is gone from the page with the frame it leaves.
 import type { Page } from "@playwright/test";
+import { ERROR_MESSAGES } from "@pocket/shared";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { storeDouble } from "@/keys/store-double.testing";
 import {
@@ -25,7 +26,7 @@ const entry = `
   import { MonthsStore } from "@/ui/close/months-store";
   import { SetupProgress } from "@/ui/plan/setup-progress";
   import { ownChange } from "@/ui/pocket/own-change";
-  import { DeleteAccountDialog } from "@/ui/settings/account-actions";
+  import { DeleteAccountDialog } from "@/ui/settings/delete-account-dialog";
   import { SettingsScreen } from "@/ui/settings/settings-screen";
   import { settingsAccounts } from "@/ui/settings/settings-view";
   import { StartDayDialog } from "@/ui/settings/start-day-dialog";
@@ -155,9 +156,13 @@ beforeAll(async () => {
       "src/keys/unlock.tsx",
       "src/keys/words-panel.tsx",
       "src/ui/plan/setup-progress.tsx",
-      ...["account-actions", "sign-out-dialog", "bone", "export-section"].map(
-        (f) => `src/ui/settings/${f}.tsx`,
-      ),
+      ...[
+        "account-actions",
+        "delete-account-dialog",
+        "sign-out-dialog",
+        "bone",
+        "export-section",
+      ].map((f) => `src/ui/settings/${f}.tsx`),
       ...["list-row", "settings-screen", "start-day-dialog"].map(
         (f) => `src/ui/settings/${f}.tsx`,
       ),
@@ -637,6 +642,25 @@ describe("Appareils (WB20, WB41)", () => {
       .poll(() => p.evaluate(() => document.activeElement?.tagName))
       .toBe("BUTTON");
   });
+
+  it.each([
+    ["epoch_stale", /^La clé de ton budget a changé sur un autre appareil/],
+    ["key_unconfirmed", ERROR_MESSAGES.key_unconfirmed],
+  ])(
+    "a lost one, and Pocket answers %s to the sync before: it stays, and that is said",
+    async (error, said) => {
+      const p = await at("devices&store=1");
+      await p.evaluate(`window.synced = () => store({ phase: "ready", sync: {
+        state: "error", lastSyncedAt: null, lastPulledAt: null, pulled: true,
+        quarantine: 0, unsent: 1, error: "${error}", progress: null } })`);
+      await p.getByRole("button", { name: /Pixel 2/ }).click();
+      await p.getByRole("menuitem", { name: "Retirer cet appareil" }).click();
+      await p.getByRole("checkbox", { name: "Il a été perdu ou volé" }).check();
+      await p.getByRole("button", { name: "Retirer", exact: true }).click();
+      await p.getByText(said).waitFor();
+      expect(await p.getByRole("button", { name: /Pixel 2/ }).count()).toBe(1);
+    },
+  );
 });
 
 describe("a browser without its key (WB14, WB27, WB41, WR30)", () => {

@@ -3,9 +3,9 @@
 // changed, made by a rotation), in this tab or another of the browser (a
 // tab that read the vault before another kept the words reads it again).
 import type { Id } from "@pocket/shared";
-import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
-import { useOptionalStoreSelect } from "@/local";
+import { useLocalPocketId } from "@/local/react";
+import { rotationWords, type WordsPending, wordsWait } from "./rotation-key";
 import { type KeptPhrase, phraseVault } from "./vault";
 
 const CHANGED = "pocket:phrase-changed";
@@ -40,84 +40,75 @@ export function onReturn(
 }
 
 /**
+ * The words kept here, and whether new ones noted here wait to be in place.
+ * With no words in use known here, only those waiting: an empty list.
+ */
+export async function readHere(pocketId: Id): Promise<KeptPhrase | null> {
+  const kept = await phraseVault().read(pocketId);
+  const waits = (await phraseVault().next(pocketId))?.sent
+    ? "unsure"
+    : ((kept?.noted && rotationWords(pocketId)) ?? undefined);
+  return waits ? { words: [], noted: true, ...kept, waits } : kept;
+}
+
+/**
  * `undefined` while reading, null when this browser holds no words. Read
  * when the screen opens, when the words change and when the page comes
  * back to the tab. Words changed on another device (Y5) are forgotten by
  * the check the screen mounts (`useWordsCheck`), which tells every reader
  * (`phraseChanged`): they read them again then.
  */
-export function usePhrase(pocketId: Id | null): KeptPhrase | null | undefined {
+export function usePhrase(
+  pocketId: Id | null,
+  read = readHere,
+): KeptPhrase | null | undefined {
   const [kept, setKept] = useState<KeptPhrase | null | undefined>(undefined);
-  const read = useCallback(() => {
+  const again = useCallback(() => {
     if (!pocketId) return;
-    phraseVault()
-      .read(pocketId)
-      .then(setKept, () => setKept(null));
-  }, [pocketId]);
+    read(pocketId).then(setKept, () => setKept(null));
+  }, [pocketId, read]);
   useEffect(() => {
-    read();
-    return onReturn(document, read);
-  }, [read]);
+    again();
+    return onReturn(document, again);
+  }, [again]);
   useEffect(() => {
-    window.addEventListener(CHANGED, read);
+    window.addEventListener(CHANGED, again);
     const tabs =
       typeof BroadcastChannel === "undefined"
         ? null
         : new BroadcastChannel(PHRASE_CHANNEL);
-    if (tabs) tabs.onmessage = read;
+    if (tabs) tabs.onmessage = again;
     return () => {
-      window.removeEventListener(CHANGED, read);
+      window.removeEventListener(CHANGED, again);
       tabs?.close();
     };
-  }, [read]);
+  }, [again]);
   return kept;
 }
 
-/**
- * Whether this browser surely holds no words: none read, then none read
- * again once its store is open. A new Pocket's first page reads the vault
- * before its words are made, but keeps them before its store opens
- * (`startNewPocketOnce`, then `unlock`), so it is never sure too early.
- */
-export async function holdsNoWords({
-  kept,
-  ready,
-  read,
-}: {
-  kept: KeptPhrase | null | undefined;
-  ready: boolean;
-  read: () => Promise<KeptPhrase | null>;
-}): Promise<boolean> {
-  if (kept !== null || !ready) return false;
-  return read().then(
-    (now) => now === null,
-    () => false,
-  );
-}
+/** Why signing out and deleting ask about the words first. */
+export type WordsAsk = "unnoted" | WordsPending;
 
 /**
- * The words for the pages that show them (/phrase, the kit): without any on this browser there is nothing to show, so the page
- * gives way to Réglages (G-1; no row leads here then).
+ * `unnoted`: the words this browser made open the budget and nobody has said
+ * they noted them; they go with its copy. Not those of a change of key that
+ * waits for them (`wordsWait`): the older ones still open it. Else, new ones
+ * were noted and aren't surely in place: which ones to keep. `undefined` while
+ * reading, false when there is nothing to ask.
  */
-export function usePhraseOrLeave(
-  pocketId: Id | null,
-): KeptPhrase | null | undefined {
+export function useUnnotedWords(): WordsAsk | false | undefined {
+  const pocketId = useLocalPocketId();
   const kept = usePhrase(pocketId);
-  const ready = useOptionalStoreSelect((s) => s?.phase === "ready") ?? false;
-  const router = useRouter();
-  useEffect(() => {
-    if (!pocketId) return;
-    let live = true;
-    holdsNoWords({
-      kept,
-      ready,
-      read: () => phraseVault().read(pocketId),
-    }).then((none) => {
-      if (live && none) router.replace("/settings");
-    });
-    return () => {
-      live = false;
-    };
-  }, [kept, ready, pocketId, router]);
-  return kept;
+  if (!pocketId) return false;
+  return kept === undefined ? undefined : asksOf(pocketId, kept);
+}
+
+/** The same, read now. */
+export const readWordsAsk = async (pocketId: Id): Promise<WordsAsk | false> =>
+  asksOf(pocketId, await readHere(pocketId).catch(() => null));
+
+function asksOf(pocketId: Id, kept: KeptPhrase | null): WordsAsk | false {
+  if (!kept) return false;
+  if (!kept.noted && !kept.doubted && !wordsWait(pocketId)) return "unnoted";
+  return kept.waits ?? false;
 }

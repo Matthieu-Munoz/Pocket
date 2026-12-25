@@ -28,6 +28,8 @@ const NOT_LED_TO: Record<string, string> = {
   "/setup/already": "Premiers pas",
   "/phrase": "its row shows once this browser holds the words (keys.spec)",
   "/phrase/kit": "from /phrase (keys.spec)",
+  "/phrase/new": "after Changer mes mots de récupération (tabs.spec)",
+  "/phrase/new/kit": "from /phrase/new (tabs.spec)",
 };
 
 /** `/accounts/[id]` and its like, from the folders holding a `page.tsx`. */

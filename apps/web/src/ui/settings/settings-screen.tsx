@@ -9,7 +9,8 @@ import {
   settingsBundle,
 } from "@pocket/shared";
 import { type ReactNode, useEffect, useId, useState } from "react";
-import { DevicesSection, SyncSection } from "@/keys";
+import { DevicesSection } from "@/keys/devices-section";
+import { SyncSection } from "@/keys/sync-section";
 import { apiErrorMessage } from "@/lib/api";
 import { useStoreSelect } from "@/local";
 import { useLocalPocketId, useToday as useStoreToday } from "@/local/react";

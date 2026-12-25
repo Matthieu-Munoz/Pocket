@@ -11,8 +11,13 @@
 // Sync back on, a browser whose copy froze when it went off (`stoppedAt`)
 // shows the stopped screen instead, while it still holds that copy: its
 // old budget never resumes (the server refuses its pushes too). A new copy
-// (deleted, then paired again) hasn't pulled to the end yet; its first pull,
-// from the start, clears the server's mark, and `GET me` is read again then.
+// (deleted, then paired again) says so to the relay when its store opens
+// (`POST devices/key {restart}`), which clears the server's mark, then pulls
+// from the start; `GET me` is read again once it has.
+//
+// The mode read again when the page is shown is also what notices that the
+// browser's session is now another account's (`watchIdentity`): the store
+// then closes.
 //
 // A keep a turn-off from here left undone (`TurnedOffHere`, the tab closed
 // or the leader changed hands between the server's yes and the keep) runs
@@ -36,8 +41,11 @@ import {
   useOptionalStoreSelect,
 } from "@/local";
 import { useLocalPocketId } from "@/local/react";
-import { DataHome } from "./data-home";
-import { beforeModeRead, browserScreen, recoverTurnOff } from "./logic";
+import { LateScreen } from "@/ui/system/late-screen";
+import { beforeModeRead, browserScreen, recoverTurnOff } from "./turned-off";
+
+// On every page, and most never show it: fetched once the page has loaded.
+const loadDataHome = () => import("./data-home");
 
 type SyncModeValue = {
   /** The last `GET me`, or null before it answered. */
@@ -97,13 +105,21 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
     const again = () => {
       if (document.visibilityState === "visible") recheck().catch(() => {});
     };
+    // Shown again from the browser's back/forward cache.
+    const restored = (event: PageTransitionEvent) => {
+      if (event.persisted) recheck().catch(() => {});
+    };
     document.addEventListener("visibilitychange", again);
-    return () => document.removeEventListener("visibilitychange", again);
+    window.addEventListener("pageshow", restored);
+    return () => {
+      document.removeEventListener("visibilitychange", again);
+      window.removeEventListener("pageshow", restored);
+    };
   }, [recheck]);
 
   // Stopped as `GET me` was read, but read before the store had pulled to
   // the end: read again once it has (an old copy stays stopped, a new one
-  // was cleared by its first pull).
+  // was cleared as it started again).
   const selfStopped =
     me?.devices.find((d) => d.id === me.deviceId)?.stoppedAt != null;
   useEffect(() => {
@@ -131,12 +147,16 @@ export function SyncModeGate({ children }: { children: ReactNode }) {
   return (
     <SyncModeContext.Provider value={mode}>
       {me ? (
-        <DataHome
-          open={away}
-          me={me}
-          recheck={recheck}
-          variant={screen === "stopped" ? "stopped" : "dataHome"}
-        />
+        <LateScreen load={loadDataHome} open={away}>
+          {({ DataHome }) => (
+            <DataHome
+              open={away}
+              me={me}
+              recheck={recheck}
+              variant={screen === "stopped" ? "stopped" : "dataHome"}
+            />
+          )}
+        </LateScreen>
       ) : null}
       <div hidden={away || undefined} className="contents">
         <Fragment key={screen}>{children}</Fragment>

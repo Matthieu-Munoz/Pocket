@@ -6,22 +6,16 @@
 // _Retirer cet appareil_ with _Il a été perdu ou volé_ changes the key, and
 // a third browser then pairs again. Screenshots with E2E_SHOTS in
 // lf-keys-ux: compact and expanded, light and dark.
-import type { Browser, BrowserContext, Page } from "@playwright/test";
-import { schema, sql } from "@pocket/db";
+import type { BrowserContext, Page } from "@playwright/test";
 import {
   answerPairing,
   base64urlToBytes,
-  bytesToBase64url,
-  createApiClient,
   dataKeyFromWords,
-  type FetchLike,
   KEYS_COPY,
   parsePairingQr,
   rosterFrom,
-  webCryptoProvider,
 } from "@pocket/shared";
 import { CRYPTO_VECTORS } from "@pocket/shared/crypto/vectors";
-import { fileDb } from "./db";
 import {
   expect,
   expectAccessible,
@@ -29,7 +23,21 @@ import {
   skipShots,
   test,
 } from "./fixtures";
-import { createE2eAccount, SIGNED_OUT, sessionState } from "./session";
+import {
+  ADD_TITLE,
+  browsers,
+  devicesOf,
+  epochsOf,
+  firstDevice,
+  phone,
+  plain,
+  pocketOf,
+  provider,
+  seedUnderWords,
+  typeWords,
+  wordsOn,
+} from "./keys-kit";
+import { SIGNED_OUT } from "./session";
 import { unlockStore } from "./store";
 import { synced } from "./store-world";
 import { seedEncrypted } from "./world";
@@ -37,9 +45,6 @@ import { seedEncrypted } from "./world";
 // Each test its own account: a new Pocket, its key made in the browser (not
 // the on-plan world's Pocket and its test key).
 test.use({ pocket: "test" });
-
-const provider = webCryptoProvider(globalThis.crypto);
-const ADD_TITLE = "Ajoute cet appareil à ton Pocket";
 
 async function shoot(page: Page, name: string) {
   const dir = shotsDir("lf-keys-ux");
@@ -84,100 +89,15 @@ async function showTestWords(page: Page) {
   );
 }
 
-/**
- * One account with `n` web sessions, each in its own browser, and a spare
- * one (the phone's). No session is a device yet: each browser registers
- * itself as it opens, so the first to open makes the new Pocket's key.
- */
-async function browsers(browser: Browser, baseURL: string, n: number) {
-  const account = await createE2eAccount({ sessions: n + 1, device: false });
-  const contexts: BrowserContext[] = [];
-  const pages: Page[] = [];
-  for (let i = 0; i < n; i++) {
-    const context = await browser.newContext({
-      storageState: sessionState(baseURL, account.tokens[i] as string),
-      locale: "fr-FR",
-      timezoneId: "Europe/Paris",
-    });
-    contexts.push(context);
-    pages.push(await context.newPage());
-  }
-  return { account, contexts, pages, spare: account.tokens[n] as string };
-}
-
-/** The first browser of a new Pocket: the gate makes its key and words. */
-async function firstDevice(page: Page): Promise<string[]> {
-  await page.goto("/phrase");
-  const cells = page
-    .getByRole("list", { name: "Tes 12 mots" })
-    .getByRole("listitem");
-  await expect(cells).toHaveCount(12);
-  const labels = await cells.evaluateAll((els) =>
-    els.map((e) => e.getAttribute("aria-label") ?? ""),
-  );
-  return labels.map((l) => l.replace(/^Mot n° \d+, /, ""));
-}
-
-/** Without accents, in capitals: the screens take them as typed. */
-const plain = (w: string) =>
-  w.normalize("NFD").replace(/[̀-ͯ]/g, "").toUpperCase();
-
-async function typeWords(page: Page, words: string[]) {
-  for (const [i, word] of words.entries()) {
-    await page.getByLabel(`Mot n° ${i + 1}`, { exact: true }).fill(plain(word));
-  }
-  await page.getByRole("button", { name: "Ouvrir mon budget" }).click();
-}
-
-/** The account's Pocket id, from the file's database. */
-async function pocketOf(userId: string): Promise<string> {
-  const db = await fileDb();
-  const m = schema.pocketMembers;
-  const [row] = await db
-    .select({ pocketId: m.pocketId })
-    .from(m)
-    .where(sql`${m.userId} = ${userId}`);
-  if (!row) throw new Error("no Pocket");
-  return row.pocketId;
-}
-
-async function epochsOf(pocketId: string): Promise<number[]> {
-  const db = await fileDb();
-  const r = schema.syncRecords;
-  const rows = await db
-    .selectDistinct({ epoch: r.epoch })
-    .from(r)
-    .where(sql`${r.pocketId} = ${pocketId}`);
-  return rows.map((row) => row.epoch).sort();
-}
-
-/** A phone of the account, played in Node: its own session, registered as a device. */
-async function phone(baseURL: string, token: string) {
-  const api = createApiClient({
-    baseUrl: baseURL,
-    fetch: ((url, init) => fetch(url, init)) as FetchLike,
-    getToken: () => token,
-  });
-  const pair = await provider.x25519.generate();
-  await api.devicesRegister({
-    body: {
-      platform: "android",
-      label: "Pixel 8",
-      publicKey: bytesToBase64url(pair.publicKey),
-    },
-  });
-  return api;
-}
-
-/** The Pocket's devices, from the file's database. */
-async function devicesOf(pocketId: string): Promise<string[]> {
-  const db = await fileDb();
-  const d = schema.devices;
-  const rows = await db
-    .select({ label: d.label })
-    .from(d)
-    .where(sql`${d.pocketId} = ${pocketId}`);
-  return rows.map((row) => row.label);
+/** Paper outlives what is only true for now: the words and their date, nothing the screen says around them. */
+async function expectPaperKit(page: Page) {
+  const forNow = page.getByText(/Ces mots ne remplacent pas encore/);
+  await expect(forNow).toBeVisible();
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByText(/^Créé le /)).toBeVisible();
+  await expect(forNow).toBeHidden();
+  await expect(page.getByRole("link", { name: "Retour" })).toBeHidden();
+  await page.emulateMedia({ media: null });
 }
 
 test.describe("a browser's first sign-in", () => {
@@ -329,6 +249,39 @@ test.describe("the 12 words", () => {
     await expect(page).toHaveURL("/setup/start-day");
   });
 
+  test("signing out with the words made here not noted: they are offered first, then SUPPRIMER is asked for", async ({
+    page,
+  }) => {
+    await page.goto("/phrase");
+    await expect(
+      page.getByRole("list", { name: "Tes 12 mots" }).getByRole("listitem"),
+    ).toHaveCount(12);
+    await page.goto("/settings");
+    const dialog = page.getByRole("alertdialog", { name: /^Se déconnecter/ });
+    const ask = () =>
+      page
+        .getByRole("region", { name: "Compte Google" })
+        .getByRole("button", { name: "Se déconnecter", exact: true })
+        .click();
+    await ask();
+    await expect(
+      dialog.getByText(
+        "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+      ),
+    ).toBeVisible();
+    const go = dialog.getByRole("button", { name: "Se déconnecter" });
+    await expect(go).toBeDisabled();
+    await expectAccessible(page, "signing out before the words are noted");
+    await shoot(page, "sign-out-words");
+    await dialog.getByRole("button", { name: "Voir mes mots" }).click();
+    await expect(page).toHaveURL(/\/phrase$/);
+    await page.goto("/settings");
+    await ask();
+    await dialog.getByRole("textbox").fill("SUPPRIMER");
+    await go.click();
+    await expect(page).toHaveURL(/\/connexion/);
+  });
+
   test("the old check's address lands on the words; Réglages says whether they are noted and opens them again", async ({
     page,
   }) => {
@@ -425,6 +378,64 @@ test.describe("the 12 words", () => {
       await expect(status).toContainText("Notés", { timeout: 2_000 });
       await expect(status).not.toContainText("Pas encore", { timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
+  });
+  test("new words: printing their kit doesn't put them in place, the kit leads back to C’est noté, which does", async ({
+    page,
+  }) => {
+    const words = await firstDevice(page);
+    await page.goto("/settings");
+    await page
+      .getByRole("button", { name: "Changer mes mots de récupération" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Changer tes 12 mots ?" })
+      .getByRole("button", { name: "Changer" })
+      .click();
+    await expect(page).toHaveURL(/\/phrase\/new$/);
+    const changed = await wordsOn(page);
+    await shoot(page, "new-words");
+    await page
+      .getByRole("link", { name: "Imprimer le kit de récupération" })
+      .click();
+    await expect(page).toHaveURL(/\/phrase\/new\/kit$/);
+    await expect(page.getByText(/•••@/)).toBeVisible();
+    // Headless Chromium opens no print dialog: its end is played here.
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "PUT" && r.url().endsWith("/api/keys/envelope"))
+        sent.push(r.url());
+    });
+    expect(sent).toEqual([]);
+    await expect(
+      page.getByText(
+        "Ces mots ne remplacent pas encore les anciens. Reviens en arrière, puis choisis « C’est noté ».",
+      ),
+    ).toBeVisible();
+    await expectAccessible(page, "the new words' kit");
+    await expectPaperKit(page);
+    // No saved image holds a Pocket's own words.
+    await page.locator(".pocket-kit ol").evaluate((list) => {
+      for (const cell of list.children)
+        if (cell.lastChild) cell.lastChild.nodeValue = "mot";
+    });
+    await shoot(page, "new-words-kit");
+    await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+    await page.getByRole("link", { name: "Retour" }).click();
+    await expect(page).toHaveURL(/\/phrase\/new$/);
+    expect(await wordsOn(page)).toEqual(changed);
+    expect(sent).toEqual([]);
+    await page.getByRole("button", { name: "C’est noté" }).click();
+    await expect(page).not.toHaveURL(/\/phrase/);
+    expect(sent).toHaveLength(1);
+    await page.goto("/settings");
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("link", { name: /^Mots de récupération/ }),
+    ).toContainText("Notés");
+    const now = await firstDevice(page);
+    expect(now).toEqual(changed);
+    expect(now).not.toEqual(words);
   });
   test("the kit prints even when the account doesn't answer; Imprimer again and Retour (WX14)", async ({
     page,
@@ -670,32 +681,6 @@ test.describe("the code's public page", () => {
     );
   });
 });
-
-/**
- * The example world in the relay under the Pocket's own key, pulled by its
- * first browser (`page`, on /phrase), so the next page is past the first run.
- */
-async function seedUnderWords(
-  page: Page,
-  baseURL: string,
-  token: string,
-  pocketId: string,
-  words: string[],
-) {
-  const api = await phone(baseURL, token);
-  const { envelope } = await api.keysEnvelopeGet();
-  if (!envelope) throw new Error("no envelope");
-  const dataKey = await dataKeyFromWords(
-    provider,
-    words,
-    base64urlToBytes(envelope.blob),
-    envelope.epoch,
-  );
-  expect(await seedEncrypted(pocketId, dataKey)).toBeGreaterThan(0);
-  const since = Date.now();
-  await page.reload();
-  await synced(page, since);
-}
 
 test.describe("Réglages", () => {
   test("from Accueil, by clicks only: the sync switch, Mots de récupération, Appareils, at 390 and 1280px; /devices lands on Appareils", async ({
@@ -954,10 +939,95 @@ test.describe("devices", () => {
       .getByRole("checkbox", { name: "Il a été perdu ou volé" })
       .check();
     await dialog.getByRole("button", { name: "Retirer" }).click();
+
+    // It holds no words: the new key's are shown and noted before it takes
+    // effect. Until then the ones the person has open the budget.
+    await expect(second).toHaveURL(/\/phrase$/, { timeout: 60_000 });
     await expect(
-      second.getByText(/retiré, nouvelle clé en place$/),
-    ).toBeVisible({ timeout: 60_000 });
-    expect(await epochsOf(pocketId)).toEqual([2]);
+      second.getByText(
+        "Note ces nouveaux mots : ils remplaceront les anciens. D’ici là, garde les deux.",
+      ),
+    ).toBeVisible();
+    // The rows under the new key wait beside the ones in use.
+    expect(await epochsOf(pocketId)).toEqual([1, 2]);
+    const opens = async (typed: string[]) => {
+      const now = (await envelopeApi.keysEnvelopeGet()).envelope;
+      if (!now) return null;
+      const blob = base64urlToBytes(now.blob);
+      return dataKeyFromWords(provider, typed, blob, now.epoch).then(
+        () => now.epoch,
+        () => null,
+      );
+    };
+    expect(await opens(words)).toBe(1);
+    const labels = await second
+      .getByRole("list", { name: "Tes 12 mots" })
+      .getByRole("listitem")
+      .evaluateAll((els) => els.map((e) => e.getAttribute("aria-label") ?? ""));
+    const made = labels.map((l) => l.replace(/^Mot n° \d+, /, ""));
+    await expectAccessible(second, "the new words");
+    await shoot(second, "phrase-to-note");
+    await second
+      .getByRole("link", { name: "Imprimer le kit de récupération" })
+      .click();
+    await expect(second).toHaveURL(/\/phrase\/kit$/);
+    await expectPaperKit(second);
+    await second.getByRole("link", { name: "Retour" }).click();
+    await expect(second).toHaveURL(/\/phrase$/);
+    // Noted while the server doesn't answer: the page stays, and it, Réglages
+    // and the sign-out say that the old ones count.
+    const envelopes = "**/api/keys/envelope";
+    await second.route(envelopes, (route) =>
+      route.request().method() === "PUT"
+        ? route.fulfill({ status: 503, body: "" })
+        : route.continue(),
+    );
+    await second.getByRole("button", { name: "C’est noté" }).click();
+    await expect(
+      second.getByRole("status").filter({
+        hasText:
+          "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
+      }),
+    ).toBeVisible();
+    await expect(second).toHaveURL(/\/phrase$/);
+    expect(await opens(words)).toBe(1);
+    await expectAccessible(second, "noted words that wait");
+    await shoot(second, "phrase-waits");
+    await second.getByRole("link", { name: "Réglages" }).first().click();
+    const row = second
+      .getByRole("main")
+      .getByRole("link", { name: /^Mots de récupération/ });
+    await expect(row).toContainText("En attente");
+    await shoot(second, "settings-words-wait");
+    await second
+      .getByRole("region", { name: "Compte Google" })
+      .getByRole("button", { name: "Se déconnecter", exact: true })
+      .click();
+    const leaving = second.getByRole("alertdialog", {
+      name: /^Se déconnecter/,
+    });
+    await expect(
+      leaving.getByText(
+        /^Tes nouveaux mots n’ont pas encore remplacé les anciens\./,
+      ),
+    ).toBeVisible();
+    await expect(
+      leaving.getByRole("button", { name: "Se déconnecter" }),
+    ).toBeDisabled();
+    await shoot(second, "sign-out-words-wait");
+    await leaving.getByRole("button", { name: "Annuler" }).click();
+    // It answers again: an edit is synced, and the change goes on by itself.
+    await second.unroute(envelopes);
+    await second
+      .getByRole("combobox", { name: "Compte par défaut" })
+      .selectOption({ index: 1 });
+    await expect
+      .poll(() => epochsOf(pocketId), { timeout: 60_000 })
+      .toEqual([2]);
+    expect(await opens(made)).toBe(2);
+    expect(await opens(words)).toBeNull();
+
+    await expect(row).toContainText("Notés");
 
     // No reload, so the new key is still in the tab: the store opened again
     // under it and pulled the re-sealed records; no pairing page.
@@ -965,6 +1035,7 @@ test.describe("devices", () => {
     await expect(marker).toHaveAttribute("data-local-store", "ready");
     await expect(marker).not.toHaveAttribute("data-local-synced-at", "");
     await expect(second.getByRole("heading", { name: ADD_TITLE })).toBeHidden();
+    await second.getByRole("link", { name: "Réglages" }).first().click();
     await expect(list.getByText("Cet appareil", { exact: true })).toBeVisible();
     for (const c of contexts) await c.close();
   });

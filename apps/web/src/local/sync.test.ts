@@ -418,6 +418,44 @@ describe("SyncRunner", () => {
     expect(clock.pending()).toEqual([]);
   });
 
+  it("an edit that waited for a row goes in the sync that pulled it; one still waiting asks for no other", async () => {
+    const { clock, relay, a, runner } = await setup();
+    const ra = runner(a);
+    await ra.syncNow();
+    let waits = true;
+    const real = Object.getOwnPropertyDescriptor(
+      LocalStore.prototype,
+      "toSend",
+    )?.get;
+    Object.defineProperty(a, "toSend", {
+      get: () => (waits ? 0 : real?.call(a)),
+    });
+    const pending = a.pending.bind(a);
+    a.pending = (limit) => (waits ? [] : pending(limit));
+    const answer = relay.syncPull.bind(relay);
+    const push = vi.spyOn(relay, "syncPush");
+    const pull = vi.spyOn(relay, "syncPull");
+    await a.run(expense(nextId(), 444));
+    const unsent = a.outboxCount;
+    expect(unsent).toBeGreaterThan(0);
+
+    // Still waiting at the end: counted, not sent, and nothing loops.
+    expect(await ra.syncNow()).toMatchObject({ state: "idle", unsent });
+    expect(push).not.toHaveBeenCalled();
+    expect(pull).toHaveBeenCalledTimes(1);
+    expect(clock.pending().filter((ms) => ms < 60_000)).toEqual([]);
+
+    // The pull brings what it waited for.
+    pull.mockImplementation(async (...args) => {
+      const page = await answer(...args);
+      waits = false;
+      return page;
+    });
+    expect(await ra.syncNow()).toMatchObject({ state: "idle", unsent: 0 });
+    expect(push).toHaveBeenCalledTimes(1);
+    expect(a.outboxCount).toBe(0);
+  });
+
   it("a signed-out session stops syncing without a retry", async () => {
     const { clock, relay, b, runner } = await setup();
     relay.failPull = [new ApiError(401, "unauthorized", "")];
@@ -687,4 +725,129 @@ it("repairs a restored relay even when a pending push masks the rewind, includin
   expect(b.state.records("transaction")).toEqual(
     a.state.records("transaction"),
   );
+});
+
+describe("the key shown before anything that needs it (POST devices/key)", () => {
+  async function keyed({ empty = false } = {}) {
+    const world = await setup();
+    if (!empty) await world.runner(world.a).syncNow();
+    const calls: string[] = [];
+    const shown: { epoch: number; restart?: boolean }[] = [];
+    let answer: () => { confirmed: boolean; allUpdated: boolean } = () => ({
+      confirmed: true,
+      allUpdated: true,
+    });
+    const client: RelayClient = {
+      devicesKey: async ({ body }) => {
+        calls.push("key");
+        shown.push(body);
+        return answer();
+      },
+      syncPull: (args) => {
+        calls.push("pull");
+        return world.relay.syncPull(args);
+      },
+      syncPush: (args) => {
+        calls.push("push");
+        return world.relay.syncPush(args);
+      },
+    };
+    const wrong = vi.fn();
+    const runner = new SyncRunner(world.a, {
+      client,
+      keyEpoch: 1,
+      wallMs: () => world.clock.now,
+      today: () => "2026-12-13" as IsoDate,
+      timers: world.clock,
+      onWrongPocket: wrong,
+    });
+    return {
+      ...world,
+      calls,
+      shown,
+      client,
+      wrong,
+      r: runner,
+      refuse: (error: Error) => {
+        answer = () => {
+          throw error;
+        };
+      },
+    };
+  }
+
+  it("once per opened store, first; an empty one says it starts again", async () => {
+    const { a, r, calls, shown } = await keyed({ empty: true });
+    await r.syncNow();
+    await a.run(expense(nextId(), 100));
+    await r.syncNow();
+    expect(calls).toEqual(["key", "pull", "push", "pull"]);
+    expect(shown).toEqual([{ epoch: 1, proof: a.relayProof, restart: true }]);
+  });
+
+  it("an edit made before anything was pulled: it still starts again, and the edit goes up", async () => {
+    const { a, r, shown, calls } = await keyed({ empty: true });
+    await a.run({
+      type: "account.create",
+      body: {
+        id: nextId(),
+        name: "Livret",
+        kind: "savings",
+        startingBalance: 0,
+        startingDate: "2026-12-01" as IsoDate,
+      },
+    });
+    expect(a.outboxCount).toBeGreaterThan(0);
+    await r.syncNow();
+    expect(shown).toEqual([{ epoch: 1, proof: a.relayProof, restart: true }]);
+    expect(calls).toContain("push");
+    expect(a.outboxCount).toBe(0);
+  });
+
+  it("the Pocket's key not confirmed yet: syncing goes on", async () => {
+    const { r, refuse, relay, a } = await keyed();
+    refuse(new ApiError(409, "key_unconfirmed", ""));
+    await a.run(expense(nextId(), 100));
+    expect(await r.syncNow()).toMatchObject({ state: "idle", unsent: 0 });
+    expect(relay.pushes).toHaveLength(1);
+  });
+
+  it("a key the relay refuses: nothing goes up, the edit stays, tried again in two minutes", async () => {
+    const { r, refuse, relay, a, clock } = await keyed();
+    refuse(new ApiError(403, "key_refused", ""));
+    await a.run(expense(nextId(), 100));
+    expect(await r.syncNow()).toMatchObject({
+      state: "failed",
+      error: "key_refused",
+      unsent: a.outboxCount,
+    });
+    expect(a.outboxCount).toBeGreaterThan(0);
+    expect(relay.pushes).toHaveLength(0);
+    expect(clock.pending()).toEqual([BACKOFF_MS.at(-1)]);
+  });
+
+  it("no room left on the relay (too_large): the edit stays, no quick retries", async () => {
+    const { r, relay, a, clock } = await keyed();
+    await a.run(expense(nextId(), 100));
+    relay.failPush = Array.from(
+      { length: 30 },
+      () => new ApiError(413, "too_large", ""),
+    );
+    expect((await r.syncNow()).state).toBe("failed");
+    expect(a.outboxCount).toBeGreaterThan(0);
+    expect(clock.pending()).toEqual([BACKOFF_MS.at(-1)]);
+  });
+
+  it("another Pocket's session: it stops for good, the edit still here", async () => {
+    const { r, refuse, a, clock, calls, wrong } = await keyed();
+    refuse(new ApiError(409, "wrong_pocket", ""));
+    await a.run(expense(nextId(), 100));
+    await r.syncNow();
+    expect(wrong).toHaveBeenCalledOnce();
+    expect(a.outboxCount).toBeGreaterThan(0);
+    expect(clock.pending()).toEqual([]);
+    const before = calls.length;
+    await r.syncNow();
+    expect(calls).toHaveLength(before);
+  });
 });

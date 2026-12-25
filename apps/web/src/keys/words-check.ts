@@ -1,13 +1,14 @@
 "use client";
 // The words this browser keeps, checked against the Pocket's envelope when
 // Réglages › Synchronisation opens and each time the page comes back
-// (`forgetWordsChangedElsewhere`, Y5): words changed on another device stop
+// (`checkWords`, Y5; its code comes then): words changed on another device stop
 // showing _Notés_. `usePhrase` readers read them again on its
 // `phraseChanged`. Réglages › Synchronisation mounts `useWordsCheck`.
 import type { Id } from "@pocket/shared";
 import { useEffect } from "react";
-import { forgetWordsChangedElsewhere } from "./envelope";
 import { envelopeDeps } from "./gate";
+
+type HeldDataKey = { dataKey: Uint8Array; epoch: number } | null;
 
 type Page = {
   readonly visibilityState: DocumentVisibilityState;
@@ -40,12 +41,18 @@ export function watchWordsCheck(
 }
 
 /** Checks this browser's kept words while the screen shows (Réglages). */
-export function useWordsCheck(pocketId: Id | null): void {
+export function useWordsCheck(
+  pocketId: Id | null,
+  dataKey: () => Promise<HeldDataKey>,
+  say: (message: string) => void,
+): void {
   useEffect(() => {
     if (!pocketId) return;
-    return watchWordsCheck(
-      () => forgetWordsChangedElsewhere(envelopeDeps(), pocketId),
-      document,
-    );
-  }, [pocketId]);
+    return watchWordsCheck(async () => {
+      const { checkWords } = await import("./new-words");
+      const d = { ...envelopeDeps(), keys: { recall: dataKey } };
+      const said = await checkWords(d, pocketId);
+      if (said) say(said);
+    }, document);
+  }, [pocketId, dataKey, say]);
 }

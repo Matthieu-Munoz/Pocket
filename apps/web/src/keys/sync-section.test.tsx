@@ -18,12 +18,37 @@ vi.mock("./gate", () => ({
   envelopeDeps: () => ({}),
   useKeysDevice: () => ({ pocketId: POCKET, deviceId: "d" }),
 }));
-const noted = vi.hoisted(() => ({ value: true }));
-vi.mock("./use-phrase", () => ({
-  usePhrase: () => ({ words: [], noted: noted.value }),
+const noted = vi.hoisted(() => ({
+  value: true,
+  doubted: false,
+  waits: undefined as undefined | "unchanged" | "unsure",
 }));
-vi.mock("@/local", () => ({ useStoreSelect: () => null }));
-vi.mock("@/sync-mode", () => ({ SyncSwitch: () => null }));
+vi.mock("./use-phrase", () => ({
+  usePhrase: () => ({
+    words: ["abeille"],
+    noted: noted.value,
+    doubted: noted.doubted,
+    waits: noted.waits,
+  }),
+}));
+const store = vi.hoisted(() => ({
+  sync: null as null | { doubtedDate: string },
+}));
+vi.mock("@/local", () => ({
+  useStoreSelect: (pick: (s: unknown) => unknown) => pick(store),
+  useStoreActions: () => ({ confirmDate: async () => {} }),
+}));
+vi.mock("@/sync-mode", () => ({
+  SyncSwitch: ({ meta }: { meta: string }) => meta,
+}));
+const older = vi.hoisted(() => ({ is: false }));
+vi.mock(import("./key-errors"), async (original) => ({
+  ...(await original()),
+  noteOlderServerKey: (now: boolean) => {
+    older.is = now;
+  },
+  useOlderServerKey: () => older.is,
+}));
 const net = vi.hoisted(() => ({ online: true }));
 vi.mock(import("@/ui/pocket/use-online"), async (original) => ({
   ...(await original()),
@@ -33,6 +58,7 @@ vi.mock("@/ui/system/snackbar", () => ({
   useSnackbar: () => ({ show: () => {} }),
 }));
 
+const { noteOlderServerKey } = await import("./key-errors");
 const { SyncSection } = await import("./sync-section");
 
 describe("SyncSection (Y5)", () => {
@@ -59,6 +85,47 @@ describe("the 12-words row (G-15)", () => {
       );
     },
   );
+});
+
+describe("what needs a look", () => {
+  it("words that may no longer open the budget are to check, never _Notés_", () => {
+    noted.value = true;
+    noted.doubted = true;
+    const html = renderToStaticMarkup(<SyncSection />);
+    noted.doubted = false;
+    expect(html).toContain("À vérifier");
+    expect(html).not.toContain("Notés");
+  });
+
+  it.each(["unchanged", "unsure"] as const)(
+    "new words noted but not surely in place (%s) wait, never _Notés_",
+    (waits) => {
+      noted.waits = waits;
+      const html = renderToStaticMarkup(<SyncSection />);
+      noted.waits = undefined;
+      expect(html).toContain("En attente");
+      expect(html).not.toContain("Notés");
+    },
+  );
+
+  it("the server at an older key: the switch's line says paused too, never up to date", () => {
+    expect(renderToStaticMarkup(<SyncSection />)).toContain("à jour");
+    noteOlderServerKey(true);
+    const html = renderToStaticMarkup(<SyncSection />);
+    noteOlderServerKey(false);
+    expect(html).toContain("La synchronisation est en pause");
+    expect(html).toContain("Chiffrée de bout en bout · en pause");
+    expect(html).not.toContain("à jour");
+  });
+
+  it("the server's date in doubt: said with its day, and the way to use it", () => {
+    store.sync = { doubtedDate: "2026-12-24T09:00:00.000Z" };
+    const html = renderToStaticMarkup(<SyncSection />);
+    store.sync = null;
+    expect(html).toContain("Le serveur est au 24 décembre 2026");
+    expect(html).toContain("Utiliser cette date");
+    expect(renderToStaticMarkup(<SyncSection />)).not.toContain("Le serveur");
+  });
 });
 
 describe("Changer mes mots offline (SY-18)", () => {

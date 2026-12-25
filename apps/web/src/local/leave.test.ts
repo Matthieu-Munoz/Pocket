@@ -3,12 +3,12 @@
 // ended the session (or it had already ended); a refused sign-out keeps it.
 // Unsent changes are never wiped without the typed confirmation, and the
 // 401 these flows bring on themselves doesn't take the page away.
-import { ApiError } from "@pocket/shared";
+import { ApiError, ERROR_MESSAGES } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
 import {
   askAccountDeletion,
+  StakesMovedError,
   signOutAndWipe,
-  UnsentChangesError,
   unsentAfterPush,
 } from "./leave";
 
@@ -18,7 +18,7 @@ describe("signOutAndWipe", () => {
   it("ends the session, then wipes this browser's copy", async () => {
     const order: string[] = [];
     await signOutAndWipe({
-      unsent: async () => {
+      agree: async () => {
         order.push("count");
         return 0;
       },
@@ -35,7 +35,7 @@ describe("signOutAndWipe", () => {
   it("a session already ended elsewhere (401) still wipes", async () => {
     const wipe = vi.fn(async () => {});
     await signOutAndWipe({
-      unsent: noUnsent,
+      agree: noUnsent,
       logout: async () => {
         throw new ApiError(401, "unauthorized", "x");
       },
@@ -49,7 +49,7 @@ describe("signOutAndWipe", () => {
     const error = new ApiError(0, "network", "Pocket ne répond pas.");
     await expect(
       signOutAndWipe({
-        unsent: noUnsent,
+        agree: noUnsent,
         logout: async () => {
           throw error;
         },
@@ -59,40 +59,46 @@ describe("signOutAndWipe", () => {
     expect(wipe).not.toHaveBeenCalled();
   });
 
-  it("a wipe that fails doesn't keep the browser signed in", async () => {
+  it("a 401 that isn't Pocket's own says nothing of the session: the copy stays", async () => {
+    const wipe = vi.fn(async () => {});
+    const logout = async () => {
+      throw new ApiError(401, "unauthorized", ERROR_MESSAGES.network);
+    };
+    await expect(
+      signOutAndWipe({ agree: noUnsent, logout, wipe }),
+    ).rejects.toMatchObject({ status: 401 });
+    expect(wipe).not.toHaveBeenCalled();
+  });
+
+  it("a wipe that fails doesn't keep the browser signed in, and is told", async () => {
+    const wipeFailed = vi.fn();
     await expect(
       signOutAndWipe({
-        unsent: noUnsent,
+        agree: noUnsent,
         logout: async () => {},
         wipe: async () => {
           throw new Error("blocked");
         },
+        wipeFailed,
       }),
     ).resolves.toBeUndefined();
+    expect(wipeFailed.mock.calls).toEqual([[]]);
   });
 
-  it("unsent changes stop it before the session ends, nothing wiped, unless the loss is confirmed", async () => {
+  it("what isn't what was shown stops it before the session ends; else the edits it covers are what goes", async () => {
     const logout = vi.fn(async () => {});
     const wipe = vi.fn(async () => {});
-    const unsent = async () => 2;
-    const refused = signOutAndWipe({ unsent, logout, wipe });
-    await expect(refused).rejects.toBeInstanceOf(UnsentChangesError);
-    await expect(refused).rejects.toMatchObject({ unsent: 2 });
+    const agree = async () => {
+      throw new StakesMovedError();
+    };
+    await expect(
+      signOutAndWipe({ agree, logout, wipe }),
+    ).rejects.toBeInstanceOf(StakesMovedError);
     expect(logout).not.toHaveBeenCalled();
     expect(wipe).not.toHaveBeenCalled();
 
-    // A 401 (the session ended elsewhere) doesn't skip the question either.
-    const gone = vi.fn(async () => {
-      throw new ApiError(401, "unauthorized", "x");
-    });
-    await expect(
-      signOutAndWipe({ unsent, logout: gone, wipe }),
-    ).rejects.toBeInstanceOf(UnsentChangesError);
-    expect(wipe).not.toHaveBeenCalled();
-
-    // SUPPRIMER typed: the changes go with the copy.
-    await signOutAndWipe({ unsent, logout, wipe, lossConfirmed: true });
-    expect(wipe).toHaveBeenCalledTimes(1);
+    await signOutAndWipe({ agree: async () => 7, logout, wipe });
+    expect([logout.mock.calls, wipe.mock.calls]).toEqual([[[7]], [[7]]]);
   });
 
   it("a count that fails keeps the copy", async () => {
@@ -100,7 +106,7 @@ describe("signOutAndWipe", () => {
     const logout = vi.fn(async () => {});
     await expect(
       signOutAndWipe({
-        unsent: async () => {
+        agree: async () => {
           throw new Error("IndexedDB");
         },
         logout,
@@ -118,7 +124,7 @@ describe("signOutAndWipe", () => {
       return () => order.push("release");
     };
     await signOutAndWipe({
-      unsent: noUnsent,
+      agree: noUnsent,
       logout: async () => {
         order.push("logout");
       },
@@ -132,7 +138,7 @@ describe("signOutAndWipe", () => {
     order.length = 0;
     await expect(
       signOutAndWipe({
-        unsent: noUnsent,
+        agree: noUnsent,
         logout: async () => {
           throw new ApiError(0, "network", "x");
         },
@@ -145,12 +151,14 @@ describe("signOutAndWipe", () => {
     order.length = 0;
     await expect(
       signOutAndWipe({
-        unsent: async () => 1,
+        agree: async () => {
+          throw new StakesMovedError();
+        },
         logout: async () => {},
         wipe: async () => {},
         holdRedirect: hold,
       }),
-    ).rejects.toBeInstanceOf(UnsentChangesError);
+    ).rejects.toBeInstanceOf(StakesMovedError);
     expect(order).toEqual(["hold", "release"]);
   });
 });

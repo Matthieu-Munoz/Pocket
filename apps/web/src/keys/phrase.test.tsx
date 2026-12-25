@@ -7,11 +7,16 @@ const kept = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {}, replace() {} }),
 }));
-vi.mock("./gate", () => ({ useKeysDevice: () => null }));
-vi.mock("./use-phrase", () => ({
-  phraseChanged() {},
-  usePhraseOrLeave: () => kept.value,
+vi.mock("@/lib/latest-store", () => ({ useLatestStore: () => () => null }));
+vi.mock("@/local", () => ({
+  useStoreActions: () => ({ dataKey: async () => null }),
 }));
+vi.mock("@/ui/system/snackbar", () => ({
+  useSnackbar: () => ({ show() {} }),
+}));
+vi.mock("./gate", () => ({ useKeysDevice: () => null }));
+vi.mock("./use-phrase", () => ({ phraseChanged() {} }));
+vi.mock("./shown-phrase", () => ({ usePhraseOrLeave: () => kept.value }));
 const { PhraseScreen } = await import("./phrase");
 
 it("keeps the words' room while it has none to show: the warning never moves", () => {

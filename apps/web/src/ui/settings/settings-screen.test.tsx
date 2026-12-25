@@ -24,8 +24,10 @@ vi.mock("next/navigation", () => ({
 }));
 // The keys' sections have their own tests (and E2E, keys.spec.ts): here,
 // where Réglages puts them.
-vi.mock("@/keys", () => ({
+vi.mock("@/keys/sync-section", () => ({
   SyncSection: () => <p>le bloc synchronisation</p>,
+}));
+vi.mock("@/keys/devices-section", () => ({
   DevicesSection: () => <p>le bloc appareils</p>,
 }));
 

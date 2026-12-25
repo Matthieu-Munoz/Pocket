@@ -6,16 +6,18 @@
 // web lists _Appareils_ as its own section (DevicesSection).
 import {
   KEYS_COPY as C,
+  dayMonthYear,
+  POCKET_TIME_ZONE,
   quarantineLine,
   syncSheetOpens,
   syncSheetView,
   syncStatusMeta,
+  todayIn,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
-import { apiErrorMessage } from "@/lib/api";
-import { useStoreSelect } from "@/local";
+import { useStoreActions, useStoreSelect } from "@/local";
 import { SyncSwitch } from "@/sync-mode";
 import { useOpenSyncSheet } from "@/ui/pocket/sync-sheet-host";
 import { useSyncStatus } from "@/ui/pocket/sync-status";
@@ -26,19 +28,19 @@ import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { changeWords } from "./envelope";
 import { envelopeDeps, useKeysDevice } from "./gate";
-import { remembersKey } from "./remember";
+import { KEY_ERRORS, keysErrorMessage, useOlderServerKey } from "./key-errors";
 import { usePhrase } from "./use-phrase";
 import { useWordsCheck } from "./words-check";
+
+/** The relay's date is too far from this browser's to be used unasked (09-content, proposed). */
+const doubtedDateLine = (iso: string): string =>
+  `Le serveur est au ${dayMonthYear(todayIn(POCKET_TIME_ZONE, new Date(iso)))}, pas cet appareil. Si c’est la bonne date, utilise-la.`;
+const USE_DATE = "Utiliser cette date";
 
 export function SyncSection() {
   const device = useKeysDevice();
   const kept = usePhrase(device?.pocketId ?? null);
-  // Words changed on another device stop showing _Notés_ (Y5): checked
-  // against the Pocket's envelope now and each time the page comes back;
-  // `usePhrase` reads them again when the check forgets them.
-  useWordsCheck(device?.pocketId ?? null);
   const router = useRouter();
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -50,6 +52,13 @@ export function SyncSection() {
   // The store's outbox, counted by the leader at every write and sync.
   const unsent = useStoreSelect((s) => s.sync?.unsent ?? 0);
   const quarantined = useStoreSelect((s) => s.sync?.quarantine ?? 0);
+  const doubtedDate = useStoreSelect((s) => s.sync?.doubtedDate ?? null);
+  const { confirmDate, dataKey } = useStoreActions();
+  const olderServerKey = useOlderServerKey();
+  // Words changed on another device stop showing _Notés_ (Y5): checked
+  // against the Pocket's envelope now and each time the page comes back;
+  // `usePhrase` reads them again when the check marks them (_À vérifier_).
+  useWordsCheck(device?.pocketId ?? null, dataKey, snackbar.show);
 
   const openSheet = useOpenSyncSheet();
   const waits = useSyncStatus();
@@ -59,14 +68,17 @@ export function SyncSection() {
     if (!device) return;
     setBusy(true);
     try {
-      // The words kept first, then their envelope (envelope.ts).
-      await changeWords(envelopeDeps(), device.pocketId, {
-        remember: remembersKey(device.pocketId),
-      });
+      const { startNewWords } = await import("./new-words");
+      const next = await startNewWords(
+        // The key as this tab has it: maybe not remembered.
+        { ...envelopeDeps(), keys: { recall: dataKey } },
+        device.pocketId,
+      );
       setAsking(false);
-      router.push("/phrase");
+      if ("say" in next) snackbar.show(next.say);
+      else router.push(next.go);
     } catch (error) {
-      snackbar.show(apiErrorMessage(error));
+      snackbar.show(keysErrorMessage(error));
     } finally {
       setBusy(false);
     }
@@ -75,7 +87,11 @@ export function SyncSection() {
   return (
     <div className="flex flex-col gap-2 py-2">
       {/* The switch (local-only): on, its meta the sync's state; off goes through its dialog. */}
-      <SyncSwitch meta={syncStatusMeta(state, unsent)} />
+      <SyncSwitch
+        meta={
+          olderServerKey ? KEY_ERRORS.paused : syncStatusMeta(state, unsent)
+        }
+      />
       <Reveal show={openSheet !== null && syncSheetOpens(waits)}>
         <button
           type="button"
@@ -99,9 +115,34 @@ export function SyncSection() {
           {quarantineLine(quarantined)}
         </p>
       ) : null}
+      {olderServerKey ? (
+        <p className="flex items-start gap-2 text-body-medium text-on-surface-variant">
+          <Icon name="info" />
+          {KEY_ERRORS.olderServerKey}
+        </p>
+      ) : null}
+      {doubtedDate ? (
+        <div className="flex flex-col items-start text-body-medium text-on-surface-variant">
+          <p className="flex items-start gap-2">
+            <Icon name="info" />
+            {doubtedDateLine(doubtedDate)}
+          </p>
+          <Button
+            variant="text"
+            flush="start"
+            onClick={() =>
+              void confirmDate().catch((error: unknown) =>
+                snackbar.show(keysErrorMessage(error)),
+              )
+            }
+          >
+            {USE_DATE}
+          </Button>
+        </div>
+      ) : null}
       {kept ? (
         <Link
-          href="/phrase"
+          href={kept.words.length ? "/phrase" : "/phrase/new"}
           className="flex min-h-list-one-line items-center gap-2 rounded-medium text-body-large"
         >
           <span>{C.wordsRow}</span>
@@ -110,12 +151,18 @@ export function SyncSection() {
           <span
             className={cx(
               "ms-auto",
-              kept.noted
+              kept.noted && !kept.doubted && !kept.waits
                 ? "text-body-medium text-on-surface-variant"
                 : "text-body-medium font-medium text-on-surface",
             )}
           >
-            {kept.noted ? C.wordsNoted : C.wordsNotNoted}
+            {kept.doubted
+              ? KEY_ERRORS.wordsDoubted
+              : kept.waits
+                ? KEY_ERRORS.wordsWaiting
+                : kept.noted
+                  ? C.wordsNoted
+                  : C.wordsNotNoted}
           </span>
           <Icon name="chevron_right" className="text-on-surface-variant" />
         </Link>

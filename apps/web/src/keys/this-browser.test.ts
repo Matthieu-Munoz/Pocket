@@ -2,7 +2,7 @@
 // noted, else the browser's only store.
 import type { Id } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
-import { noteThisBrowser, thisBrowser } from "./this-browser";
+import { noteChanged, noteThisBrowser, thisBrowser } from "./this-browser";
 
 const POCKET = "0193a5b2-7c00-7000-8000-0000000000aa" as Id;
 const DEVICE = "0193a5b2-7c00-7000-8000-0000000000bb" as Id;
@@ -81,5 +81,19 @@ describe("thisBrowser", () => {
       pocketId: "a",
       deviceId: null,
     });
+  });
+});
+
+describe("the note, as another tab hears it change", () => {
+  const key = "pocket.keys.here";
+  it("removed: signed out; another Pocket's: another account; this one's: nothing", () => {
+    expect(noteChanged({ key, newValue: null }, POCKET)).toBe("signedOut");
+    const note = (pocketId: string) =>
+      JSON.stringify({ pocketId, deviceId: "d" });
+    expect(noteChanged({ key, newValue: note("other") }, POCKET)).toBe(
+      "wrongPocket",
+    );
+    expect(noteChanged({ key, newValue: note(POCKET) }, POCKET)).toBeNull();
+    expect(noteChanged({ key: "else", newValue: null }, POCKET)).toBeNull();
   });
 });
