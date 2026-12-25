@@ -41,10 +41,11 @@ export type UpdaterDeps = {
   sendQueue: () => Promise<void>;
   /** Deletes every downloaded APK. */
   clearDownloads: () => void;
-  /** Downloads `url` into the cache folder; rejects when cut. */
+  /** Downloads `url` into the cache folder, `size` bytes at most; rejects when cut. */
   download: (
     url: string,
     versionCode: number,
+    size: number,
     onProgress: (written: number, total: number) => void,
   ) => Promise<string>;
   /** The file's SHA-256, hex. */
@@ -312,6 +313,7 @@ export function createUpdater(deps: UpdaterDeps): Updater {
         file = await deps.download(
           deps.apkUrl,
           release.versionCode,
+          release.size,
           (written, total) =>
             dispatch({
               type: "progress",

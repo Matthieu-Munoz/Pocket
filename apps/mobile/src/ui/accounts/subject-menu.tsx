@@ -96,10 +96,14 @@ export function useSubjectMenu({
           starred: action.starred,
         });
       case "copyBalance":
-        // Android shows its own confirmation of what was copied.
-        return settle(setStringAsync(action.text), {
-          done: () => haptic("confirm"),
-        });
+        // Android shows its own confirmation of what was copied, dots in
+        // place of the amount.
+        return settle(
+          setStringAsync(action.text, { android: { isSensitive: true } }),
+          {
+            done: () => haptic("confirm"),
+          },
+        );
       case "payments":
         return openActivityHistory({ kind: "line", id: action.lineId });
       case "line":

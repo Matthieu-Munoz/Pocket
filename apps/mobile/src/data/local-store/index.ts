@@ -69,6 +69,14 @@ export function syncLocalNow(): Promise<void> {
   return localController().sync()?.syncNow() ?? Promise.resolve();
 }
 
+/** _Utiliser cette date_: the relay's day is the right one, this phone's clock wrong. */
+export async function takeRelayDate(): Promise<void> {
+  const phase = localController().getPhase();
+  if (phase.phase !== "ready") return;
+  await phase.store.confirmDate();
+  await syncLocalNow();
+}
+
 /** Pull to refresh: rejects with the `ApiError` when the relay can't be reached. */
 export function refreshLocal(): Promise<void> {
   return localController().sync()?.refresh() ?? Promise.resolve();

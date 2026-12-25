@@ -1,5 +1,6 @@
 // _Tes 12 mots de récupération_ (recovery-phrase.md): one screen, the words
 // visible at once, _C’est noté_, no check. The words here are made up.
+import { ApiError } from "@pocket/shared";
 import { createElement, type ReactNode, useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -10,7 +11,14 @@ const WORDS = Array.from({ length: 12 }, (_, i) => `mot${i + 1}`);
 
 const seen = vi.hoisted(() => ({
   params: {} as { first?: string; after?: string },
-  kept: null as { words: string[]; noted: boolean } | null,
+  kept: null as {
+    words: string[];
+    noted: boolean;
+    doubted?: boolean;
+    waiting?: boolean;
+    change?: boolean;
+    waits?: "unchanged" | "unsure";
+  } | null,
   /** The vault answers when this does. */
   read: null as Promise<void> | null,
   /** The window's flag, as the screen asks for it; `secured` when it is on. */
@@ -24,6 +32,18 @@ const seen = vi.hoisted(() => ({
   grid: null as readonly string[] | null,
   buttons: new Map<string, { onPress: () => void; disabled?: boolean }>(),
   page: {} as Record<string, unknown>,
+  paras: [] as string[],
+  /** What the relay does with a change's words. */
+  send: async (): Promise<void> => {},
+  /** … with a key change's. */
+  keyChange: async (): Promise<{ landed: boolean; note: string | null }> => ({
+    landed: true,
+    note: null,
+  }),
+  /** The words moved elsewhere: the page reads them again. */
+  told: () => {},
+  notes: [] as string[],
+  said: null as string | null,
 }));
 
 vi.mock("react-native-reanimated", () =>
@@ -60,8 +80,14 @@ vi.mock("@/safety/secure-device", () => ({
   },
 }));
 vi.mock("@/ui/system/snackbar", () => ({
-  useSnackbar: () => ({ show: () => seen.done.push("snackbar") }),
+  useSnackbar: () => ({
+    show: ({ message }: { message: string }) => {
+      seen.done.push("snackbar");
+      seen.notes.push(message);
+    },
+  }),
 }));
+vi.mock("@/ui/system/haptics", () => ({ haptic: () => {} }));
 vi.mock("@/ui/system/Button", () => ({
   Button: (props: { label: string; onPress: () => void }) => {
     seen.buttons.set(props.label, props);
@@ -85,7 +111,14 @@ vi.mock("../parts", () => ({
       </>
     );
   },
-  Para: () => null,
+  Para: ({ children }: { children: string }) => {
+    seen.paras.push(children);
+    return null;
+  },
+  Note: ({ text }: { text: string | null }) => {
+    seen.said = text;
+    return null;
+  },
   WordGrid: ({ words }: { words: readonly string[] }) => {
     useEffect(() => {
       seen.grid = words;
@@ -98,26 +131,38 @@ vi.mock("../parts", () => ({
 }));
 vi.mock("../services", () => ({
   currentKey: async () => ({ pocketId: "p" }),
-  phraseVault: {
-    read: async () => {
-      await seen.read;
-      return seen.kept;
-    },
-    markNoted: (pocketId: string) => {
-      seen.done.push(`noted ${pocketId}`);
-      return seen.markFails
-        ? Promise.reject(new Error("keystore"))
-        : Promise.resolve();
-    },
+  wordsShown: async () => {
+    await seen.read;
+    return seen.kept;
   },
-  printRecoveryKit: async () => {
-    seen.done.push("print");
+  noteWords: (pocketId: string) => {
+    seen.done.push(`noted ${pocketId}`);
+    return seen.markFails
+      ? Promise.reject(new Error("keystore"))
+      : Promise.resolve();
+  },
+  noteKeyChange: async () => {
+    seen.done.push("key change");
+    return seen.keyChange();
+  },
+  subscribeKeptWords: (listener: () => void) => {
+    seen.told = listener;
+    return () => {};
+  },
+  notePhoneWordsChange: () => seen.send(),
+  printRecoveryKit: async (change: boolean) => {
+    seen.done.push(change ? "print change" : "print");
   },
 }));
 
+const { WordsChangedElsewhereError, WordsUnsureError } = await import(
+  "../words-change"
+);
 const { PhraseScreen } = await import("./PhraseScreen");
 
-async function open(params: { first?: string; after?: string } = {}) {
+async function open(
+  params: { first?: string; after?: string; change?: string } = {},
+) {
   seen.params = params;
   return mount(createElement(PhraseScreen));
 }
@@ -141,6 +186,132 @@ beforeEach(() => {
   seen.markFails = false;
   seen.grid = null;
   seen.buttons.clear();
+  seen.paras = [];
+  seen.notes = [];
+  seen.send = async () => {};
+  seen.keyChange = async () => ({ landed: true, note: null });
+});
+
+describe("words that aren't the Pocket's, or not yet", () => {
+  it("a key change's: said in place of the intro; noted or printed as ever", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true };
+    const root = await open();
+    expect(seen.paras).toContain(
+      "Note ces nouveaux mots\u00a0: ils remplaceront les anciens. D’ici là, garde les deux.",
+    );
+    expect(seen.buttons.size).toBe(2);
+    expect(seen.said).toBeNull();
+    await root.unmount();
+  });
+
+  const UNSURE =
+    "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.";
+  const UNCHANGED =
+    "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.";
+
+  it("a key change's, noted: the page stays until it is through, saying which words count", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true };
+    seen.keyChange = async () => {
+      seen.kept = { words: WORDS, noted: true, waiting: true, waits: "unsure" };
+      return { landed: false, note: UNSURE };
+    };
+    const root = await open();
+    await press("C’est noté");
+    expect(seen.said).toBe(UNSURE);
+    expect(seen.grid).toEqual(WORDS);
+    expect(seen.done).toEqual(["key change"]);
+    // Again, and it is through.
+    seen.keyChange = async () => ({ landed: true, note: null });
+    await press("C’est noté");
+    expect(seen.done).toEqual(["key change", "key change", "dismissTo /"]);
+    await root.unmount();
+  });
+
+  it("opened again while they wait: said at once; through meanwhile, nothing more is said", async () => {
+    seen.kept = {
+      words: WORDS,
+      noted: true,
+      waiting: true,
+      waits: "unchanged",
+    };
+    const root = await open();
+    expect(seen.said).toBe(UNCHANGED);
+    seen.kept = { words: WORDS, noted: true };
+    await live(() => seen.told());
+    expect(seen.said).toBeNull();
+    expect(seen.buttons.size).toBe(2);
+    await root.unmount();
+  });
+
+  it("another device's change took their place: they stay on screen, and are no more to note", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true };
+    const root = await open();
+    seen.kept = null;
+    seen.buttons.clear();
+    seen.paras = [];
+    await live(() => seen.told());
+    expect(seen.grid).toEqual(WORDS);
+    expect(seen.buttons.size).toBe(0);
+    expect(seen.paras).toContain(
+      "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.",
+    );
+    await root.unmount();
+  });
+
+  it("new words of _Changer mes mots_: _C’est noté_ waits for the relay, and stays with them when it couldn't be done", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true, change: true };
+    seen.send = async () => {
+      throw new WordsUnsureError();
+    };
+    const root = await open({ change: "1" });
+    await press("Imprimer le kit de récupération");
+    await press("C’est noté");
+    expect(seen.done).toEqual(["print change"]);
+    expect(seen.said).toBe(
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
+    );
+    seen.send = async () => {
+      throw new ApiError(400, "invalid", "…");
+    };
+    await press("C’est noté");
+    expect(seen.said).toBe(
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux. Réessaie.",
+    );
+    expect(seen.grid).toEqual(WORDS);
+    seen.done = [];
+    seen.send = async () => {};
+    await press("C’est noté");
+    expect(seen.done).toEqual(["dismissTo /"]);
+    await root.unmount();
+  });
+
+  it("changed on another device meanwhile: said, and the page goes", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true, change: true };
+    seen.send = async () => {
+      throw new WordsChangedElsewhereError();
+    };
+    const root = await open({ change: "1" });
+    await press("C’est noté");
+    expect(seen.done).toEqual(["snackbar", "back"]);
+    await root.unmount();
+  });
+
+  it("words to check: shown, never printed nor noted", async () => {
+    seen.kept = { words: WORDS, noted: true, doubted: true };
+    let answer = () => {};
+    seen.read = new Promise((done) => {
+      answer = done;
+    });
+    const root = await open();
+    seen.buttons.clear();
+    await live(() => answer());
+    expect(seen.grid).toEqual(WORDS);
+    expect(seen.paras.filter((p) => p.startsWith("Ces mots"))).toContain(
+      "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.",
+    );
+    expect(seen.buttons.size).toBe(0);
+    await root.unmount();
+  });
 });
 
 describe("the 12 words on one screen", () => {

@@ -22,6 +22,10 @@ export async function phoneData(): Promise<LocalData | null> {
   return cachedLocalData(phase.store.state, deviceToday());
 }
 
+/** No budget on this phone (signed out, its data deleted). */
+export const budgetGone = (): boolean =>
+  localController().getPhase().phase === "noKey";
+
 /**
  * Told after each change to the store's state (a local save, a pull, the
  * store opening), not on a sync status change. Returns the unsubscribe.

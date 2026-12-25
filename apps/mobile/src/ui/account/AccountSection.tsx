@@ -15,11 +15,13 @@ import { StyleSheet, Text, View } from "react-native";
 import {
   auth,
   localDataPort,
+  planForget,
   planSignOut,
   SignOutNeedsConfirmation,
   type SignOutPlan,
   useSession,
 } from "@/data/auth";
+import { CleanupAfterWipeError } from "@/data/local-store/cleanup-error";
 import { textStyle } from "../fonts";
 import { useOnline } from "../plan/useOnline";
 import { SettingsRow, SettingsSection } from "../settings/SettingsBlock";
@@ -33,30 +35,64 @@ import {
   KeepDataDialog,
   SignOutDialog,
 } from "./AccountDialogs";
-import { accountRows, fileActionNote, signOutDialog } from "./account-model";
+import {
+  accountRows,
+  fileActionNote,
+  forgetDialog,
+  removalNote,
+  signOutDialog,
+} from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
+import { useLivePlan } from "./live-plan";
 
 type Stage =
   | { step: "signOut"; plan: SignOutPlan; everywhere: boolean }
   | { step: "delete" }
-  | { step: "keepData" }
+  | { step: "keepData"; failed: boolean }
+  | { step: "forget"; plan: SignOutPlan }
   | null;
 
 function toSignIn() {
   router.replace("/sign-in");
 }
 
-export function AccountSection() {
+/**
+ * What the section asks, and what it is busy with. Réglages holds it: the
+ * sections leave while the store changes key, which a sign-out may finish
+ * first, and the question is still there when they are back.
+ */
+export function useAccountQuestion() {
+  const [stage, setStage] = useState<Stage>(null);
+  const [busy, setBusy] = useState<"signOut" | "everywhere" | null>(null);
+  return { stage, setStage, busy, setBusy };
+}
+
+export function AccountSection({
+  question,
+}: {
+  question: ReturnType<typeof useAccountQuestion>;
+}) {
   const { colors } = useTheme();
   const state = useSession();
   const online = useOnline();
   const snackbar = useSnackbar();
-  const [stage, setStage] = useState<Stage>(null);
-  const [busy, setBusy] = useState<"signOut" | "everywhere" | null>(null);
+  const { stage, setStage, busy, setBusy } = question;
   // Signed out everywhere or deleted elsewhere: say so before an action fails.
   useEffect(() => {
     void auth.check();
   }, []);
+  const asked = stage?.step === "signOut" || stage?.step === "forget";
+  useLivePlan(
+    asked ? stage.plan : null,
+    () =>
+      stage?.step === "forget"
+        ? planForget(localDataPort())
+        : planSignOut(localDataPort(), { canPush: false }),
+    (plan) =>
+      setStage((s) =>
+        s?.step === "signOut" || s?.step === "forget" ? { ...s, plan } : s,
+      ),
+  );
   if (state.status !== "signedIn" && state.status !== "expired") return null;
   const { user } = state;
   const rows = accountRows(state, { online });
@@ -83,18 +119,25 @@ export function AccountSection() {
     }
   };
 
-  const signOut = async (everywhere: boolean, confirm: string) => {
+  const signOut = async (
+    everywhere: boolean,
+    confirm: string,
+    shown: SignOutPlan,
+  ) => {
     setStage(null);
     try {
-      await auth.signOut({ everywhere, confirm });
+      await auth.signOut({ everywhere, confirm, shown });
       haptic("confirm");
       toSignIn();
     } catch (error) {
-      // Changes came in since the dialog opened: ask again, with SUPPRIMER.
+      // Not what the dialog said any more: ask again.
       if (error instanceof SignOutNeedsConfirmation)
         setStage({ step: "signOut", plan: error.plan, everywhere });
-      // Everywhere and the server refused: nothing was removed, say why.
-      else failed(error);
+      // Everywhere and the server refused, or something here didn't go.
+      else {
+        haptic("reject");
+        snackbar.show({ message: removalNote(error) });
+      }
     }
   };
 
@@ -113,21 +156,34 @@ export function AccountSection() {
     try {
       await auth.deleteAccount();
       haptic("confirm");
-      setStage({ step: "keepData" });
+      setStage({ step: "keepData", failed: false });
     } catch (error) {
       failed(error);
     }
   };
 
-  const forgetThisPhone = async () => {
+  const forgetThisPhone = async (confirm = "", shown?: SignOutPlan) => {
     setStage(null);
     try {
-      await auth.forgetThisPhone();
+      await auth.forgetThisPhone({ confirm, shown });
       haptic("confirm");
       toSignIn();
     } catch (error) {
-      failed(error);
+      if (error instanceof SignOutNeedsConfirmation)
+        setStage({ step: "forget", plan: error.plan });
+      else {
+        haptic("reject");
+        // Something of it went: signing in and out again removes the rest.
+        if (error instanceof CleanupAfterWipeError)
+          snackbar.show({ message: removalNote(error) });
+        else setStage({ step: "keepData", failed: true });
+      }
     }
+  };
+
+  const showWords = () => {
+    setStage(null);
+    router.push("/phrase?after=back");
   };
 
   return (
@@ -199,9 +255,22 @@ export function AccountSection() {
       {stage?.step === "signOut" ? (
         <SignOutDialog
           dialog={signOutDialog(stage.plan)}
-          onConfirm={(typed) => void signOut(stage.everywhere, typed)}
+          onConfirm={(typed) =>
+            void signOut(stage.everywhere, typed, stage.plan)
+          }
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
+          onShowWords={showWords}
+          onClose={() => setStage(null)}
+        />
+      ) : null}
+      {stage?.step === "forget" ? (
+        <SignOutDialog
+          dialog={forgetDialog(stage.plan)}
+          onConfirm={(typed) => void forgetThisPhone(typed, stage.plan)}
+          onBackup={() => void fileAction("backup")}
+          onExport={() => void fileAction("export")}
+          onShowWords={showWords}
           onClose={() => setStage(null)}
         />
       ) : null}
@@ -213,6 +282,7 @@ export function AccountSection() {
       ) : null}
       {stage?.step === "keepData" ? (
         <KeepDataDialog
+          failed={stage.failed}
           onRemove={() => void forgetThisPhone()}
           onKeep={() => setStage(null)}
         />

@@ -4,14 +4,15 @@
 // phone the home: the server copy goes once its changes are sent and it is
 // caught up. Another phone: the server copy goes, and this phone's recent
 // changes stay here as unsent (flows.ts, `turnSyncOff`).
-import { type MeResponse, seenMeta } from "@pocket/shared";
+import { type MeResponse, quarantineLine, seenMeta } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { keysErrorNote } from "@/keys/error-note";
+import { useLeftAside } from "@/keys/left-aside";
 import { Page, Para } from "@/keys/parts";
-import { phraseHref } from "@/keys/phrase-return";
+import { phraseHref, wordsHref } from "@/keys/phrase-return";
 import { phoneLabel } from "@/keys/services";
 import { NeedWordsError } from "@/safety/backup-save";
 import { SetupProgress } from "@/ui/setup/SetupProgress";
@@ -181,6 +182,8 @@ function StepTwo({ home }: { home: string }) {
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
+  // Never sent, they stay on this phone and in no backup.
+  const aside = useLeftAside();
   const phone = me?.devices.find((d) => d.id === home) ?? null;
   const label = phone?.label ?? "";
 
@@ -208,8 +211,10 @@ function StepTwo({ home }: { home: string }) {
       }
       // The words first, as _Sauvegarder maintenant_ asks; noted, back here,
       // where _Continuer_ saves and then asks.
-      snackbar.show({ message: C.wordsFirst });
-      if (error.kept) router.push(phraseHref("back"));
+      if (error.kept) {
+        snackbar.show({ message: C.wordsFirst });
+        router.push(phraseHref("back"));
+      } else router.push(wordsHref("back"));
     } finally {
       setBusy(false);
     }
@@ -273,7 +278,7 @@ function StepTwo({ home }: { home: string }) {
       {asking ? (
         <ConfirmDialog
           title={C.step3Title}
-          body={C.step3Body}
+          body={[C.step3Body, ...(aside > 0 ? [quarantineLine(aside)] : [])]}
           confirm={C.turnOff}
           cancel={C.cancel}
           destructive

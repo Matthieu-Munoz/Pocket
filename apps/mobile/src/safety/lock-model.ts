@@ -5,7 +5,10 @@
 // moves (a clock that went back all the same counts as long enough). The system prompt
 // (fingerprint, or the phone's PIN, pattern or password) opens it; cancelled,
 // it stays locked. It gates the screens, never the key: a phone with no
-// screen lock any more is let in rather than locked out.
+// screen lock any more is let in rather than locked out. A setting that can't
+// be read counts as on: the system prompt opens it as ever, and the lock
+// screen offers to sign out too (`unread`), so a keystore that stays broken
+// shuts nobody out.
 //
 // `FLAG_SECURE` is on while locked, and from the moment Pocket goes to the
 // background with the lock on, so the recents thumbnail Android takes then
@@ -23,6 +26,9 @@
 // a cancel away counts as the system's only when Pocket stayed away
 // `PROMPT_AWAY_MS` after it.
 //
+// A success that comes while Pocket is away opens it, and the 5 minutes count
+// from then: a longer stay away locks again.
+//
 // The switch asks before it changes, both ways, with a title of its own: only
 // a success changes it (off also goes through on a phone with no screen lock
 // any more). Its prompt's trips away lock nothing while it waits for an
@@ -38,8 +44,8 @@ export const PROMPT_AWAY_MS = 1_000;
 export type LockState = "open" | "locked";
 
 export type AppLockDeps = {
-  /** Whether the lock is on (read at once: the first frame must know). */
-  enabled: () => boolean;
+  /** Whether the lock is on (read at once: the first frame must know); `unread` when it can't be told. */
+  enabled: () => boolean | "unread";
   saveEnabled: (on: boolean) => Promise<void>;
   /** Milliseconds on a clock the phone's settings don't move, deep sleep counted. */
   now: () => number;
@@ -53,6 +59,10 @@ export type AppLockDeps = {
 export type AppLock = {
   getState(): LockState;
   enabled(): boolean;
+  /** Locked by a setting that can't be read. */
+  unread(): boolean;
+  /** Signed out from the lock screen: nothing is left to lock, and the setting goes. */
+  signedOut(): Promise<void>;
   subscribe(listener: () => void): () => void;
   /** The system prompt, once at a time; open on success. */
   unlock(): Promise<void>;
@@ -68,7 +78,9 @@ export type AppLock = {
 };
 
 export function createAppLock(deps: AppLockDeps): AppLock {
-  let on = deps.enabled();
+  const first = deps.enabled();
+  let unread = first === "unread";
+  let on = first !== false;
   let state: LockState = on ? "locked" : "open";
   let awaySince: number | null = null;
   let prompting: Promise<void> | null = null;
@@ -80,6 +92,8 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   let inFront = false;
   /** The lock screen shows and its prompt hasn't opened yet. */
   let owed = state === "locked";
+  /** Pocket left the front while a prompt was open, and isn't back. */
+  let leftDuringPrompt = false;
   /** When a prompt was cancelled with Pocket away. */
   let cancelledAwayAt: number | null = null;
   const listeners = new Set<() => void>();
@@ -111,7 +125,10 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     if (answer === "cancel") return false;
     const saved = (answer === "success" || !next) && (await save(next));
     overdue = false;
-    if (saved) on = next;
+    if (saved) {
+      on = next;
+      unread = false;
+    }
     // Still away (the PIN screen's answer comes first): the 5 minutes start
     // here, and the window stays secured until Pocket is back.
     awaySince = on && !inFront ? deps.now() : null;
@@ -124,6 +141,15 @@ export function createAppLock(deps: AppLockDeps): AppLock {
   const lock: AppLock = {
     getState: () => state,
     enabled: () => on,
+    unread: () => unread,
+    async signedOut() {
+      on = false;
+      unread = false;
+      owed = false;
+      awaySince = null;
+      await save(false);
+      set("open");
+    },
     subscribe(listener) {
       listeners.add(listener);
       return () => {
@@ -139,13 +165,25 @@ export function createAppLock(deps: AppLockDeps): AppLock {
       prompting ??= deps
         .authenticate(C.prompt)
         .then((answer) => {
-          if (answer !== "cancel") set("open");
-          else cancelled();
+          if (answer === "cancel") {
+            cancelled();
+            return;
+          }
+          // Proven: the setting is asked again, and stays on while it can't be read.
+          const now = unread ? deps.enabled() : on;
+          unread = now === "unread";
+          on = now !== false;
+          set("open");
+          // Still away: the 5 minutes start here, and the window stays
+          // secured until Pocket is back.
+          if (!leftDuringPrompt) return;
+          awaySince = deps.now();
+          deps.setSecure(true);
         }, cancelled)
         .finally(() => {
           prompting = null;
-          awaySince = null;
         });
+      awaySince = null;
       return prompting;
     },
     promptIfOwed() {
@@ -156,12 +194,14 @@ export function createAppLock(deps: AppLockDeps): AppLock {
     },
     background() {
       inFront = false;
+      if (prompting) leftDuringPrompt = true;
       if (!on || prompting) return;
       awaySince = deps.now();
       if (state === "open") deps.setSecure(true);
     },
     foreground() {
       inFront = true;
+      leftDuringPrompt = false;
       if (cancelledAwayAt !== null) {
         if (deps.now() - cancelledAwayAt >= PROMPT_AWAY_MS) owed = true;
         cancelledAwayAt = null;

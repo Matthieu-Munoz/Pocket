@@ -3,6 +3,7 @@ import {
   base64urlToBytes,
   bytesToBase64url,
   dataKeyFromWords,
+  ERROR_MESSAGES,
   envelopeForWords,
   type Id,
   type LocalRecord,
@@ -37,7 +38,12 @@ const record = (n: number): LocalRecord =>
 
 /** A relay played in memory: the mode, the envelope and the records, and every call in order. */
 function relay(
-  opts: { mode?: "cloud" | "local"; home?: Id | null; envelope?: string } = {},
+  opts: {
+    mode?: "cloud" | "local";
+    home?: Id | null;
+    envelope?: string;
+    epoch?: number;
+  } = {},
 ) {
   const calls: string[] = [];
   const state = {
@@ -45,6 +51,7 @@ function relay(
     home: (opts.home === undefined ? ME : opts.home) as Id | null,
     envelope: opts.envelope ?? null,
     pushed: [] as SealedRecordWire[],
+    epoch: opts.epoch ?? 1,
   };
   const api: FlowApi = {
     async pocketSyncMode({ body }) {
@@ -55,20 +62,23 @@ function relay(
         }
         state.mode = "cloud";
         state.home = null;
+        return { keyEpoch: state.epoch } as never;
       } else {
         state.mode = "local";
         state.home = body.homeDeviceId as Id;
         state.envelope = null;
         state.pushed = [];
-        return { homeDevice: { id: state.home, pulledSeq: 7 } } as never;
+        return {
+          keyEpoch: state.epoch,
+          homeDevice: { id: state.home, pulledSeq: 7 },
+        } as never;
       }
-      return {} as never;
     },
     async pocketHome() {
       calls.push("home");
       if (state.mode !== "local") throw new ApiError(409, "conflict", "no");
       state.home = ME;
-      return { keyEpoch: 4 } as never;
+      return { keyEpoch: state.epoch } as never;
     },
     async keysEnvelopeGet() {
       calls.push("envelope get");
@@ -109,6 +119,7 @@ function onDeps(
 ) {
   const marks: string[] = [];
   let words = kept;
+  let epoch = 1;
   const progress: number[] = [];
   return {
     marks,
@@ -118,13 +129,17 @@ function onDeps(
       api: r.api,
       provider,
       pocketId: POCKET,
-      key: { dataKey: KEY, epoch: 1 },
+      key: async () => ({ dataKey: KEY, epoch }),
+      adoptEpoch: async (next: number) => {
+        if (next !== epoch) marks.push(`epoch ${next}`);
+        epoch = next;
+      },
       words: async () => words,
       keepWords: async (w: string[]) => {
         marks.push("keep words");
         words = w;
       },
-      records: () => records,
+      records: async () => records,
       setUploading: async (on: boolean) => {
         marks.push(`uploading ${on}`);
       },
@@ -169,6 +184,18 @@ describe("turnSyncOn (design §8.2, the plan's order)", () => {
       1,
     );
     expect([...opened]).toEqual([...KEY]);
+  });
+
+  it("the server answers another epoch: the store goes to it before anything is sealed", async () => {
+    const r = relay({ epoch: 3 });
+    const d = onDeps(r, [record(1)]);
+    await turnSyncOn(d.deps);
+    expect(d.marks.slice(0, 3)).toEqual([
+      "uploading true",
+      "epoch 3",
+      "keep words",
+    ]);
+    expect(r.state.pushed.map((row) => row.epoch)).toEqual([3]);
   });
 
   it("the words kept here wrap the key; none are made", async () => {
@@ -236,6 +263,49 @@ describe("turnSyncOn (design §8.2, the plan's order)", () => {
     await expect(turnSyncOn(d.deps)).rejects.toThrow(ApiError);
     expect(d.marks).toEqual(["uploading true"]);
   });
+
+  // Only Pocket's own answer says that it refused.
+  it.each([
+    ["no answer", () => new TypeError("Network request failed")],
+    ["a 503", () => new ApiError(503, "server", "Réessaie.")],
+    ["a 500", () => new ApiError(500, "server", "Réessaie.")],
+    [
+      "a page's 403",
+      () => new ApiError(403, "forbidden", ERROR_MESSAGES.network),
+    ],
+    [
+      "a page's 409",
+      () => new ApiError(409, "conflict", ERROR_MESSAGES.network),
+    ],
+    [
+      "a code Pocket doesn't have",
+      () => new ApiError(403, "blocked" as never, "Blocked"),
+    ],
+  ])(
+    "%s to the request: the mark stays, it may have landed",
+    async (_what, make) => {
+      const r = relay();
+      const error = make();
+      const pocketSyncMode = async () => {
+        throw error;
+      };
+      const d = onDeps({ ...r, api: { ...r.api, pocketSyncMode } }, [
+        record(1),
+      ]);
+      await expect(turnSyncOn(d.deps)).rejects.toBe(error);
+      expect(d.marks).toEqual(["uploading true"]);
+    },
+  );
+
+  it("Pocket's own refusal lifts the mark", async () => {
+    const r = relay();
+    const pocketSyncMode = async () => {
+      throw new ApiError(403, "forbidden", "Non.");
+    };
+    const d = onDeps({ ...r, api: { ...r.api, pocketSyncMode } }, [record(1)]);
+    await expect(turnSyncOn(d.deps)).rejects.toThrow(ApiError);
+    expect(d.marks).toEqual(["uploading true", "uploading false"]);
+  });
 });
 
 describe("turnSyncOff (design §8.3)", () => {
@@ -249,6 +319,10 @@ describe("turnSyncOff (design §8.3)", () => {
       api: r.api,
       home: { id: home, lastSeenAt: "2026-12-13T10:30:00.000Z" },
       deviceId: ME,
+      proof: "p",
+      adoptEpoch: async (epoch) => {
+        marks.push(`epoch ${epoch}`);
+      },
       sendFirst: async () => {
         marks.push("send");
         return sent;
@@ -269,7 +343,7 @@ describe("turnSyncOff (design §8.3)", () => {
     const r = relay({ mode: "cloud", home: null });
     const marks: string[] = [];
     expect(await off(r, ME, marks)).toBe("done");
-    expect(marks).toEqual(["send", "mode local"]);
+    expect(marks).toEqual(["send", "mode local", "epoch 1"]);
     expect(r.state).toMatchObject({ mode: "local", home: ME });
   });
 
@@ -309,6 +383,8 @@ describe("turnSyncOff refused for its home (409)", () => {
         api: r.api,
         home: { id: OTHER, lastSeenAt: "2026-12-13T10:30:00.000Z" },
         deviceId: ME,
+        proof: "p",
+        adoptEpoch: async () => {},
         sendFirst: async () => true,
         setSyncMode: async (mode) => {
           marks.push(`mode ${mode}`);
@@ -335,6 +411,8 @@ describe("turnSyncOff refused for its home (409)", () => {
         api: r.api,
         home: { id: OTHER, lastSeenAt: "2026-12-13T10:30:00.000Z" },
         deviceId: ME,
+        proof: "p",
+        adoptEpoch: async () => {},
         sendFirst: async () => true,
         setSyncMode: async () => {},
         stop: async () => {},
@@ -346,7 +424,7 @@ describe("turnSyncOff refused for its home (409)", () => {
 
 describe("startFresh (design §8.4, RECOMMENCER)", () => {
   it("this phone becomes the home, then a new key opens an empty store, sync off", async () => {
-    const r = relay({ mode: "local", home: OTHER });
+    const r = relay({ mode: "local", home: OTHER, epoch: 4 });
     const marks: string[] = [];
     let started: { dataKey: Uint8Array; epoch: number } | null = null;
     await startFresh({

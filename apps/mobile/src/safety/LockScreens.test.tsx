@@ -6,7 +6,10 @@ import { describe, expect, it, vi } from "vitest";
 import { type HostNode, render, type Tree, View } from "@/test/native-host";
 import { BUTTON_METRICS } from "@/ui/system/button-look";
 
-const lock = vi.hoisted(() => ({ state: "open" as "open" | "locked" }));
+const lock = vi.hoisted(() => ({
+  state: "open" as "open" | "locked",
+  unread: false,
+}));
 const exits = vi.hoisted(() => ({ count: 0 }));
 
 vi.mock("react-native", async () => {
@@ -43,8 +46,19 @@ const code = vi.hoisted(() => ({ note: null as string | null }));
 vi.mock("@/keys/pairing-lock-note", () => ({
   usePairingLockNote: () => code.note,
 }));
+const way = vi.hoisted(() => ({ note: null as string | null, started: 0 }));
+vi.mock("expo-router", () => ({ router: { replace() {} } }));
+vi.mock("./LockedSignOut", () => ({
+  useLockedSignOut: () => ({
+    busy: false,
+    note: way.note,
+    start: () => void way.started++,
+    dialog: null,
+  }),
+}));
 vi.mock("./lock-device", () => ({
   appLock: {
+    unread: () => lock.unread,
     getState: () => lock.state,
     unlock: async () => {},
     enabled: () => false,
@@ -146,6 +160,40 @@ describe("the lock screen", () => {
     expect(unlock.props.icon).toBe("fingerprint");
     // Centered under the title, not at the button's own start edge.
     expect(unlock.style.alignSelf).toBe("center");
+  });
+});
+
+describe("the lock whose setting can't be read", () => {
+  const LINE =
+    "Pocket ne peut pas lire le réglage du verrouillage. Déverrouille-le avec ton empreinte ou le code du téléphone, ou déconnecte-toi.";
+  const gate = () => render(<LockGate>{null}</LockGate>);
+
+  it("says so, with both ways out", () => {
+    lock.state = "locked";
+    lock.unread = true;
+    const tree = gate();
+    expect(texts(tree)).toEqual([
+      "Pocket est verrouillé",
+      LINE,
+      "Déverrouiller",
+      "Se déconnecter",
+    ]);
+    expect(byId(tree, "lock-sign-out")?.props).toMatchObject({
+      variant: "text",
+      tone: "onBrand",
+    });
+    // What a sign-out that failed says takes its place.
+    way.note = "Les données de ce téléphone n’ont pas pu être effacées.";
+    expect(texts(gate())).toContain(way.note);
+    way.note = null;
+    lock.unread = false;
+    lock.state = "open";
+  });
+
+  it("read as ever: one way, nothing more", () => {
+    lock.state = "locked";
+    expect(byId(gate(), "lock-sign-out")).toBeUndefined();
+    lock.state = "open";
   });
 });
 

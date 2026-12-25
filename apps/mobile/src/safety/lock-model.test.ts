@@ -50,6 +50,74 @@ function setup(over: Partial<AppLockDeps> & { on?: boolean } = {}) {
   };
 }
 
+describe("a lock whose setting can't be read", () => {
+  it("counts as on; the prompt opens it, and it is read again then", async () => {
+    let setting: boolean | "unread" = "unread";
+    const t = setup({ enabled: () => setting });
+    expect(t.lock.getState()).toBe("locked");
+    expect(t.lock.unread()).toBe(true);
+    expect(t.lock.enabled()).toBe(true);
+    expect(t.secure).toEqual([true]);
+    await t.lock.unlock();
+    expect(t.lock.getState()).toBe("open");
+    // Still unread: 5 minutes away locks again.
+    expect(t.lock.unread()).toBe(true);
+    t.lock.background();
+    t.later(LOCK_AFTER_MS);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("locked");
+    setting = false;
+    await t.lock.unlock();
+    expect(t.lock.unread()).toBe(false);
+    expect(t.lock.enabled()).toBe(false);
+  });
+
+  it("a phone that says it has no screen lock is let in; a cancel isn't", async () => {
+    const t = setup({ enabled: () => "unread" });
+    t.answer("cancel");
+    await t.lock.unlock();
+    expect(t.lock.getState()).toBe("locked");
+    t.answer("unavailable");
+    await t.lock.unlock();
+    expect(t.lock.getState()).toBe("open");
+  });
+
+  it("signed out from it: open, the setting gone, even if that can't be saved", async () => {
+    const saved: boolean[] = [];
+    const t = setup({
+      enabled: () => "unread",
+      saveEnabled: async (on) => {
+        saved.push(on);
+        throw new Error("keystore");
+      },
+    });
+    await t.lock.signedOut();
+    expect(saved).toEqual([false]);
+    expect(t.lock.getState()).toBe("open");
+    expect(t.lock.enabled()).toBe(false);
+    expect(t.secure.at(-1)).toBe(false);
+  });
+
+  it("the phone's own: a keystore that throws reads as locked", async () => {
+    vi.resetModules();
+    vi.doMock("expo", () => ({ requireOptionalNativeModule: () => null }));
+    vi.doMock("expo-intent-launcher", () => ({}));
+    vi.doMock("expo-local-authentication", () => ({}));
+    vi.doMock("expo-secure-store", () => ({
+      getItem: () => {
+        throw new Error("keystore");
+      },
+    }));
+    try {
+      const { appLock } = await import("./lock-device");
+      expect(appLock.getState()).toBe("locked");
+      expect(appLock.unread()).toBe(true);
+    } finally {
+      vi.doUnmock("expo");
+    }
+  });
+});
+
 describe("the app lock", () => {
   it("off (the default): never locked, nothing asked, the window not secured", async () => {
     const t = setup({ on: false });
@@ -222,6 +290,31 @@ describe("the app lock", () => {
     });
     await t.lock.unlock();
     expect(t.lock.getState()).toBe("open");
+  });
+
+  it("opened while Pocket is away (the PIN screen answers first): back at once it is open, the window secured meanwhile", async () => {
+    const t = setup();
+    t.lock.foreground();
+    const shown = t.lock.promptIfOwed();
+    t.lock.background();
+    await shown;
+    expect(t.lock.getState()).toBe("open");
+    expect(t.secure.at(-1)).toBe(true);
+    t.later(500);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("open");
+    expect(t.secure.at(-1)).toBe(false);
+  });
+
+  it("opened while Pocket is away, and back after 5 minutes: locked again", async () => {
+    const t = setup();
+    t.lock.foreground();
+    const shown = t.lock.promptIfOwed();
+    t.lock.background();
+    await shown;
+    t.later(LOCK_AFTER_MS);
+    t.lock.foreground();
+    expect(t.lock.getState()).toBe("locked");
   });
 
   it("at launch the prompt opens by itself once Pocket is in front, even when it wasn't yet at first", async () => {

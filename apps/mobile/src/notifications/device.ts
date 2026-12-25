@@ -22,11 +22,12 @@ import Storage from "expo-sqlite/kv-store";
 import { Platform } from "react-native";
 import { localWeekReview } from "@/data/checkin";
 import { loggedToday } from "@/data/logged";
+import { onBudgetRemoved } from "@/data/signed-out";
 import { deviceToday } from "@/data/today";
 import { currentLinkContext } from "./link-context";
 import { notificationLinkOf, reminderPath } from "./links";
 import { permissionOf } from "./permission";
-import { phoneData } from "./phone-data";
+import { budgetGone, phoneData } from "./phone-data";
 import {
   type ChannelId,
   type NotificationPermission,
@@ -169,7 +170,10 @@ export function requestOf(
 async function run(): Promise<void> {
   if (!isAndroid) return;
   const data = await phoneData();
-  if (!data) return;
+  if (!data) {
+    if (budgetGone()) await clearReminders();
+    return;
+  }
   const granted = await refreshPermission();
   const scheduled = (
     await Notifications.getAllScheduledNotificationsAsync()
@@ -210,6 +214,20 @@ export function reschedule(): Promise<void> {
     .catch((e: unknown) => console.warn("reminders not scheduled", e));
   return chain;
 }
+
+/** The budget has left this phone: nothing of it comes at 20:30, or stays shown. */
+async function clearReminders(): Promise<void> {
+  if (!isAndroid) return;
+  await Notifications.cancelAllScheduledNotificationsAsync();
+  await Notifications.dismissAllNotificationsAsync();
+}
+
+// After a run under way, which would schedule its own again.
+onBudgetRemoved(() => {
+  const cleared = chain.then(clearReminders);
+  chain = cleared.catch(() => {});
+  return cleared;
+});
 
 // ---- taps ----
 

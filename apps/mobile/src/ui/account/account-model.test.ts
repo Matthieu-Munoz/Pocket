@@ -2,10 +2,14 @@
 // Sign-in, § Account: signing out and deleting, § Confirmation dialogs).
 import { ApiError, type Id, type User } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
+import { CleanupAfterWipeError } from "@/data/local-store/cleanup-error";
 import { NeedWordsError } from "@/safety/backup-save";
 import {
   accountRows,
   fileActionNote,
+  forgetDialog,
+  lockedSignOutDialog,
+  removalNote,
   sessionBannerFor,
   signInNote,
   signInWhileBusy,
@@ -112,7 +116,12 @@ describe("Home's session banner", () => {
 describe("_Se déconnecter_'s dialog", () => {
   it("with sync on and everything sent", () => {
     expect(
-      signOutDialog({ kind: "cloud", unsent: 0, canExport: true }),
+      signOutDialog({
+        kind: "cloud",
+        unsent: 0,
+        canExport: true,
+        others: true,
+      }),
     ).toEqual({
       title: `Se déconnecter${NNBSP}?`,
       body: [
@@ -123,6 +132,35 @@ describe("_Se déconnecter_'s dialog", () => {
       typed: false,
       backup: null,
       exportData: null,
+      showWords: null,
+    });
+  });
+
+  it("the only device the server lists, or the list not known: no other device is promised", () => {
+    const plan = { kind: "cloud", unsent: 0, canExport: true } as const;
+    expect(signOutDialog({ ...plan, others: false }).body).toEqual([
+      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
+    ]);
+    expect(signOutDialog(plan).body).toEqual(
+      signOutDialog({ ...plan, others: false }).body,
+    );
+  });
+
+  it("with rows kept aside under an older key: counted, SUPPRIMER typed", () => {
+    const plan = { kind: "cloud", unsent: 0, canExport: true } as const;
+    expect(signOutDialog({ ...plan, aside: 3 })).toMatchObject({
+      body: [
+        expect.any(String),
+        "3 éléments gardés de côté n’existent plus qu’ici. Ils seront effacés avec le reste.",
+      ],
+      typed: true,
+      confirmIsError: true,
+    });
+    expect(forgetDialog({ ...plan, aside: 1 })).toMatchObject({
+      body: [
+        "1 élément gardé de côté n’existe plus qu’ici. Il sera effacé avec le reste.",
+      ],
+      typed: true,
     });
   });
 
@@ -156,6 +194,22 @@ describe("_Se déconnecter_'s dialog", () => {
       ],
       typed: true,
       exportData: null,
+      showWords: null,
+    });
+  });
+
+  it("with 12 words nobody noted: they can be noted from there, else SUPPRIMER typed", () => {
+    expect(
+      signOutDialog({ kind: "cloud", unsent: 0, canExport: true, words: true }),
+    ).toMatchObject({
+      body: [
+        expect.any(String),
+        "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+      ],
+      typed: true,
+      confirmIsError: true,
+      exportData: null,
+      showWords: "Voir mes mots",
     });
   });
 
@@ -170,6 +224,7 @@ describe("_Se déconnecter_'s dialog", () => {
       typed: true,
       backup: "Enregistrer une sauvegarde",
       exportData: null,
+      showWords: null,
     });
     expect(signOutDialog({ kind: "dataHome", canBackUp: false })).toMatchObject(
       {
@@ -179,7 +234,38 @@ describe("_Se déconnecter_'s dialog", () => {
         backup: null,
       },
     );
+    // Changes in a copy set aside: no backup has them.
+    expect(
+      signOutDialog({ kind: "dataHome", canBackUp: true, aside: 2 }).body[1],
+    ).toBe(
+      "2 modifications n’ont pas été envoyées. Elles seront effacées avec le reste.",
+    );
   });
+
+  it.each([
+    [
+      "unchanged",
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
+    ],
+    [
+      "unsure",
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
+    ],
+  ] as const)(
+    "with new words not surely in place (%s): which to keep, SUPPRIMER typed",
+    (waits, line) => {
+      const plan = {
+        kind: "cloud",
+        unsent: 0,
+        canExport: true,
+        waits,
+      } as const;
+      for (const dialog of [signOutDialog(plan), forgetDialog(plan)]) {
+        expect(dialog.typed).toBe(true);
+        expect(dialog.body).toContain(line);
+      }
+    },
+  );
 });
 
 describe("The account section's rows", () => {
@@ -269,5 +355,71 @@ describe("The sign-out dialog's backup and export", () => {
 
   it("says nothing when the store can't write the file", async () => {
     expect(await fileActionNote("backup", undefined)).toBeNull();
+  });
+});
+
+describe("after the account's deletion", () => {
+  it("what exists nowhere else is told, with SUPPRIMER to type", () => {
+    expect(
+      forgetDialog({ kind: "cloud", unsent: 3, canExport: true, words: true }),
+    ).toMatchObject({
+      title: `Supprimer aussi les données de ce téléphone${NNBSP}?`,
+      body: [
+        "3 modifications n’ont pas été envoyées. Elles seront effacées avec le reste.",
+        "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+      ],
+      confirm: "Supprimer",
+      typed: true,
+      exportData: "Exporter mes données",
+      showWords: "Voir mes mots",
+    });
+    expect(
+      forgetDialog({ kind: "cloud", unsent: 1, canExport: true }).body,
+    ).toEqual([
+      "1 modification n’a pas été envoyée. Elle sera effacée avec le reste.",
+    ]);
+    expect(forgetDialog({ kind: "dataHome", canBackUp: true })).toMatchObject({
+      typed: true,
+      backup: "Enregistrer une sauvegarde",
+    });
+  });
+});
+
+describe("signing out from the lock", () => {
+  it("asks the same, and offers nothing that reads the budget", () => {
+    expect(
+      lockedSignOutDialog({
+        kind: "cloud",
+        unsent: 2,
+        canExport: true,
+        words: true,
+      }),
+    ).toMatchObject({
+      typed: true,
+      backup: null,
+      exportData: null,
+      showWords: null,
+    });
+    expect(
+      lockedSignOutDialog({ kind: "dataHome", canBackUp: true }),
+    ).toMatchObject({
+      typed: true,
+      backup: null,
+      body: ["Ce téléphone en est la seule copie."],
+    });
+  });
+});
+
+describe("what a removal that failed says", () => {
+  it("the server's words, what is left here, or nothing went", () => {
+    expect(removalNote(new ApiError(429, "rate_limited", "Attends."))).toBe(
+      "Attends.",
+    );
+    expect(removalNote(new CleanupAfterWipeError(new Error("disk")))).toBe(
+      "Ton budget n’a pas pu être entièrement effacé de ce téléphone. Reconnecte-toi, puis déconnecte-toi à nouveau.",
+    );
+    expect(removalNote(new Error("disk"))).toBe(
+      "Les données de ce téléphone n’ont pas pu être effacées. Réessaie.",
+    );
   });
 });

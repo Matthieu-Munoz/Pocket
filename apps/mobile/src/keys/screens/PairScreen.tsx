@@ -4,9 +4,14 @@
 // or a backup when the key went missing, or _Se déconnecter_.
 // Once the key came: _Récupération de tes données…_ with the first pull's
 // progress, then Home (`first-sync.ts`).
-import { KEYS_COPY as C, CryptoError, type OpenPairing } from "@pocket/shared";
-import { router, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import {
+  ApiError,
+  KEYS_COPY as C,
+  CryptoError,
+  type OpenPairing,
+} from "@pocket/shared";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { SAFETY_COPY } from "@/safety/copy";
@@ -15,7 +20,10 @@ import { useOnline } from "@/ui/plan/useOnline";
 import { Button } from "@/ui/system/Button";
 import { CrossFade } from "@/ui/system/CrossFade";
 import { Reveal } from "@/ui/system/Reveal";
+import { keyRefusedNote } from "../error-note";
 import { firstSyncShows } from "../first-sync";
+import { WrongKeyError } from "../handover";
+import { onJoinedWithWords } from "../joined";
 import {
   Appear,
   FirstSyncProgress,
@@ -41,22 +49,27 @@ type CodeState =
   | { kind: "valid"; pairing: OpenPairing }
   | { kind: "expired" }
   | { kind: "offline" }
-  | { kind: "failed" }
-  | { kind: "confirming" }
+  | { kind: "failed"; text?: string }
+  /** The Pocket takes no more devices: one leaves first (its own list). */
+  | { kind: "full"; text: string }
+  /** Its key came: the same pairing, its code gone from the page. */
+  | { kind: "confirming"; pairing: OpenPairing }
   | { kind: "syncing" };
 
 /** What the page says in place of the code, and the button under it. */
-function saidOf(kind: CodeState["kind"]): {
+function saidOf(state: CodeState): {
   text: string;
   action: string | null;
 } | null {
-  switch (kind) {
+  switch (state.kind) {
     case "confirming":
       return { text: C.firstSync, action: null };
     case "expired":
       return { text: C.expired, action: C.newCode };
     case "failed":
-      return { text: C.pairingFailed, action: C.newCode };
+      return { text: state.text ?? C.pairingFailed, action: C.newCode };
+    case "full":
+      return { text: state.text, action: C.devicesTitle };
     case "offline":
       return { text: C.online, action: C.retry };
     default:
@@ -76,19 +89,55 @@ export function PairScreen() {
     if (synced) router.replace("/");
   }, [synced]);
 
+  // The code the page waits for: one that comes after the words opened the
+  // budget, or after another was asked for, isn't shown nor followed.
+  const asked = useRef(0);
   const fresh = useCallback(() => {
+    const mine = ++asked.current;
+    const say = (next: CodeState) => {
+      if (mine === asked.current) setState(next);
+    };
     setState({ kind: "loading" });
     openPhonePairing().then(
-      (pairing) => setState({ kind: "valid", pairing }),
-      () => setState({ kind: "offline" }),
+      (pairing) => say({ kind: "valid", pairing }),
+      (error: unknown) =>
+        say(
+          error instanceof ApiError && error.code === "conflict"
+            ? { kind: "full", text: error.message }
+            : { kind: "offline" },
+        ),
     );
   }, []);
 
   useEffect(fresh, [fresh]);
+  // Joined with the words, typed over this page: its code isn't asked after
+  // any more. Back here, another can be made.
+  useEffect(
+    () =>
+      onJoinedWithWords(() => {
+        asked.current++;
+        setState({ kind: "expired" });
+      }),
+    [],
+  );
+  // Back from the devices, where one may have been removed.
+  const full = state.kind === "full";
+  const left = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (left.current && full) fresh();
+      left.current = false;
+    }, [fresh, full]),
+  );
 
+  // Followed until its key opened the budget: the page changing what it says
+  // meanwhile doesn't end it.
+  const pairing =
+    state.kind === "valid" || state.kind === "confirming"
+      ? state.pairing
+      : null;
   useEffect(() => {
-    if (state.kind !== "valid") return;
-    const { pairing } = state;
+    if (!pairing) return;
     let live = true;
     const tick = async () => {
       if (!live) return;
@@ -100,7 +149,7 @@ export function PairScreen() {
         const answer = await pollPhonePairing(pairing);
         if (!live) return;
         if (answer.status === "approved") {
-          setState({ kind: "confirming" });
+          setState({ kind: "confirming", pairing });
           await startWithHandover(answer.handover);
           // The store pulls the Pocket now: its progress, then Home.
           if (live) setState({ kind: "syncing" });
@@ -112,7 +161,12 @@ export function PairScreen() {
         }
       } catch (error) {
         if (!live) return;
-        if (error instanceof CryptoError) {
+        const refused = keyRefusedNote(error);
+        if (refused) {
+          setState({ kind: "failed", text: refused });
+          return;
+        }
+        if (error instanceof CryptoError || error instanceof WrongKeyError) {
           setState({ kind: "failed" });
           return;
         }
@@ -124,7 +178,12 @@ export function PairScreen() {
       live = false;
       clearTimeout(timer);
     };
-  }, [state]);
+  }, [pairing]);
+
+  const openDevices = () => {
+    left.current = true;
+    router.push("/devices");
+  };
 
   if (syncing) {
     return (
@@ -136,7 +195,7 @@ export function PairScreen() {
     );
   }
 
-  const said = saidOf(state.kind);
+  const said = saidOf(state);
 
   return (
     <Page
@@ -181,7 +240,11 @@ export function PairScreen() {
           <View style={styles.state}>
             <Para live>{said?.text}</Para>
             {said?.action ? (
-              <Button variant="tonal" label={said.action} onPress={fresh} />
+              <Button
+                variant="tonal"
+                label={said.action}
+                onPress={full ? openDevices : fresh}
+              />
             ) : null}
           </View>
         </CrossFade>

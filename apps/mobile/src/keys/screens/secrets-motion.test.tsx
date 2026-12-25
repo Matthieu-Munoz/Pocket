@@ -33,6 +33,10 @@ const mounted = (all: Set<symbol>) => {
 };
 const nothing = () => null;
 
+vi.mock("@/safety/BackupParts", () => ({ saveBackupNow: async () => {} }));
+vi.mock("@/safety/secure-device", () => ({
+  secureWindow: { hold: () => ({ ready: Promise.resolve(), release() {} }) },
+}));
 vi.mock("react-native", () =>
   import("@/test/motion-host").then((m) => m.reactNative),
 );
@@ -147,7 +151,7 @@ vi.mock("../services", () => ({
     }),
     devicesRevoke: async () => {},
   },
-  rotations: { read: async () => null },
+  settleRotation: async () => null,
   rotateFromPhone: async () => ({ newWords: false }),
 }));
 

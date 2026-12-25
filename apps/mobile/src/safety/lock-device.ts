@@ -15,15 +15,20 @@ import { secureWindow } from "./secure-device";
 export const LOCK_ITEM = "pocket.lock.v1";
 const OPTIONS = { requireAuthentication: false };
 
-function readEnabled(): boolean {
+/** `unread`: the keystore can't say. Pocket is then locked, with a way out (lock-model.ts). */
+function readEnabled(): boolean | "unread" {
   try {
     return SecureStore.getItem(LOCK_ITEM, OPTIONS) === "on";
   } catch {
-    return false;
+    return "unread";
   }
 }
 
-/** Whether the phone has a screen lock (a PIN, pattern, password or fingerprint). */
+/**
+ * Whether the phone has a screen lock (a PIN, pattern, password or
+ * fingerprint). Only Android saying there is none counts as none: when it
+ * can't answer, the prompt decides.
+ */
 export async function phoneHasScreenLock(): Promise<boolean> {
   try {
     return (
@@ -31,7 +36,7 @@ export async function phoneHasScreenLock(): Promise<boolean> {
       LocalAuthentication.SecurityLevel.NONE
     );
   } catch {
-    return false;
+    return true;
   }
 }
 

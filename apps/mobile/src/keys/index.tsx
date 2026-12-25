@@ -9,7 +9,13 @@ import {
 } from "@pocket/shared";
 import { CameraView } from "expo-camera";
 import { router, useFocusEffect } from "expo-router";
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import {
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { BackupRows } from "@/safety";
@@ -27,12 +33,19 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { ChangeWordsDialog } from "./dialogs";
 import { keysErrorNote } from "./error-note";
 import { useKeptPhrase } from "./kept-phrase";
+import { useLeftAside } from "./left-aside";
 import {
+  behind,
   changePhoneWords,
   keysApi,
   resumePhoneWords,
-  takeWordsNotice,
 } from "./services";
+import {
+  SYNC_PAUSED,
+  syncNotice,
+  WORDS_TO_CHECK,
+  WORDS_WAITING,
+} from "./sync-notice";
 import { WordsChangedElsewhereError } from "./words-change";
 import { wordsToNote } from "./words-to-note";
 
@@ -93,8 +106,8 @@ function changeWordsNote(error: unknown): string {
 
 /**
  * _Changer mes mots de récupération_: its dialog, then the new words
- * on their screen once their envelope is on the relay. A change left pending goes up again when Réglages shows;
- * a refusal found then is said once.
+ * on their screen, once the relay says it takes them; they replace the others
+ * at _C’est noté_. A noted change left halfway goes on when Réglages shows.
  */
 function useChangeWords() {
   const snackbar = useSnackbar();
@@ -102,21 +115,20 @@ function useChangeWords() {
   const [busy, setBusy] = useState(false);
   useFocusEffect(
     useCallback(() => {
-      resumePhoneWords().then(() => {
-        if (takeWordsNotice()) {
-          snackbar.show({ message: new WordsChangedElsewhereError().message });
-        }
-      });
-    }, [snackbar]),
+      void resumePhoneWords();
+    }, []),
   );
   const change = () => {
     setAsking(false);
     if (busy) return;
-    // The words kept first, then their envelope (`words-change.ts`).
     setBusy(true);
     changePhoneWords()
       .then(
-        () => router.push("/phrase"),
+        // Words noted before turn out to be in place: no others are made.
+        (said) =>
+          said === null
+            ? router.push("/phrase?change=1")
+            : snackbar.show({ message: said }),
         (error: unknown) => snackbar.show({ message: changeWordsNote(error) }),
       )
       .finally(() => setBusy(false));
@@ -149,12 +161,16 @@ export function SyncSection(): ReactNode {
   useEffect(() => {
     if (!said) setOpen(false);
   }, [said]);
+  const left = useLeftAside() + status.quarantine;
+  const aside = left > 0 ? quarantineLine(left) : null;
+  const paused = useSyncExternalStore(behind.subscribe, behind.get);
+  const notice = syncNotice({ paused, relayDate: status.relayDate ?? null });
   // This phone is the data home (sync off): the switch, off, and the
   // backup file (device-safety's row); no devices, no words to show.
   if (status.state === "local") {
     return (
       <SettingsSection title={C.syncTitle}>
-        <SyncSwitchRow on={false} meta="" />
+        <SyncSwitchRow on={false} meta="" note={aside} />
         <BackupRows />
       </SettingsSection>
     );
@@ -164,10 +180,11 @@ export function SyncSection(): ReactNode {
       <SettingsSection title={C.syncTitle}>
         <SyncSwitchRow
           on
-          meta={syncStatusMeta(status.state, status.outbox)}
-          note={
-            status.quarantine > 0 ? quarantineLine(status.quarantine) : null
+          meta={
+            paused ? SYNC_PAUSED : syncStatusMeta(status.state, status.outbox)
           }
+          note={aside}
+          notice={notice}
         />
         {/* What waits, and _Réessayer_ (SY-06): there only then. */}
         {relaySheetOpens(status) ? (
@@ -186,7 +203,15 @@ export function SyncSection(): ReactNode {
               <View key="words">
                 <SettingsRow
                   label={C.wordsRow}
-                  value={kept.noted ? C.wordsNoted : C.wordsNotNoted}
+                  value={
+                    kept.waits
+                      ? WORDS_WAITING
+                      : kept.doubted
+                        ? WORDS_TO_CHECK
+                        : kept.noted
+                          ? C.wordsNoted
+                          : C.wordsNotNoted
+                  }
                   onPress={() => router.push("/phrase")}
                 />
                 <SettingsDivider />

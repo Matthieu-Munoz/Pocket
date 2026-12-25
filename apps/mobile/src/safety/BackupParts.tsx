@@ -11,7 +11,7 @@ import { type ReactNode, useCallback, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
-import { phraseHref } from "@/keys/phrase-return";
+import { phraseHref, wordsHref } from "@/keys/phrase-return";
 import { currentKey } from "@/keys/services";
 import { textStyle } from "@/ui/fonts";
 import { SettingsRow } from "@/ui/settings/SettingsBlock";
@@ -92,8 +92,11 @@ export function saveBackupNow(snackbar: {
     },
     (error: unknown) => {
       if (error instanceof NeedWordsError) {
-        snackbar.show({ message: C.wordsFirst });
-        if (error.kept) router.push(phraseHref("backup"));
+        // Kept here, they are noted first; else the person types them.
+        if (error.kept) {
+          snackbar.show({ message: C.wordsFirst });
+          router.push(phraseHref("backup"));
+        } else router.push(wordsHref("backup"));
         return;
       }
       snackbar.show({ message: C.saveFailed });

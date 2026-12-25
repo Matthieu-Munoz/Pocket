@@ -763,6 +763,7 @@ describe("the sync runner", () => {
         tombstonesWipedOn: DAY,
       },
       subscribe: () => () => {},
+      doubtedDate: null,
     } as unknown as SyncStore;
     const bodies: number[] = [];
     const sizes: number[] = [];

@@ -3,6 +3,7 @@
 // session and reset on a cold start). Module stores, so a cold start (a new
 // JS context) clears them. The month shared with Plan is in
 // `../shared-month`.
+import { onBudgetRemoved } from "@/data/signed-out";
 import { sessionSet, sessionStore, useSessionStore } from "../session-store";
 import { type ActivityFilters, NO_FILTERS } from "./filters";
 
@@ -29,3 +30,10 @@ export const activityReturn = sessionStore<{
   repeat: boolean;
 } | null>(null);
 export const keptDuplicates = sessionSet<string>();
+
+// Nothing of the search outlives the budget on this phone.
+onBudgetRemoved(() => {
+  closeActivitySearch();
+  activityReturn.set(null);
+  keptDuplicates.clear();
+});

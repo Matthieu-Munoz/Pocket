@@ -71,7 +71,7 @@ export type LocalDataPort = {
   /**
    * The Pocket's mode, and whether this phone is its data home; `keptOn`:
    * with sync off and the home elsewhere, the phone that keeps the budget.
-   * `locked`: its key is missing, so no file can be made from it.
+   * `locked`: its key is missing or can't be read, so no file can be made from it.
    */
   mode(): Promise<{
     syncMode: "cloud" | "local";
@@ -79,8 +79,29 @@ export type LocalDataPort = {
     keptOn?: string;
     locked?: boolean;
   }>;
+  /** The Pocket's 12 words are here and nobody noted them: removing them could close the budget for good. */
+  unnotedWords?(): Promise<boolean>;
+  /** New words noted here that aren't surely in place: `unchanged`, the older ones open the budget; `unsure`, nobody can say. */
+  wordsWait?(): Promise<"unchanged" | "unsure" | null>;
+  /** Puts them in place first, if it can; never rejects. */
+  finishWords?(): Promise<void>;
+  /** Told when something a question counts may have moved: a change written or sent, words. */
+  onMoved?(listener: () => void): () => void;
+  /** Rows under an older key kept aside in the open store: no relay has them any more. */
+  keptAside?(): Promise<number>;
+  /** Changes in copies set aside that nothing sends any more. */
+  leftAside?(): Promise<number>;
+  /** Whether the Pocket has another device holding the budget; null: not known (offline). */
+  otherDevices?(): Promise<boolean | null>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
+  /**
+   * No key change starts or lands until the returned function runs: held
+   * from before the wipe until the session has gone too.
+   */
+  closeKeys?(): () => void;
+  /** The session goes too: this phone's own pair, which names it to the Pocket. */
+  forgetDevice?(): Promise<void>;
   withWritesPaused?(work: () => Promise<void>): Promise<void>;
   /** The encrypted backup file (device-safety); true once saved. */
   saveBackup?: () => Promise<boolean>;
@@ -180,22 +201,28 @@ export function createAuth(deps: AuthDeps) {
       : null;
   }
 
+  const erase = (key: string) =>
+    deps.vault.delete(key).catch(() => deps.vault.set(key, ""));
+
+  /**
+   * The user first: without it, the next launch finds nobody signed in and
+   * takes a token left behind away (`restore`).
+   */
   async function forgetSession() {
     token = null;
     await saving;
-    const erase = (key: string) =>
-      deps.vault.delete(key).catch(() => deps.vault.set(key, ""));
-    const results = await Promise.allSettled([
-      erase(TOKEN_KEY),
-      erase(USER_KEY),
-    ]);
-    const failure = results.find((r) => r.status === "rejected");
-    if (failure) {
+    const failures: unknown[] = [];
+    for (const key of [USER_KEY, TOKEN_KEY])
+      await erase(key).catch((error) => failures.push(error));
+    if (failures.length > 0) {
       expire();
-      throw failure.reason;
+      throw failures[0];
     }
     ownerUnreadable = false;
   }
+
+  /** The server ended every session for a sign-out that hasn't ended here. */
+  let endedEverywhere = false;
 
   function expire(): void {
     if (state.status !== "signedIn") return;
@@ -221,16 +248,22 @@ export function createAuth(deps: AuthDeps) {
     restoring ??= (async () => {
       let stored: string | null = null;
       let user: User | null = null;
+      let forgotten = false;
       try {
         stored = await deps.vault.get(TOKEN_KEY).catch(() => null);
-        user = parseUser(await deps.vault.get(USER_KEY));
+        const raw = await deps.vault.get(USER_KEY);
+        user = parseUser(raw);
+        forgotten = !raw;
       } catch {
         ownerUnreadable = true;
       }
       if (state.status !== "loading") return;
       token = user ? stored : null;
       if (!user) set({ status: "signedOut" });
-      else if (stored) set({ status: "signedIn", user });
+      // A sign-out the app was closed in: it ends here.
+      if (forgotten && stored) await erase(TOKEN_KEY).catch(() => {});
+      if (!user) return;
+      if (stored) set({ status: "signedIn", user });
       else set({ status: "expired", user });
     })();
     return restoring;
@@ -269,12 +302,51 @@ export function createAuth(deps: AuthDeps) {
     await deps.vault.set(TOKEN_KEY, response.token);
     await deps.vault.set(USER_KEY, JSON.stringify(response.user));
     token = response.token;
+    endedEverywhere = false;
     set({ status: "signedIn", user: response.user });
     return {
       ok: true,
       user: response.user,
       deletionCancelled: response.deletionCancelled,
     };
+  }
+
+  /** The end of `signOut`, no key change under way: the budget, then the session. */
+  async function finishSignOut(
+    local: LocalDataPort,
+    options: { everywhere?: boolean; confirm?: string; shown?: SignOutPlan },
+    current: string | null,
+  ): Promise<void> {
+    const remove = async () => {
+      agreed(await planSignOut(local, { canPush: false }), options);
+      await local.wipe();
+    };
+    try {
+      if (local.withWritesPaused) await local.withWritesPaused(remove);
+      else await remove();
+    } catch (error) {
+      // Signed out everywhere already: this session is gone on the server too.
+      if (error instanceof CleanupAfterWipeError) {
+        // The old cache may still belong to this user. Retain the owner,
+        // invalidate the session, and surface the error for a retry.
+        expire();
+        await saving;
+        await deps.vault
+          .delete(TOKEN_KEY)
+          .catch(() => deps.vault.set(TOKEN_KEY, ""));
+      } else if (options.everywhere) expire();
+      throw error;
+    }
+    await forgetSession();
+    await local.forgetDevice?.().catch(() => {});
+    set({ status: "signedOut" });
+    if (current && !options.everywhere)
+      await deps
+        .client(current)
+        .authLogout()
+        // Offline: the server's session dies on its own; this phone forgot it.
+        .catch(() => {});
+    await deps.forgetGoogle?.().catch(() => {});
   }
 
   return {
@@ -379,22 +451,26 @@ export function createAuth(deps: AuthDeps) {
      * confirmed. Unsent changes, or the only copy of the budget (the data
      * home with sync off), are removed only with `SUPPRIMER` typed (`confirm`);
      * otherwise nothing moves and `SignOutNeedsConfirmation` says what is at
-     * stake. _Se déconnecter partout_ ends every session on the server first:
+     * stake. The same, typed or not, when that isn't what the person was
+     * asked about (`shown`). _Se déconnecter partout_ ends every session on the server first:
      * if that fails, everything stays here and the error is thrown, since the
      * other devices would still be signed in. Then this phone's budget is
      * removed (a failure keeps it and throws), then the session here; a plain
      * sign-out tells the server last, best effort.
      */
     async signOut(
-      options: { everywhere?: boolean; confirm?: string } = {},
+      options: {
+        everywhere?: boolean;
+        confirm?: string;
+        shown?: SignOutPlan;
+      } = {},
     ): Promise<void> {
       await restore();
       const local = deps.local();
-      const plan = await planSignOut(local, { canPush: false });
-      if (needsTypedConfirmation(plan) && !isConfirmWord(options.confirm ?? ""))
-        throw new SignOutNeedsConfirmation(plan);
+      agreed(await planSignOut(local, { canPush: false }), options);
       const current = token;
-      if (options.everywhere) {
+      // Ended by an earlier try whose removal didn't end: not asked again.
+      if (options.everywhere && !endedEverywhere) {
         if (!current)
           throw new ApiError(401, "unauthorized", ERROR_MESSAGES.unauthorized);
         try {
@@ -408,40 +484,14 @@ export function createAuth(deps: AuthDeps) {
             expire();
           throw error;
         }
+        endedEverywhere = true;
       }
-      const remove = async () => {
-        if (!isConfirmWord(options.confirm ?? "")) {
-          const latest = await planSignOut(local, { canPush: false });
-          if (needsTypedConfirmation(latest))
-            throw new SignOutNeedsConfirmation(latest);
-        }
-        await local.wipe();
-      };
+      const reopen = local.closeKeys?.();
       try {
-        if (local.withWritesPaused) await local.withWritesPaused(remove);
-        else await remove();
-      } catch (error) {
-        // Signed out everywhere already: this session is gone on the server too.
-        if (error instanceof CleanupAfterWipeError) {
-          // The old cache may still belong to this user. Retain the owner,
-          // invalidate the session, and surface the error for a retry.
-          expire();
-          await saving;
-          await deps.vault
-            .delete(TOKEN_KEY)
-            .catch(() => deps.vault.set(TOKEN_KEY, ""));
-        } else if (options.everywhere) expire();
-        throw error;
+        await finishSignOut(local, options, current);
+      } finally {
+        reopen?.();
       }
-      await forgetSession();
-      set({ status: "signedOut" });
-      if (current && !options.everywhere)
-        await deps
-          .client(current)
-          .authLogout()
-          // Offline: the server's session dies on its own; this phone forgot it.
-          .catch(() => {});
-      await deps.forgetGoogle?.().catch(() => {});
     },
 
     /**
@@ -461,10 +511,29 @@ export function createAuth(deps: AuthDeps) {
       set({ status: "expired", user });
     },
 
-    /** _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. */
-    async forgetThisPhone(): Promise<void> {
-      await deps.local().wipe();
-      await forgetSession();
+    /**
+     * _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. What
+     * exists nowhere else (`needsTypedConfirmation`) goes only with
+     * `SUPPRIMER` typed, and only as `shown`: `SignOutNeedsConfirmation`
+     * otherwise.
+     */
+    async forgetThisPhone(
+      options: { confirm?: string; shown?: SignOutPlan } = {},
+    ): Promise<void> {
+      const local = deps.local();
+      const remove = async () => {
+        agreed(await planForget(local), options);
+        await local.wipe();
+      };
+      const reopen = local.closeKeys?.();
+      try {
+        if (local.withWritesPaused) await local.withWritesPaused(remove);
+        else await remove();
+        await forgetSession();
+        await local.forgetDevice?.().catch(() => {});
+      } finally {
+        reopen?.();
+      }
       set({ status: "signedOut" });
       await deps.forgetGoogle?.().catch(() => {});
     },
@@ -512,16 +581,36 @@ export type SignOutPlan =
       canExport: boolean;
       /** Sync off, the home elsewhere: the phone that keeps the budget. */
       keptOn?: string;
+      /** Its 12 words were never noted: shown first, or `SUPPRIMER`. */
+      words?: true;
+      /** New words noted here aren't surely in place: which ones to keep. */
+      waits?: "unchanged" | "unsure";
+      /** Rows only this phone still has, under an older key (`keptAside`). */
+      aside?: number;
+      /** Another device holds the budget too, or none; absent: not known. */
+      others?: boolean;
     }
-  | { kind: "dataHome"; canBackUp: boolean };
+  | {
+      kind: "dataHome";
+      canBackUp: boolean;
+      /** Changes in copies set aside, never sent and in no backup. */
+      aside?: number;
+    };
 
 /**
- * Signing out would delete what exists nowhere else: unsent changes, or the
- * data home's only copy. Then only `SUPPRIMER` typed lets it (Global
+ * Signing out would delete what exists nowhere else: unsent changes, the
+ * data home's only copy, rows kept aside, 12 words nobody noted, or the key
+ * under which new ones would go in place. Then only `SUPPRIMER` typed lets it (Global
  * Constraints: the outbox is never wiped without a typed confirmation).
  */
 export function needsTypedConfirmation(plan: SignOutPlan): boolean {
-  return plan.kind === "dataHome" || plan.unsent > 0;
+  return (
+    plan.kind === "dataHome" ||
+    plan.unsent > 0 ||
+    plan.words === true ||
+    plan.waits !== undefined ||
+    (plan.aside ?? 0) > 0
+  );
 }
 
 /** `signOut` refused: what would be lost, for the dialog to ask again. */
@@ -532,6 +621,54 @@ export class SignOutNeedsConfirmation extends Error {
     this.name = "SignOutNeedsConfirmation";
     this.plan = plan;
   }
+}
+
+/** Whether two plans take away the same things (which files can be made first, or who else holds the budget, aside). */
+export function sameStakes(a: SignOutPlan, b: SignOutPlan): boolean {
+  if ((a.aside ?? 0) !== (b.aside ?? 0)) return false;
+  if (a.kind === "dataHome" || b.kind === "dataHome") return a.kind === b.kind;
+  return (
+    a.unsent === b.unsent &&
+    a.keptOn === b.keptOn &&
+    a.words === b.words &&
+    a.waits === b.waits
+  );
+}
+
+/** A plan read again offline, with what only the server said before: whether another device holds the budget. */
+export const replanned = (
+  latest: SignOutPlan,
+  shown: SignOutPlan | undefined,
+): SignOutPlan =>
+  latest.kind === "cloud" &&
+  shown?.kind === "cloud" &&
+  shown.others !== undefined
+    ? { others: shown.others, ...latest }
+    : latest;
+
+/** The person agreed to this: what was shown, and `SUPPRIMER` typed when something would be lost. Throws the question to ask otherwise. */
+function agreed(
+  plan: SignOutPlan,
+  given: { confirm?: string; shown?: SignOutPlan },
+): void {
+  const typed = isConfirmWord(given.confirm ?? "");
+  if (
+    (needsTypedConfirmation(plan) && !typed) ||
+    (given.shown && !sameStakes(given.shown, plan))
+  )
+    throw new SignOutNeedsConfirmation(replanned(plan, given.shown));
+}
+
+/** What _Supprimer aussi les données de ce téléphone ?_ would take: the account can still come back within its 30 days, its words count too. */
+export async function planForget(port: LocalDataPort): Promise<SignOutPlan> {
+  const plan = await planSignOut(port, { canPush: false });
+  if (plan.kind === "dataHome") return plan;
+  const waits = await wordsWaitIn(port);
+  return {
+    ...plan,
+    ...((await wordsUnnoted(port)) ? { words: true as const } : {}),
+    ...(waits ? { waits } : {}),
+  };
 }
 
 /**
@@ -546,25 +683,56 @@ export async function planSignOut(
   options: { canPush: boolean },
 ): Promise<SignOutPlan> {
   const mode = await port.mode();
-  if (mode.syncMode === "local" && mode.dataHome)
+  if (mode.syncMode === "local" && mode.dataHome) {
+    const left = (await port.leftAside?.()) ?? 0;
     return {
       kind: "dataHome",
       canBackUp: port.saveBackup !== undefined && !mode.locked,
+      ...(left > 0 ? { aside: left } : {}),
     };
+  }
   let unsent = await port.unsent();
   if (unsent > 0 && options.canPush) {
     await port.push().catch(() => {});
     unsent = await port.unsent();
   }
+  const aside = await keptAsideIn(port);
+  const synced = mode.syncMode === "cloud";
+  // Before the words are read, and the devices: it may end a change of key.
+  if (synced && options.canPush) await port.finishWords?.().catch(() => {});
+  const waits = synced ? await wordsWaitIn(port) : null;
+  const others =
+    mode.syncMode === "cloud" && options.canPush
+      ? await port.otherDevices?.().catch(() => null)
+      : null;
   return {
     kind: "cloud",
     unsent,
+    ...(aside > 0 ? { aside } : {}),
+    ...(typeof others === "boolean" ? { others } : {}),
     canExport: port.exportPlain !== undefined && !mode.locked,
     ...(mode.syncMode === "local" && mode.keptOn
       ? { keptOn: mode.keptOn }
       : {}),
+    ...(mode.syncMode === "cloud" && (await wordsUnnoted(port))
+      ? { words: true as const }
+      : {}),
+    ...(waits ? { waits } : {}),
   };
 }
+
+export const keptAsideIn = async (port: LocalDataPort): Promise<number> =>
+  (await port.keptAside?.()) ?? 0;
+
+/** What can't be read isn't known: both sets are to keep. */
+export const wordsWaitIn = async (
+  port: LocalDataPort,
+): Promise<"unchanged" | "unsure" | null> =>
+  (await port.wordsWait?.().catch(() => "unsure" as const)) ?? null;
+
+/** Words that can't be read count as not noted: it asks, never drops them unsaid. */
+export const wordsUnnoted = async (port: LocalDataPort): Promise<boolean> =>
+  (await port.unnotedWords?.().catch(() => true)) ?? false;
 
 const BASE64URL =
   "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";

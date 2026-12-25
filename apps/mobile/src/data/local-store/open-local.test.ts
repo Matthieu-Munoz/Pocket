@@ -2,7 +2,7 @@ import { DatabaseSync } from "node:sqlite";
 import type { Id, IsoDate } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
 import { createKeyStore, type SecureStoreLike } from "./key-store";
-import { openLocal } from "./open-local";
+import { openLocal, opensAside } from "./open-local";
 import { createSqliteAdapter } from "./sqlite-adapter";
 import {
   provider,
@@ -161,6 +161,40 @@ describe("opening the phone's store", () => {
     expect(next.store.state.all("account")).toEqual([]);
     next.store.close();
     expect((await a.asides()).map((x) => x.reason)).toEqual(["stopped"]);
+  });
+
+  it("another key of the same Pocket after key missing: the copy stays aside, whole; its own key still brings it back", async () => {
+    const raw = new DatabaseSync(":memory:");
+    const secure = memorySecure();
+    await createKeyStore(secure).save(entry);
+    const first = await openLocal(deps(raw, secure));
+    if (first.status !== "ready") throw new Error(first.status);
+    await first.store.run(account);
+    const unsent = first.store.pending(100).length;
+    first.store.close();
+    secure.items.clear();
+    await openLocal(deps(raw, secure));
+
+    // The same epoch or a later one: only what the key opens tells.
+    for (const epoch of [1, 2]) {
+      const other = { ...entry, epoch, dataKey: new Uint8Array(32).fill(9) };
+      await createKeyStore(secure).save(other);
+      const opened = await openLocal(deps(raw, secure));
+      if (opened.status !== "ready") throw new Error(opened.status);
+      expect(opened.restored).toBeUndefined();
+      expect(opened.store.quarantineCount).toBe(0);
+      opened.store.close();
+      const adapter = createSqliteAdapter(testDb(raw));
+      const [aside] = await adapter.asides();
+      expect(aside).toMatchObject({ restoredAt: null, outbox: unsent });
+      expect(await opensAside({ adapter, provider }, other, "aside_1")).toBe(
+        false,
+      );
+      expect(await opensAside({ adapter, provider }, entry, "aside_1")).toBe(
+        true,
+      );
+      await adapter.removeStore();
+    }
   });
 
   it("another Pocket's key after key missing: the aside stays, listed, and restore is over", async () => {

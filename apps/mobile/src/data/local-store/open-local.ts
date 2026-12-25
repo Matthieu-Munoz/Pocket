@@ -11,7 +11,9 @@
 //   restore with the 12 words gives the same key back): the aside becomes
 //   the store again, so its unsent outbox goes to the relay. Every waiting
 //   aside is then settled (no more restore screen); an aside of another
-//   Pocket stays, listed with its unsent count (`asides()`).
+//   Pocket stays, listed with its unsent count (`asides()`). So does one
+//   this key opens nothing of (the Pocket went to another key since): put
+//   back, it would show an empty budget over rows nobody reads.
 // - A key that can't be read right now (the Keystore busy) throws: the
 //   store is left as it is and the next launch tries again.
 // - The key of another Pocket than the store's: the store is moved aside
@@ -26,9 +28,14 @@ import {
   type Id,
   type IsoDate,
   LocalStore,
+  openRecord,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
-import { type SqliteAdapter, SWITCH_PREF } from "./sqlite-adapter";
+import {
+  REMOVED_PREF,
+  type SqliteAdapter,
+  SWITCH_PREF,
+} from "./sqlite-adapter";
 
 export type OpenDeps = {
   adapter: SqliteAdapter;
@@ -85,13 +92,16 @@ export type LocalOpen =
 export const switchTarget = (entry: DataKeyEntry) =>
   `${entry.pocketId}:${entry.epoch}`;
 
+const isTarget = (pending: string, entry: DataKeyEntry) =>
+  pending === switchTarget(entry) ||
+  pending === `confirm:${switchTarget(entry)}`;
+
 /** An explicit owner-authorized retry can complete even a same-epoch
  * replacement (the refused first envelope), where the saved epoch alone
  * cannot distinguish the two copies. */
 export async function checkSwitchTarget(a: SqliteAdapter, entry: DataKeyEntry) {
   const pending = await a.readPref(SWITCH_PREF);
-  const target = switchTarget(entry);
-  if (pending && pending !== target && pending !== `confirm:${target}`)
+  if (pending && !isTarget(pending, entry))
     throw new Error("rotation: another switch is pending");
   return pending;
 }
@@ -99,10 +109,26 @@ export async function checkSwitchTarget(a: SqliteAdapter, entry: DataKeyEntry) {
 /** Opens the store with the key it was sealed with; see the file's head for each case. */
 export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
   const startedAt = deps.startedAt ?? (deps.perfNow ?? Date.now)();
-  const entry = await (deps.keyRead ?? deps.keys.read());
+  let entry = await (deps.keyRead ?? deps.keys.read());
   const pending = await deps.adapter.readPref(SWITCH_PREF);
+  let moved = false;
+  if (entry && (await deps.adapter.readPref(REMOVED_PREF))) {
+    // The budget was removed, the app closed before its key went: it goes
+    // now. Never the key of a store that holds something.
+    if (!(await deps.adapter.hasData())) {
+      await deps.keys.remove();
+      entry = null;
+    }
+    await deps.adapter.removePref(REMOVED_PREF);
+  }
   if (pending && (!entry || pending !== switchTarget(entry))) {
-    return { status: "keyMissing" };
+    // The store already moved to its next key, the app closed before that
+    // key was kept: kept now.
+    const next = await deps.keys.staged();
+    if (!next || !isTarget(pending, next)) return { status: "keyMissing" };
+    await deps.keys.save(next);
+    entry = next;
+    moved = true;
   }
   if (entry === null) {
     if (await deps.adapter.hasData()) {
@@ -116,7 +142,31 @@ export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
       ? { status: "keyMissing", aside: waiting.name }
       : { status: "noKey" };
   }
-  return openWithKey({ ...deps, startedAt }, entry, pending);
+  const opened = await openWithKey({ ...deps, startedAt }, entry, pending);
+  if (moved) await deps.keys.unstage().catch(() => {});
+  return opened;
+}
+
+/** Whether `entry`'s key opens something of an aside; true when it holds nothing. */
+export async function opensAside(
+  d: Pick<OpenDeps, "adapter" | "provider">,
+  entry: DataKeyEntry,
+  name: string,
+): Promise<boolean> {
+  const rows = await d.adapter.sampleAside(name, entry.epoch);
+  if (rows.length === 0) return true;
+  const keys = await deriveKeys(d.provider, entry.dataKey, entry.epoch);
+  for (const { slot, hlc, blob, epoch } of rows) {
+    if (epoch !== entry.epoch) continue;
+    try {
+      const ctx = { pocketId: entry.pocketId, slot, hlc };
+      await openRecord(d.provider, keys, ctx, blob);
+      return true;
+    } catch {
+      // Another key's row, or a damaged one: the next tells.
+    }
+  }
+  return false;
 }
 
 /** Opens (or starts) the store of `entry`'s Pocket; another Pocket's store is moved aside first. */
@@ -146,13 +196,17 @@ export async function openWithKey(
     // An empty store: the rare path (first run, restore, another Pocket).
     fresh = true;
     const asides = await deps.adapter.asides();
-    const mine = asides.find(
-      (a) =>
+    let mine: (typeof asides)[number] | undefined;
+    for (const a of asides)
+      if (
+        !mine &&
         a.restoredAt === null &&
         a.reason !== "stopped" &&
         a.name !== aside &&
-        a.pocketId === entry.pocketId,
-    );
+        a.pocketId === entry.pocketId &&
+        (await opensAside(deps, entry, a.name))
+      )
+        mine = a;
     if (!pending && mine && !(await deps.stopped?.(entry.pocketId))) {
       await deps.adapter.restoreAside(mine.name);
       restored = mine.name;

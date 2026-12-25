@@ -91,8 +91,9 @@ export const backupHelp = (label: string): string =>
 export const stoppedTitle = (label: string): string =>
   `Synchronisation désactivée sur ${label}`;
 
-export const stoppedBody = (label: string): string =>
-  `Ton budget est maintenant seulement sur ${label}. ${SYNC_MODE_COPY.stoppedBodyTail}`;
+/** `label` null: that phone was removed (`dataHomeBody`). */
+export const stoppedBody = (label: string | null): string =>
+  `${label === null ? dataHomeBody(null, "") : `Ton budget est maintenant seulement sur ${label}.`} ${SYNC_MODE_COPY.stoppedBodyTail}`;
 
 export function unsentCard(n: number, label: string): string {
   const what =
@@ -126,11 +127,17 @@ export function unsentDeleteTitle(n: number): string {
     : `Supprimer ces ${n} modifications${N}?`;
 }
 
-export const dataHomeBody = (label: string, seen: string): string =>
-  `Tes données sont sur ${label ? `ton téléphone ${label}${seen ? ` (${seen})` : ""}` : "ton autre téléphone"}. La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.`;
+/** `label` null: the phone that kept the budget was removed (proposed, the web's words). */
+export const dataHomeBody = (label: string | null, seen: string): string =>
+  label === null
+    ? "La synchronisation est désactivée, et le téléphone qui gardait ton budget n’est plus dans ton Pocket."
+    : `Tes données sont sur ${label ? `ton téléphone ${label}${seen ? ` (${seen})` : ""}` : "ton autre téléphone"}. La synchronisation y est désactivée\u00a0: cet appareil ne peut pas les voir.`;
 
-export const stillOff = (label: string): string =>
-  `La synchronisation est toujours désactivée sur ${label}.`;
+/** _J’ai activé la synchronisation_ while it is still off; `label` null: no phone keeps the budget any more (the web's words). */
+export const stillOff = (label: string | null): string =>
+  label
+    ? `La synchronisation est toujours désactivée sur ${label}.`
+    : "La synchronisation est toujours désactivée.";
 
 export const freshHelp = (label: string): string =>
   `Le budget de ${label} ne viendra pas ici.`;

@@ -13,17 +13,17 @@ import * as DocumentPicker from "expo-document-picker";
 import { Directory, File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { pickExportFolder } from "@/data/export-device";
+import { RESTORING_PREF } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import {
   currentKey,
-  keysApi,
   keyWork,
-  phoneLabel,
+  newKeyJob,
+  phoneDevice,
   phraseVault,
   provider,
 } from "@/keys/services";
-import { createDeviceKeyVault, ensurePhoneDevice } from "@/keys/this-device";
 import { createBackupHistory } from "./backup-history";
 import { type OpenStore, saveBackupFile } from "./backup-save";
 import { restoreBackup } from "./restore";
@@ -77,7 +77,6 @@ export function saveBackup(): Promise<"saved" | "cancelled"> {
     key: currentKey,
     open: openStore,
     words: (pocketId) => phraseVault.read(pocketId),
-    relayEnvelope: async () => (await keysApi.keysEnvelopeGet()).envelope,
     syncMode: () => localController().syncMode(),
     keepNewWords: async (key) => {
       const { words } = await newRecoveryWords(
@@ -117,26 +116,20 @@ export async function pickBackupFile(): Promise<{
   }
 }
 
-const deviceKeys = createDeviceKeyVault(SecureStore);
-
 /** _Restaurer_: the file with the 12 words (restore.ts). */
 export function restoreFromFile(
   bytes: Uint8Array,
   words: readonly string[],
   onProgress: (fraction: number) => void,
 ): Promise<void> {
+  const job = newKeyJob();
   return restoreBackup(
     {
       provider,
       open: () => localController().open(),
       key: currentKey,
       device: async () => {
-        const { me, deviceId } = await ensurePhoneDevice({
-          api: keysApi,
-          provider,
-          label: phoneLabel(),
-          deviceKeys,
-        });
+        const { me, deviceId } = await phoneDevice(job);
         return {
           pocketId: me.pocket.id,
           deviceId,
@@ -144,10 +137,10 @@ export function restoreFromFile(
         };
       },
       startWithKey: (entry, initialMode) =>
-        localController().startWithKey(entry, initialMode),
+        localController().startWithKey(entry, initialMode, job.at, true),
       // Only with the account's sync off (restore.ts).
       makeHome: async (dataKey) =>
-        keysApi.pocketHome({
+        job.api.pocketHome({
           body: { proof: await keyProofOf(provider, dataKey) },
         }),
       work: (fn) => keyWork.run(fn),
@@ -155,5 +148,11 @@ export function restoreFromFile(
     bytes,
     words,
     onProgress,
-  );
+  ).then(async () => {
+    // Its rows are in: nothing is left to go on with.
+    if (localController().getPhase().phase === "ready")
+      await localController()
+        .setPocketPref(RESTORING_PREF, null)
+        .catch(() => {});
+  });
 }

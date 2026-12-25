@@ -1,11 +1,17 @@
-import { ApiError, type Id } from "@pocket/shared";
+import { ApiError, ERROR_MESSAGES, type Id } from "@pocket/shared";
 import { beforeEach, expect, it, vi } from "vitest";
 import { followMode, readMode, turnOffWith } from "./services";
 
 const host = vi.hoisted(() => {
+  const unread = { count: 0 };
   const ready = (pocketId: string) => ({
     phase: "ready",
-    store: { meta: { pocketId } },
+    store: {
+      meta: { pocketId },
+      get quarantineCount() {
+        return unread.count;
+      },
+    },
   });
   let phase = ready("a");
   const prefs = new Map<string, string>();
@@ -24,6 +30,8 @@ const host = vi.hoisted(() => {
   return {
     controller,
     prefs,
+    claim: vi.fn(async () => "held"),
+    unread,
     activate: (pocketId: string) => {
       phase = ready(pocketId);
     },
@@ -40,17 +48,30 @@ vi.mock("@/data/local-store/controller", () => ({
   SYNC_OFF_PENDING_PREF: "pending",
   HOME_LABEL_PREF: "label",
   SYNC_STOPPED_PREF: "stopped",
+  RESTORING_PREF: "restoring",
 }));
 vi.mock("@/data/auth", () => ({}));
-vi.mock("@/keys/services", () => ({
-  keysApi: { me: host.me, pocketSyncMode: host.ask },
-}));
+vi.mock("@/keys/services", async () => {
+  const { webCryptoProvider } = await import("@pocket/shared");
+  return {
+    keysApi: { me: host.me, pocketSyncMode: host.ask },
+    provider: webCryptoProvider(globalThis.crypto),
+    ensureClaimed: host.claim,
+    newCopyHere: () => false,
+    currentKey: async () => ({
+      pocketId: "a",
+      epoch: 1,
+      dataKey: new Uint8Array(32).fill(3),
+    }),
+  };
+});
 vi.mock("expo-secure-store", () => ({ getItemAsync: host.uploading }));
 vi.mock("./export-plain", () => ({}));
 const mode = (syncMode: string) => ({
   pocket: {
     id: "a",
     keyEpoch: 1,
+    pendingKeyEpoch: null as number | null,
     syncMode,
     homeDevice: syncMode === "local" ? { id: "phone", label: "phone" } : null,
   },
@@ -120,6 +141,38 @@ it("a late cloud response loses to a fresher local read on the same store", asyn
   expect(host.controller.setSyncMode).toHaveBeenCalledExactlyOnceWith("local");
 });
 
+it.each([
+  [
+    "rows this phone can't read",
+    () => {
+      host.unread.count = 1;
+    },
+  ],
+  [
+    "a key that isn't the Pocket's",
+    () => void host.claim.mockResolvedValueOnce("other"),
+  ],
+  [
+    "a key change under way elsewhere",
+    () =>
+      void host.me.mockResolvedValue({
+        ...mode("cloud"),
+        pocket: { ...mode("cloud").pocket, pendingKeyEpoch: 2 },
+      }),
+  ],
+])("never asks the server to remove its copy with %s", async (_, given) => {
+  given();
+  expect(await turnOffWith("other" as Id)).toBe("notCaughtUp");
+  expect(host.ask).not.toHaveBeenCalled();
+  host.unread.count = 0;
+});
+
+it("shows this phone's key before it reads what the Pocket does", async () => {
+  host.claim.mockRejectedValueOnce(new Error("offline"));
+  await expect(readMode()).rejects.toThrow("offline");
+  expect(host.me).not.toHaveBeenCalled();
+});
+
 it("does not ask the server to remove its copy if local mode cannot be persisted", async () => {
   host.controller.setSyncMode.mockRejectedValueOnce(new Error("locked"));
   await expect(turnOffWith("other" as Id)).rejects.toThrow("locked");
@@ -133,6 +186,15 @@ it("restores the original mode when the server refuses a stopped phone", async (
     ["cloud"],
   ]);
   expect(host.prefs.size).toBe(0);
+});
+
+it("keeps the change pending on a page that isn't Pocket's answer: the next mode read settles it", async () => {
+  host.ask.mockRejectedValueOnce(
+    new ApiError(403, "server", ERROR_MESSAGES.network),
+  );
+  await expect(turnOffWith("other" as Id)).rejects.toThrow(ApiError);
+  expect(host.controller.setSyncMode.mock.calls).toEqual([["local"]]);
+  expect(host.prefs.size).toBe(1);
 });
 
 it("recovers another home's missing changes on a fresh mode read and only then clears the stop", async () => {

@@ -12,13 +12,28 @@
 // no longer needs it (`retireOldCache`: the migration done, or none begun
 // and nothing of Phase 6 in it); never before.
 import { type LocalRecord, RECORD_KINDS } from "@pocket/shared";
-import * as SecureStore from "expo-secure-store";
 import { deleteDatabaseAsync } from "expo-sqlite";
 import { createMigrationProgress } from "@/keys/migration-progress";
 import { createPhraseVault } from "@/keys/phrase-vault";
+import { createRotationStore } from "@/keys/rotation-store";
+import { rotationAtSignOut } from "@/keys/saved-rotation";
+import {
+  currentKey,
+  ensureClaimed,
+  finishWords,
+  heldKey,
+  keysApi,
+  otherDevices,
+  provider,
+  unnotedWords,
+  watchWords,
+  wordsWait,
+} from "@/keys/services";
+import { forgetDeviceKey } from "@/keys/this-device";
 import { createPendingWords } from "@/keys/words-change";
 import { saveBackup } from "@/safety/services";
 import { onlyRecords } from "@/sync-mode/unsent-export";
+import { forgetUpload } from "@/sync-mode/upload-mark";
 import { keptDraft } from "@/ui/add/kept-draft-device";
 import { prepareLocalExport } from "@/ui/settings/local-export";
 import {
@@ -29,9 +44,10 @@ import {
   type SessionState,
 } from "../auth";
 import { pickExportFolder, saveExport } from "../export-device";
+import { runBudgetRemoved } from "../signed-out";
 import { deviceToday } from "../today";
 import { localDataPortOf, type OldCachePort } from "./data-port";
-import { localController, setLocalSession } from "./device";
+import { localController, setBeforeSync, setLocalSession } from "./device";
 import { withUnsent } from "./export-asides";
 import {
   clearOldCache,
@@ -46,6 +62,7 @@ import {
   withOldCache,
 } from "./old-cache-file";
 import { oldStoreInUse, releaseOldStore } from "./old-store-release";
+import { secureStore } from "./secure";
 
 const oldCache: OldCachePort = {
   unsent: async () => (oldCacheMayExist() ? withOldCache(oldCacheUnsent) : 0),
@@ -58,7 +75,10 @@ const oldCache: OldCachePort = {
   },
 };
 
-const migration = createMigrationProgress(SecureStore);
+const migration = createMigrationProgress(secureStore);
+
+/** How long a sign-out waits for the relay to say whose a saved rotation is. */
+const ROTATION_CHECK_MS = 5_000;
 
 /** The old cache's fate at this launch (`kept` until the migration is past it). */
 export const oldCacheRetired = retireOldCache({
@@ -113,17 +133,54 @@ bindLocalData(
       // True once saved; false when the picker is cancelled; `NeedWordsError`
       // when the 12 words come first.
       saveBackup: async () => (await saveBackup()) === "saved",
-    },
-    {
-      forget: async () => {
-        await createPhraseVault(SecureStore).forget();
-        await createPendingWords(SecureStore).clear();
-        await keptDraft.forget();
+      unnotedWords,
+      wordsWait,
+      finishWords,
+      otherDevices,
+      onMoved: (listener) => {
+        const stops = [
+          localController().subscribe(listener),
+          watchWords(listener),
+        ];
+        return () => {
+          for (const stop of stops) stop();
+        };
       },
     },
+    {
+      prepare: async () => {
+        // A keystore that gives nothing back doesn't hold the sign-out: a
+        // saved change of key it hides stays where it is.
+        const key = await currentKey().catch(() => null);
+        const settle = await rotationAtSignOut({
+          provider,
+          api: keysApi,
+          rotations: createRotationStore(secureStore),
+          held: heldKey,
+          timeoutMs: ROTATION_CHECK_MS,
+        }).catch(() => async () => {});
+        return async () => {
+          await settle();
+          if (key) await forgetUpload(key.pocketId);
+        };
+      },
+      forget: async () => {
+        const results = await Promise.allSettled([
+          createPhraseVault(secureStore).forget(),
+          createPendingWords(secureStore).clear(),
+          createMigrationProgress(secureStore).clear(),
+          keptDraft.forget(),
+          runBudgetRemoved(),
+        ]);
+        const failed = results.find((r) => r.status === "rejected");
+        if (failed) throw failed.reason;
+      },
+    },
+    () => forgetDeviceKey(secureStore),
   ),
 );
 setLocalSession(session);
+setBeforeSync(() => ensureClaimed());
 
 let last: SessionState["status"] = auth.getState().status;
 auth.subscribe((state) => {

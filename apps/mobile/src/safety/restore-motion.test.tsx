@@ -20,6 +20,9 @@ const world = vi.hoisted(() => ({
 }));
 const nothing = () => null;
 
+vi.mock("@/safety/secure-device", () => ({
+  secureWindow: { hold: () => ({ ready: Promise.resolve(), release() {} }) },
+}));
 vi.mock("react-native", () =>
   import("@/test/motion-host").then((m) => ({
     ...m.reactNative,

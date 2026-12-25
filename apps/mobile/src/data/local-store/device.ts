@@ -73,7 +73,15 @@ const api = createApiClient({
   baseUrl: API_URL,
   fetch: relayFetch,
   getToken: () => session.getToken(),
+  getIdentity: () => controller?.identity() ?? null,
 });
+
+let beforeSync: () => Promise<unknown> = async () => {};
+
+/** What each sync does first (keys/claim.ts), set at launch by startup.ts. */
+export function setBeforeSync(next: () => Promise<unknown>): void {
+  beforeSync = next;
+}
 
 let controller: LocalController | null = null;
 
@@ -95,6 +103,7 @@ export function localController(): LocalController {
     log: (line) => console.log(line),
     lastServerDate: () => lastDate,
     monoNow: elapsedNow,
+    beforeSync: () => beforeSync(),
     onUnauthorized: (code) => session.onUnauthorized?.(code),
   });
   controller = created;

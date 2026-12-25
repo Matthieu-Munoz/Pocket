@@ -97,18 +97,24 @@ export function updater(): Updater {
       const dir = folder();
       if (dir.exists) dir.delete();
     },
-    async download(url, versionCode, onProgress) {
+    async download(url, versionCode, size, onProgress) {
       const dir = folder();
       dir.create({ intermediates: true, idempotent: true });
+      // Never more than the record says: past it, it isn't that file.
+      const tooLong = new AbortController();
       const file = await File.downloadFileAsync(
         url,
         new File(dir, `pocket-${versionCode}.apk`),
         {
           idempotent: true,
-          onProgress: ({ bytesWritten, totalBytes }) =>
-            onProgress(bytesWritten, totalBytes),
+          signal: tooLong.signal,
+          onProgress: ({ bytesWritten, totalBytes }) => {
+            if (bytesWritten > size || totalBytes > size) tooLong.abort();
+            else onProgress(bytesWritten, totalBytes);
+          },
         },
       );
+      if (file.size !== size) throw new Error("update: not the record's file");
       return file.uri;
     },
     sha256: (file) => new File(file).digest("SHA-256"),

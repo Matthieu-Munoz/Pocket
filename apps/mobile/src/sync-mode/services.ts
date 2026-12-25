@@ -1,24 +1,39 @@
 // The sync mode's flows bound to the phone (flows.ts holds the rules): the
 // API client with the session, the local store's controller, SecureStore
 // for the upload's resume mark, the folder picker for the plain export.
+
 import {
-  ApiError,
   CAUGHT_UP_MS,
   type Id,
-  type LocalRecord,
+  keyProofOf,
   type MeResponse,
-  RECORD_KINDS,
+  type OfferedRecord,
+  ownsEpoch,
 } from "@pocket/shared";
-import * as SecureStore from "expo-secure-store";
-import { localDataPort } from "@/data/auth";
-import { startLocalWithKey } from "@/data/local-store";
+import {
+  isConfirmWord,
+  keptAsideIn,
+  localDataPort,
+  wordsUnnoted,
+  wordsWaitIn,
+} from "@/data/auth";
 import {
   HOME_LABEL_PREF,
+  RESTORING_PREF,
   SYNC_OFF_PENDING_PREF,
   SYNC_STOPPED_PREF,
 } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
-import { currentKey, keysApi, phraseVault, provider } from "@/keys/services";
+import { pocketRefused } from "@/data/own-answer";
+import { createPhraseVault } from "@/keys/phrase-vault";
+import {
+  currentKey,
+  ensureClaimed,
+  keysApi,
+  newCopyHere,
+  newKeyJob,
+  provider,
+} from "@/keys/services";
 import { keepThisPhone, startFresh, turnSyncOff, turnSyncOn } from "./flows";
 import {
   modeFollowUp,
@@ -28,23 +43,24 @@ import {
   STOPPED_HERE,
   stoppedFrom,
 } from "./mode";
+import { isUploading, setUploading } from "./upload-mark";
 
 export { exportPlainNow, exportUnsentNow } from "./export-plain";
 
 /** `GET me`: the Pocket's mode, its home and its devices. */
 export const loadMe = (): Promise<MeResponse> => keysApi.me();
 
-/** SecureStore's key of a Pocket's running upload (its keys allow `.`, `-`, `_`). */
-const uploadingKey = (pocketId: Id): string => `pocket.syncUpload.${pocketId}`;
-
-async function isUploading(pocketId: Id): Promise<boolean> {
-  return (await SecureStore.getItemAsync(uploadingKey(pocketId))) === "1";
-}
-
-async function setUploading(pocketId: Id, on: boolean): Promise<void> {
-  if (on) await SecureStore.setItemAsync(uploadingKey(pocketId), "1");
-  else await SecureStore.deleteItemAsync(uploadingKey(pocketId));
-}
+/** What deleting this phone's data would take that exists nowhere else, or may not. */
+export type Deletion = {
+  /** Unsent changes, those of the copies set aside included. */
+  unsent: number;
+  /** Rows under an older key, which no relay has any more. */
+  aside: number;
+  /** 12 words kept here that nobody noted. */
+  words: boolean;
+  /** New words noted here aren't surely in place. */
+  waits?: "unchanged" | "unsure" | null;
+};
 
 export type ModeRead = {
   me: MeResponse;
@@ -136,10 +152,21 @@ export async function readMode(
 ): Promise<ModeRead> {
   const canRecover = !changing;
   const c = localController();
-  const me = await keysApi.me();
+  // This phone's key shown first: whatever is chosen next, the relay then
+  // knows whose budget it keeps.
+  await ensureClaimed();
+  let me = await keysApi.me();
   check(me.pocket.id);
   const phase = c.getPhase();
   const hasStore = phase.phase === "ready";
+  const stoppedThere = () =>
+    me.devices.some((d) => d.id === me.deviceId && d.stoppedAt != null);
+  if (me.pocket.syncMode === "cloud" && stoppedThere() && newCopyHere()) {
+    // This phone joined again: the relay lets it in for its first pull.
+    await ensureClaimed({ again: true });
+    me = await keysApi.me();
+    check(me.pocket.id);
+  }
   if (canRecover && !changing && hasStore) {
     await finishTurnOff(me, check);
     check();
@@ -153,6 +180,7 @@ export async function readMode(
     keptMode,
     uploading: await isUploading(me.pocket.id),
     stopped: stoppedBy !== null,
+    stoppedThere: stoppedThere() && !newCopyHere(),
   });
   check();
   const home = me.pocket.homeDevice;
@@ -169,6 +197,25 @@ export async function readMode(
     label: otherHomeLabel(me, remembered),
     stoppedFrom: stoppedFrom(stoppedBy),
   };
+}
+
+/** Counted now, for the deletion's sheet. */
+export async function deletionHere(): Promise<Deletion> {
+  const port = localDataPort();
+  return {
+    unsent: await port.unsent(),
+    aside: await keptAsideIn(port),
+    words: await wordsUnnoted(port),
+    waits: await wordsWaitIn(port),
+  };
+}
+
+/** `deleteThisPhoneData` refused: what would be lost, for the sheet to ask with `SUPPRIMER`. */
+export class DeletionNeedsConfirmation extends Error {
+  constructor(readonly deletion: Deletion) {
+    super("SUPPRIMER needed to delete this phone's data");
+    this.name = "DeletionNeedsConfirmation";
+  }
 }
 
 /**
@@ -205,6 +252,14 @@ export async function followMode(): Promise<string | null> {
   if (changing) return null;
   const c = localController();
   const check = guardStore(++watchVersion);
+  // A restore the app was closed in goes on: its file is asked for again.
+  if (
+    c.getPhase().phase === "ready" &&
+    (await c.pocketPref(RESTORING_PREF)) !== null
+  ) {
+    if (newCopyHere()) return "/restore";
+    await c.setPocketPref(RESTORING_PREF, null);
+  }
   try {
     const { me, screen, label } = await readMode(check);
     check(me.pocket.id);
@@ -229,6 +284,23 @@ export async function followMode(): Promise<string | null> {
         await c.setPocketPref(SYNC_STOPPED_PREF, null);
       }
     }
+    if (screen === "home" && phase.phase === "ready") {
+      // The Pocket went to another epoch while the budget stayed here.
+      const key = await currentKey();
+      if (
+        key &&
+        me.pocket.keyEpoch > key.epoch &&
+        (await ownsEpoch(provider, keysApi, {
+          epoch: me.pocket.keyEpoch,
+          dataKey: key.dataKey,
+        })) === true
+      ) {
+        check();
+        if (setMode) await c.setSyncMode(setMode);
+        await c.adoptEpoch(me.pocket.keyEpoch);
+        return route;
+      }
+    }
     if (setMode && phase.phase === "ready") {
       // Only when it changes something: `cloud` after a refused push lifts it.
       if (setMode !== keptMode || c.getSyncStatus().state === "syncOff") {
@@ -244,28 +316,41 @@ export async function followMode(): Promise<string | null> {
   }
 }
 
-/** Every record of the open store, tombstones included. */
-function openRecords(): LocalRecord[] {
+/** Every record of the open store, tombstones and those kept aside included. */
+async function openRecords(): Promise<OfferedRecord[]> {
   const phase = localController().getPhase();
-  if (phase.phase !== "ready") return [];
-  return RECORD_KINDS.flatMap((kind) =>
-    phase.store.state.records(kind),
-  ) as LocalRecord[];
+  if (phase.phase !== "ready") throw new Error("sync-mode: no store open");
+  // Rows this phone can't open stay kept here: there is no record to seal.
+  const { records, aside } = await phase.store.carried();
+  return [...records, ...aside.map((a) => a.record)] as OfferedRecord[];
 }
 
 async function turnOnDeps(onProgress: (fraction: number) => void) {
-  const check = guardStore();
+  let check = guardStore();
+  const job = newKeyJob();
+  const vault = createPhraseVault(job.secure);
   const key = await currentKey();
   check(key?.pocketId);
   if (!key) throw new Error("sync-mode: no key on this phone");
   const c = localController();
   return {
-    api: keysApi,
+    api: job.api,
     provider,
     pocketId: key.pocketId,
-    key: { dataKey: key.dataKey, epoch: key.epoch },
-    words: async () => (await phraseVault.read(key.pocketId))?.words ?? null,
-    keepWords: (words: string[]) => phraseVault.keep(key.pocketId, words),
+    key: async () => {
+      const now = await currentKey();
+      if (now?.pocketId !== key.pocketId)
+        throw new ChangedStore("sync-mode: store changed");
+      return { dataKey: now.dataKey, epoch: now.epoch };
+    },
+    adoptEpoch: async (epoch: number) => {
+      check();
+      await c.adoptEpoch(epoch, job.at);
+      // The store opened again at that epoch: this work goes on with it.
+      check = guardStore();
+    },
+    words: async () => (await vault.read(key.pocketId))?.words ?? null,
+    keepWords: (words: string[]) => vault.keep(key.pocketId, words),
     records: () => {
       check();
       return openRecords();
@@ -283,7 +368,10 @@ async function turnOnDeps(onProgress: (fraction: number) => void) {
 export async function turnOnHere(
   onProgress: (fraction: number) => void,
 ): Promise<{ newWords: string[] | null }> {
-  return changeMode(async () => turnSyncOn(await turnOnDeps(onProgress)));
+  return changeMode(async () => {
+    await ensureClaimed();
+    return turnSyncOn(await turnOnDeps(onProgress));
+  });
 }
 
 /** _Garder les données de cet appareil_ (the old phone), sync off or back on. */
@@ -292,6 +380,7 @@ export async function keepThisPhoneData(
 ): Promise<{ newWords: string[] | null }> {
   return changeMode(async () => {
     const check = guardStore();
+    await ensureClaimed();
     const me = await keysApi.me();
     check(me.pocket.id);
     if (!me.deviceId) throw new Error("sync-mode: this phone isn't registered");
@@ -314,7 +403,8 @@ async function sentAndCaughtUp(): Promise<boolean> {
   await c.sync()?.syncNow();
   const { state } = c.getSyncStatus();
   if (state !== "idle") return false;
-  if ((await c.unsentCount()) > 0) return false;
+  // The open copy's: one set aside never goes up, whatever the mode.
+  if (c.getSyncStatus().outbox > 0) return false;
   const pulled = phase.store.meta.lastPulledAt;
   if (pulled === null) return false;
   const now = Date.now() + phase.store.meta.clockOffsetMs;
@@ -337,6 +427,21 @@ export async function turnOffWith(
     const home = me.devices.find((d) => d.id === homeId);
     if (!me.deviceId || !home) return "notCaughtUp";
     const c = localController();
+    const claim = await ensureClaimed({ again: true });
+    const key = await currentKey();
+    const phase = c.getPhase();
+    // The server then deletes its copy: this phone must read all of it, with
+    // the Pocket's own key.
+    if (
+      claim === "other" ||
+      !key ||
+      phase.phase !== "ready" ||
+      key.epoch !== me.pocket.keyEpoch ||
+      me.pocket.pendingKeyEpoch !== null ||
+      phase.store.quarantineCount > 0
+    )
+      return "notCaughtUp";
+    const proof = await keyProofOf(provider, key.dataKey);
     const pending = await c.pocketPref(SYNC_OFF_PENDING_PREF);
     check();
     if (pending) {
@@ -370,12 +475,7 @@ export async function turnOffWith(
           try {
             return await keysApi.pocketSyncMode(request);
           } catch (error) {
-            if (
-              error instanceof ApiError &&
-              error.status >= 400 &&
-              error.status < 500 &&
-              error.status !== 408
-            ) {
+            if (pocketRefused(error) && error.status !== 408) {
               check();
               if (previous === "cloud") await c.setSyncMode(previous);
               check();
@@ -387,6 +487,11 @@ export async function turnOffWith(
       },
       home,
       deviceId: me.deviceId,
+      proof,
+      adoptEpoch: (epoch) => {
+        check();
+        return c.adoptEpoch(epoch);
+      },
       sendFirst: async () => {
         const sent = await sentAndCaughtUp();
         check();
@@ -421,17 +526,21 @@ export async function turnOffWith(
 export async function startFreshHere(): Promise<void> {
   return changeMode(async () => {
     const check = guardStore();
+    const job = newKeyJob();
+    // A budget still kept here would lose its place: its key is shown first,
+    // or nothing starts (offline too).
+    await ensureClaimed();
     const me = await keysApi.me();
     check(me.pocket.id);
     if (!me.deviceId) throw new Error("sync-mode: this phone isn't registered");
     await startFresh({
-      api: keysApi,
+      api: job.api,
       provider,
       pocketId: me.pocket.id,
       deviceId: me.deviceId,
       startWithKey: (entry, mode) => {
         check();
-        return startLocalWithKey(entry, mode);
+        return localController().startWithKey(entry, mode, job.at);
       },
     });
   });
@@ -447,7 +556,34 @@ export function discardUnsent(): Promise<number> {
   return localController().discardUnsent("SUPPRIMER");
 }
 
-/** _Supprimer les données de cet appareil_ (typed): the store, its key, the prefs. */
-export function deleteThisPhoneData(): Promise<void> {
-  return localDataPort().wipe();
+/**
+ * _Supprimer les données de cet appareil_, and _Ajouter cet appareil_ on a
+ * stopped phone: the store, the copies set aside, the key, the prefs.
+ * Counted again now: with something that exists nowhere else, only
+ * `SUPPRIMER` typed (`confirm`) lets it, and only as `shown`; `DeletionNeedsConfirmation`
+ * otherwise, nothing removed.
+ */
+export async function deleteThisPhoneData(
+  confirm = "",
+  shown?: Deletion,
+): Promise<void> {
+  const port = localDataPort();
+  const remove = async () => {
+    // Not countable for the sheet either, and the word typed: as asked.
+    if (!shown && isConfirmWord(confirm)) return port.wipe();
+    const now = await deletionHere();
+    const lost =
+      now.unsent > 0 || now.aside > 0 || now.words || Boolean(now.waits);
+    const same =
+      !shown ||
+      (shown.unsent === now.unsent &&
+        shown.aside === now.aside &&
+        shown.words === now.words &&
+        (shown.waits ?? null) === (now.waits ?? null));
+    if ((lost && !isConfirmWord(confirm)) || !same)
+      throw new DeletionNeedsConfirmation(now);
+    await port.wipe();
+  };
+  if (port.withWritesPaused) await port.withWritesPaused(remove);
+  else await remove();
 }

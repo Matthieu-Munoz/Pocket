@@ -22,7 +22,7 @@ import { SyncSection } from "@/keys";
 import { RemindersSection } from "@/notifications";
 import { PlainExportNote, SecuritySection } from "@/safety";
 import { VersionRow } from "@/update";
-import { AccountSection } from "../account/AccountSection";
+import { AccountSection, useAccountQuestion } from "../account/AccountSection";
 import { ACCOUNT_COPY } from "../account/copy";
 import { textStyle } from "../fonts";
 import { useRestartOffer } from "../home/restart-offer";
@@ -87,7 +87,7 @@ export type SettingsContentProps = {
   reminders?: ReactNode;
   /** apk-update's version row (a slot, so tests give their own). */
   version?: ReactNode;
-  /** mobile-auth's _Compte Google_ (a slot, so tests give their own). */
+  /** mobile-auth's _Compte Google_, whose question the screen holds (a slot). */
   account?: ReactNode;
   /** keys-ux's _Synchronisation_ (a slot, so tests give their own). */
   sync?: ReactNode;
@@ -111,7 +111,7 @@ export function SettingsContent({
   onExport,
   reminders = <RemindersSection />,
   version = <VersionRow />,
-  account = <AccountSection />,
+  account,
   sync = <SyncSection />,
   security = <SecuritySection />,
   plainNote = <PlainExportNote />,
@@ -237,6 +237,7 @@ export function SettingsScreen() {
   const [stage, setStage] = useState<StartDayStage>(null);
   const stageRef = useRef<StartDayStage>(null);
   const exportState = useExport(today);
+  const question = useAccountQuestion();
 
   const rules = data?.rules ?? [];
   const row = useMemo(
@@ -308,6 +309,7 @@ export function SettingsScreen() {
                 write(() => writes.patchSettings({ defaultAccountId: id }))
               }
               onExport={(kind) => exportState.start(kind)}
+              account={<AccountSection question={question} />}
             />
           )}
         </Arrival>

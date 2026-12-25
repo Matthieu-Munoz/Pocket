@@ -1,11 +1,12 @@
 // What _Réglages_' writes feel like: the start day its dialog confirmed is
 // felt once it is saved, a refused write rejects, once; a plain change of the
 // default account is only its menu's tick.
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type Live, live, mount } from "@/test/live-render";
 
 const world = vi.hoisted(() => ({
+  question: null as [string | null, (next: string) => void] | null,
   felt: [] as string[],
   loading: false,
   seen: {} as Record<string, unknown>,
@@ -31,7 +32,13 @@ vi.mock("@/safety", () => ({
   PlainExportNote: nothing,
 }));
 vi.mock("@/update", () => ({ VersionRow: nothing }));
-vi.mock("../account/AccountSection", () => ({ AccountSection: nothing }));
+vi.mock("../account/AccountSection", () => ({
+  useAccountQuestion: () => useState<string | null>(null),
+  AccountSection: (p: { question: [string, (next: string) => void] }) => {
+    world.question = p.question;
+    return null;
+  },
+}));
 vi.mock("../home/store-data", () => ({
   useStoreData: () => ({
     loading: world.loading,
@@ -152,4 +159,15 @@ it("draws nothing before the store is open, then the sections", async () => {
   world.loading = false;
   await root.rerender(<SettingsScreen />);
   expect(world.seen["settings-start-day"]).toBeTypeOf("function");
+});
+
+it("what the account section asks is still asked once the sections are back", async () => {
+  const ask = world.question?.[1];
+  world.loading = true;
+  await root.rerender(<SettingsScreen />);
+  await live(() => ask?.("sign out"));
+  world.question = null;
+  world.loading = false;
+  await root.rerender(<SettingsScreen />);
+  expect(world.question).toMatchObject({ 0: "sign out" });
 });

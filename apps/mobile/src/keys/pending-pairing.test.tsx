@@ -49,9 +49,10 @@ vi.mock("@/ui/system/snackbar", () => {
   return { useSnackbar: () => snackbar };
 });
 vi.mock("./key-work", () => ({ keyWork: { subscribe, busy: () => w.busy } }));
-vi.mock("./services", () => ({
+vi.mock("./services", async () => ({
   approvalFacts: w.facts,
   approveCode: w.approve,
+  wordsNotice: (await import("@/ui/session-store")).sessionStore(null),
 }));
 vi.mock("./dialogs", () => ({
   ApproveDialog: (p: NonNullable<typeof w.dialog>) => {
@@ -92,11 +93,20 @@ beforeEach(() => {
   w.facts.mockReset().mockResolvedValue({
     signedIn: true,
     keyEpoch: 1,
+    stopped: false,
     setupDone: true,
     me: {
       deviceId: null,
       pocket: { keyEpoch: 1, pendingKeyEpoch: null },
-      devices: [],
+      // The device that shows the code, under the key it carries.
+      devices: [
+        {
+          id: "firefox",
+          label: "Firefox sur Mac",
+          publicKey: CODE.split(":")[3],
+          revokedAt: null,
+        },
+      ],
     },
   });
   w.approve.mockClear();
@@ -109,6 +119,22 @@ afterEach(async () => {
 });
 
 describe("PendingPairing", () => {
+  it("what became of new recovery words is said once, when Pocket is open", async () => {
+    const { wordsNotice } = await import("./services");
+    w.lock = "locked";
+    root = await mount(tree());
+    await live(() =>
+      wordsNotice.set("Tes nouveaux mots remplacent les anciens."),
+    );
+    expect(w.show).not.toHaveBeenCalled();
+    w.lock = "open";
+    await live(tell);
+    expect(w.show.mock.calls).toEqual([
+      [{ message: "Tes nouveaux mots remplacent les anciens." }],
+    ]);
+    expect(wordsNotice.get()).toBeNull();
+  });
+
   it("asks for a code that came before it mounted, and for one that comes after", async () => {
     pendingCode.put(CODE);
     root = await mount(tree());

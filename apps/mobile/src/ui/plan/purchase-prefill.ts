@@ -12,6 +12,7 @@ import {
   parseIsoDate,
 } from "@pocket/shared";
 import { router } from "expo-router";
+import { onBudgetRemoved } from "@/data/signed-out";
 import { sessionStore } from "../session-store";
 import type { InstalmentForm } from "./instalment-form";
 import { emptyLineForm, type LineForm } from "./line-form";
@@ -42,6 +43,7 @@ const NEW_LINE = {
 } as const;
 
 const waiting = sessionStore<PurchasePrefill | null>(null);
+onBudgetRemoved(() => waiting.set(null));
 
 /** What `when` adds, with today's budget month and the one after. */
 export function prefillOf(
