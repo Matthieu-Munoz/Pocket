@@ -4,10 +4,18 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { AppState } from "react-native";
 import { useRelaySync } from "@/data/local-store";
+import type { WordsPending } from "./rotation-words";
 import { currentKey, subscribeKeptWords, wordsShown } from "./services";
 
-/** `doubted`: they don't open the Pocket's envelope as the relay gives it. */
-export type ShownPhrase = { noted: boolean; doubted: boolean };
+/**
+ * `doubted`: they don't open the Pocket's envelope as the relay gives it.
+ * `waits`: new ones, noted, aren't surely in place.
+ */
+export type ShownPhrase = {
+  noted: boolean;
+  doubted: boolean;
+  waits?: WordsPending;
+};
 
 /**
  * The 12 words kept on this phone and whether they were noted; null when
@@ -43,10 +51,18 @@ export function useKeptPhrase(): ShownPhrase | null | undefined {
         .then(
           (phrase) => {
             if (!live) return;
-            const doubted = phrase?.doubted === true;
-            setKept(
-              phrase ? { noted: phrase.noted && !doubted, doubted } : null,
-            );
+            if (!phrase) return setKept(null);
+            const doubted = phrase.doubted === true;
+            // A key change's words nobody noted yet: that comes first.
+            const waits =
+              phrase.noted || phrase.change || !phrase.waiting
+                ? phrase.waits
+                : undefined;
+            setKept({
+              noted: phrase.noted && !doubted,
+              doubted,
+              ...(waits ? { waits } : {}),
+            });
           },
           () => {},
         );

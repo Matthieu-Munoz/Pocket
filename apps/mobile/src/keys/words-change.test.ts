@@ -146,6 +146,13 @@ async function releasedChange(d: WordsChangeDeps): Promise<string[]> {
   return words;
 }
 
+/** The new words, shown. */
+async function started(d: WordsChangeDeps): Promise<string[]> {
+  const words = await startWordsChange(d);
+  if (!words) throw new Error("no words made");
+  return words;
+}
+
 describe("Changer mes mots de récupération (the phone)", () => {
   /** What the person can count on: the kept words open the Pocket's envelope. */
   const keptOpen = async (w: Awaited<ReturnType<typeof world>>) => {
@@ -160,7 +167,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
   it("nothing is sent before _C’est noté_; left there, the words are the ones before; then the new ones", async () => {
     const w = await world();
     const before = w.stored().blob;
-    const words = await startWordsChange(w.deps);
+    const words = await started(w.deps);
     expect(w.puts).toEqual([]);
     expect(await keptOpen(w)).toEqual(w.old);
     await resumeWordsChange(w.deps);
@@ -189,27 +196,84 @@ describe("Changer mes mots de récupération (the phone)", () => {
     expect(await keptOpen(w)).toEqual(w.old);
   });
 
-  it("the send refused for now: the words before stay, nothing goes by itself, and the same new ones are sent the next time", async () => {
+  for (const [status, code] of [
+    [409, "key_unconfirmed"],
+    [403, "key_refused"],
+    [400, "bad_request"],
+  ] as const)
+    it(`the server says no (${code}): nothing changed, nothing goes by itself, and the same new ones are sent the next time`, async () => {
+      const w = await world();
+      const words = await started(w.deps);
+      const put = w.deps.api.keysEnvelopePut;
+      w.deps.api.keysEnvelopePut = async () => {
+        throw new ApiError(status, code, "Réessaie plus tard.");
+      };
+      await expect(noteWordsChange(w.deps, words)).rejects.toMatchObject({
+        code,
+      });
+      expect(await keptOpen(w)).toEqual(w.old);
+      expect((await w.deps.pending.change(POCKET))?.noted).toBe(false);
+      w.deps.api.keysEnvelopePut = put;
+      await resumeWordsChange(w.deps);
+      expect(w.puts).toEqual([]);
+      await noteWordsChange(w.deps, words);
+      expect(await keptOpen(w)).toEqual(words);
+    });
+
+  for (const [how, error] of [
+    ["no answer", new ApiError(0, "network", "down")],
+    ["a 503", new ApiError(503, "internal", "Réessaie.")],
+    ["a 429", new ApiError(429, "rate_limited", "Réessaie.")],
+  ] as const)
+    it(`${how}, and the old envelope still there: nobody knows, and the send can still land later`, async () => {
+      const w = await world();
+      const words = await started(w.deps);
+      const put = w.deps.api.keysEnvelopePut;
+      let late = () => Promise.resolve<unknown>(null);
+      w.deps.api.keysEnvelopePut = async (args) => {
+        late = () => put(args);
+        throw error;
+      };
+      const unsure = async () => {
+        await expect(noteWordsChange(w.deps, words)).rejects.toBeInstanceOf(
+          WordsUnsureError,
+        );
+        expect((await w.deps.pending.change(POCKET))?.noted).toBe(true);
+      };
+      await unsure();
+      // A later no is about that try only: the first may still land.
+      const first = late;
+      w.deps.api.keysEnvelopePut = async () => {
+        throw new ApiError(409, "key_unconfirmed", "Réessaie plus tard.");
+      };
+      await unsure();
+      w.deps.api.keysEnvelopePut = put;
+      await first();
+      const puts = w.puts.length;
+      expect(await resumeWordsChange(w.deps)).toBe(true);
+      expect(w.puts).toHaveLength(puts);
+      expect(await keptOpen(w)).toEqual(words);
+      expect(await w.deps.pending.change(POCKET)).toBeNull();
+    });
+
+  it("asked again once words noted before are in place: said, and no others are made", async () => {
     const w = await world();
-    const words = await startWordsChange(w.deps);
+    const words = await started(w.deps);
     const put = w.deps.api.keysEnvelopePut;
     w.deps.api.keysEnvelopePut = async () => {
-      throw new ApiError(503, "internal", "Réessaie.");
+      throw new ApiError(0, "network", "down");
     };
-    await expect(noteWordsChange(w.deps, words)).rejects.toMatchObject({
-      status: 503,
-    });
-    expect(await keptOpen(w)).toEqual(w.old);
+    await expect(noteWordsChange(w.deps, words)).rejects.toBeInstanceOf(
+      WordsUnsureError,
+    );
     w.deps.api.keysEnvelopePut = put;
-    await resumeWordsChange(w.deps);
-    expect(w.puts).toEqual([]);
-    await noteWordsChange(w.deps, words);
+    expect(await startWordsChange(w.deps)).toBeNull();
     expect(await keptOpen(w)).toEqual(words);
   });
 
   it("its answer lost: the relay is asked, and the new words are the ones", async () => {
     const w = await world();
-    const words = await startWordsChange(w.deps);
+    const words = await started(w.deps);
     w.loseAnswer();
     await noteWordsChange(w.deps, words);
     expect(await keptOpen(w)).toEqual(words);
@@ -218,7 +282,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
   for (const reached of [true, false])
     it(`no answer to anything (${reached ? "it landed" : "it didn't"}): both are to keep, and the next launch ends it`, async () => {
       const w = await world();
-      const words = await startWordsChange(w.deps);
+      const words = await started(w.deps);
       const put = w.deps.api.keysEnvelopePut;
       w.deps.api.keysEnvelopePut = async (args) => {
         if (reached) await put(args);
@@ -237,9 +301,9 @@ describe("Changer mes mots de récupération (the phone)", () => {
         w.deps.api.keysEnvelopePut = async () => {
           throw new ApiError(503, "internal", "Réessaie.");
         };
-        await expect(resumeWordsChange(w.deps)).rejects.toMatchObject({
-          status: 503,
-        });
+        await expect(resumeWordsChange(w.deps)).rejects.toBeInstanceOf(
+          WordsUnsureError,
+        );
       }
       w.deps.api.keysEnvelopePut = put;
       expect(await resumeWordsChange(w.deps)).toBe(true);
@@ -253,7 +317,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
 
   it("changed on another device meanwhile: the new words go, never tried again", async () => {
     const w = await world();
-    const words = await startWordsChange(w.deps);
+    const words = await started(w.deps);
     await w.changeElsewhere();
     await expect(noteWordsChange(w.deps, words)).rejects.toBeInstanceOf(
       WordsChangedElsewhereError,
@@ -267,7 +331,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
 
   it("the key changed meanwhile: the words made for the one before go", async () => {
     const w = await world();
-    const words = await startWordsChange(w.deps);
+    const words = await started(w.deps);
     w.deps.key = async () => ({ ...key, epoch: 2 });
     await expect(noteWordsChange(w.deps, words)).rejects.toBeInstanceOf(
       WordsChangedElsewhereError,

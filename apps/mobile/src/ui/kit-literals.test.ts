@@ -167,6 +167,8 @@ const ALLOWED: Record<string, string> = {
 };
 /** Outside `ui/` (RA-03): what stays a number there, and why. */
 const OUTSIDE_UI: Record<string, string> = {
+  "src/keys/rotation-store.ts: const ASIDE_NEVER_ASKED_MAX = 5":
+    "key changes kept in the list",
   "src/sync-mode/dialogs.tsx: width: 1": "the native dialog's invisible host",
   "src/sync-mode/dialogs.tsx: height: 1": "the native dialog's invisible host",
   "src/notifications/TimeDialog.tsx: width: 1":

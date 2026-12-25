@@ -1,5 +1,7 @@
 // Sign-in and the account's strings (09-content § Sign-in, § Account:
 // signing out and deleting, § Confirmation dialogs, § Home banners).
+import { WORDS_UNSURE } from "@/keys/words-unsure";
+
 const NNBSP = " ";
 
 export const ACCOUNT_COPY = {
@@ -68,6 +70,11 @@ export const ACCOUNT_COPY = {
   /** Proposed (security round, the web's words): 12 words nobody noted, before they go. */
   wordsUnnoted:
     "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+  /** Proposed (security round, the web's words): new words noted here haven't replaced the older ones. */
+  wordsNotReplaced:
+    "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+  /** … nobody can say whether they have. */
+  wordsUnsure: WORDS_UNSURE,
   showWords: "Voir mes mots",
   /** Proposed (security round): the budget went, something of it is still here. */
   signOutIncomplete:
@@ -110,6 +117,18 @@ export const unsentGoes = (n: number): string =>
   n === 1
     ? "1 modification n’a pas été envoyée. Elle sera effacée avec le reste."
     : `${n} modifications n’ont pas été envoyées. Elles seront effacées avec le reste.`;
+
+/** New words noted here that aren't surely in place: which ones to keep. */
+export const wordsWaitLines = (
+  waits: "unchanged" | "unsure" | null | undefined,
+): string[] =>
+  waits
+    ? [
+        waits === "unsure"
+          ? ACCOUNT_COPY.wordsUnsure
+          : ACCOUNT_COPY.wordsNotReplaced,
+      ]
+    : [];
 
 /**
  * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne

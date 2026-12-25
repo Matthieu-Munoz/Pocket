@@ -34,7 +34,12 @@ export function localDataPortOf(
   /** What a sign-out offers or shows first (local-only's plain export; device-safety's backup; the 12 words). */
   files: Pick<
     LocalDataPort,
-    "exportPlain" | "saveBackup" | "unnotedWords" | "otherDevices"
+    | "exportPlain"
+    | "saveBackup"
+    | "unnotedWords"
+    | "wordsWait"
+    | "finishWords"
+    | "otherDevices"
   > = {},
   /** What goes with the budget outside its store: the words, a saved rotation, the reminders. */
   beside?: {
@@ -64,6 +69,7 @@ export function localDataPortOf(
       return phase.store.quarantined().filter((row) => row.epoch < epoch)
         .length;
     },
+    leftAside: () => controller().leftAside(),
     push: async () => {
       await controller().sync()?.syncNow();
     },
@@ -90,7 +96,12 @@ export function localDataPortOf(
     withWritesPaused: async (work) => {
       const phase = controller().getPhase();
       if (phase.phase === "ready") return phase.store.withWritesPaused(work);
-      if (phase.phase === "failed" || phase.phase === "opening")
+      // Its key can't be read: nothing is open to write to, and the deletion
+      // is the way out (`work` asks for SUPPRIMER). Any other failure may pass.
+      if (
+        phase.phase === "opening" ||
+        (phase.phase === "failed" && !(await controller().keyUnread()))
+      )
         throw new Error("Store unavailable");
       return work();
     },

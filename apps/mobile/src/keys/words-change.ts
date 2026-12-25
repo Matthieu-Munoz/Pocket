@@ -11,11 +11,12 @@
 // the kept ones: shown, left, asked again, they are the same and change
 // nothing. _C’est noté_ sends their envelope (`noteWordsChange`), and only
 // once it is on the relay do they take the kept ones' place. When the send
-// fails, the relay is asked which words open its envelope before anything is
-// said: the new ones, it landed; not them, the person tries again with the
-// same ones; no answer, `WordsUnsureError`, and the next launch finds out
-// (`resumeWordsChange`) and sends them if they aren't there. Refused because
-// the words changed elsewhere since: the new ones go, never tried again.
+// fails, the relay is asked which words open its envelope: the new ones, it
+// landed. Else only its refusal says that nothing changed. With no answer
+// the envelope may still be on its way, whatever the relay holds now:
+// `WordsUnsureError`, the change stays noted, and it is settled later
+// (`resumeWordsChange`: in place, or sent again). Refused because the words
+// changed elsewhere since: the new ones go, never tried again.
 //
 // An app before this one kept the new words at once, those they replaced
 // beside the pending upload: `uploadPendingWords` still ends that one.
@@ -65,7 +66,7 @@ export type WordsChange = {
   words: string[];
   /** The tag of the envelope they replace; null: none was there. */
   replaces: string | null;
-  /** _C’est noté_ was tapped and its outcome isn't known: the next launch goes on. */
+  /** _C’est noté_ was tapped and its outcome isn't known: it is settled later. */
   noted: boolean;
 };
 
@@ -151,6 +152,8 @@ export type WordsChangeDeps = {
   key(): Promise<{ pocketId: Id; dataKey: Uint8Array; epoch: number } | null>;
   vault: Pick<PhraseVault, "read" | "keep" | "forget" | "doubt">;
   pending: PendingWordsStore;
+  /** The kept words are a change of key's that isn't through (`keptWait`): nothing to check them against. */
+  keptWait?(): Promise<boolean>;
 };
 
 const refused = (error: unknown) =>
@@ -162,6 +165,14 @@ const refused = (error: unknown) =>
 const keyRefused = (error: unknown) =>
   error instanceof ApiError &&
   (error.code === "key_unconfirmed" || error.code === "key_refused");
+
+/** The server said no to this very request: it changes nothing, now or later. No answer, a busy server and a broken one say nothing. */
+const answeredNo = (error: unknown) =>
+  error instanceof ApiError &&
+  error.status >= 400 &&
+  error.status < 500 &&
+  error.status !== 408 &&
+  error.status !== 429;
 
 /** Whether the relay holds an envelope of `epoch` that these words open. */
 async function wordsOpenStored(
@@ -249,13 +260,17 @@ export async function uploadPendingWords(
 /**
  * New words for this phone's key, once the relay says it takes them: made,
  * and kept apart from the Pocket's. A change already under way keeps its
- * words, for the envelope there now. Offline, or refused: nothing changes.
+ * words, for the envelope there now. Null: words noted before turned out to
+ * be in place, or went up now, and no others are made. Offline, or refused:
+ * nothing changes.
  */
-export async function startWordsChange(d: WordsChangeDeps): Promise<string[]> {
+export async function startWordsChange(
+  d: WordsChangeDeps,
+): Promise<string[] | null> {
   if ((await d.key()) === null) throw new Error("keys: no key on this phone");
   // What an earlier try left ends first.
   await uploadPendingWords(d);
-  await resumeWordsChange(d);
+  if (await resumeWordsChange(d)) return null;
   const key = await d.key();
   if (!key) throw new Error("keys: no key on this phone");
   const { confirmed } = await d.api.devicesKey({
@@ -293,42 +308,38 @@ async function sendWordsChange(
   d: WordsChangeDeps,
   key: { dataKey: Uint8Array; epoch: number },
   change: WordsChange,
-  /** The person is there to be told, and to try again. */
-  told: boolean,
 ): Promise<void> {
-  await d.pending.saveChange({ ...change, noted: true });
   const blob = await envelopeForWords(
     d.provider,
     change.words,
     key.dataKey,
     key.epoch,
   );
+  const proof = await keyProofOf(d.provider, key.dataKey);
+  await d.pending.saveChange({ ...change, noted: true });
   try {
     await d.api.keysEnvelopePut({
       body: {
         kind: "recovery",
         epoch: key.epoch,
         blob: bytesToBase64url(blob),
-        proof: await keyProofOf(d.provider, key.dataKey),
+        proof,
         ...(change.replaces === null ? {} : { replaces: change.replaces }),
       },
     });
   } catch (error) {
-    let there: boolean;
-    try {
-      there = await wordsOpenStored(d, change.words, key.epoch);
-    } catch {
-      throw new WordsUnsureError();
-    }
+    const there = await wordsOpenStored(d, change.words, key.epoch).catch(
+      () => null,
+    );
     if (!there) {
-      if (refused(error)) {
+      if (refused(error) && there === false) {
         await d.pending.clear();
         throw new WordsChangedElsewhereError();
       }
-      // Not there: the words before are still the Pocket's. Told so, the
-      // person says _C’est noté_ again before anything goes up; with nobody
-      // told, the next launch does it.
-      if (told) await d.pending.saveChange({ ...change, noted: false });
+      // An earlier try without an answer (`change.noted`) may still land.
+      if (!answeredNo(error) || refused(error) || change.noted)
+        throw new WordsUnsureError();
+      await d.pending.saveChange({ ...change, noted: false });
       throw error;
     }
   }
@@ -358,7 +369,12 @@ export async function noteWordsChange(
     await d.pending.clear();
     throw new WordsChangedElsewhereError();
   }
-  await sendWordsChange(d, key, change, true);
+  await sendWordsChange(d, key, change).catch((error: unknown) => {
+    // Nothing went up this time; an earlier try may have.
+    if (change.noted && !(error instanceof WordsChangedElsewhereError))
+      throw new WordsUnsureError();
+    throw error;
+  });
 }
 
 /**
@@ -381,7 +397,7 @@ export async function resumeWordsChange(d: WordsChangeDeps): Promise<boolean> {
     return false;
   }
   if (!change.noted) return false;
-  await sendWordsChange(d, key, change, false);
+  await sendWordsChange(d, key, change);
   return true;
 }
 
@@ -389,15 +405,16 @@ export async function resumeWordsChange(d: WordsChangeDeps): Promise<boolean> {
  * The words kept on this phone checked against the Pocket's envelope (`GET
  * keys/envelope`), and marked as to check while they don't open it, so
  * Réglages stops saying _Notés_ (Y5). Not while the kept words' own upload is
- * pending, nor while a noted change's outcome isn't known. Whether the mark changed;
- * offline, the error goes up and nothing changes.
+ * pending, nor while a noted change's outcome isn't known, nor while they are
+ * a key change's that isn't through. Whether the mark changed; offline, the error goes up and nothing changes.
  */
 export async function checkKeptWords(d: WordsChangeDeps): Promise<boolean> {
   const key = await d.key();
   if (!key) return false;
   const waits = async () =>
     (await d.pending.read(key.pocketId)) !== null ||
-    (await d.pending.change(key.pocketId))?.noted === true;
+    (await d.pending.change(key.pocketId))?.noted === true ||
+    (await d.keptWait?.()) === true;
   if (await waits()) return false;
   const tested = await d.vault.read(key.pocketId);
   if (!tested) return false;

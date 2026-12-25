@@ -17,6 +17,7 @@ const seen = vi.hoisted(() => ({
     doubted?: boolean;
     waiting?: boolean;
     change?: boolean;
+    waits?: "unchanged" | "unsure";
   } | null,
   /** The vault answers when this does. */
   read: null as Promise<void> | null,
@@ -34,6 +35,13 @@ const seen = vi.hoisted(() => ({
   paras: [] as string[],
   /** What the relay does with a change's words. */
   send: async (): Promise<void> => {},
+  /** … with a key change's. */
+  keyChange: async (): Promise<{ landed: boolean; note: string | null }> => ({
+    landed: true,
+    note: null,
+  }),
+  /** The words moved elsewhere: the page reads them again. */
+  told: () => {},
   notes: [] as string[],
   said: null as string | null,
 }));
@@ -133,6 +141,14 @@ vi.mock("../services", () => ({
       ? Promise.reject(new Error("keystore"))
       : Promise.resolve();
   },
+  noteKeyChange: async () => {
+    seen.done.push("key change");
+    return seen.keyChange();
+  },
+  subscribeKeptWords: (listener: () => void) => {
+    seen.told = listener;
+    return () => {};
+  },
   notePhoneWordsChange: () => seen.send(),
   printRecoveryKit: async (change: boolean) => {
     seen.done.push(change ? "print change" : "print");
@@ -173,6 +189,7 @@ beforeEach(() => {
   seen.paras = [];
   seen.notes = [];
   seen.send = async () => {};
+  seen.keyChange = async () => ({ landed: true, note: null });
 });
 
 describe("words that aren't the Pocket's, or not yet", () => {
@@ -183,6 +200,61 @@ describe("words that aren't the Pocket's, or not yet", () => {
       "Note ces nouveaux mots\u00a0: ils remplaceront les anciens. D’ici là, garde les deux.",
     );
     expect(seen.buttons.size).toBe(2);
+    expect(seen.said).toBeNull();
+    await root.unmount();
+  });
+
+  const UNSURE =
+    "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.";
+  const UNCHANGED =
+    "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Pocket réessaiera\u00a0: garde aussi les nouveaux.";
+
+  it("a key change's, noted: the page stays until it is through, saying which words count", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true };
+    seen.keyChange = async () => {
+      seen.kept = { words: WORDS, noted: true, waiting: true, waits: "unsure" };
+      return { landed: false, note: UNSURE };
+    };
+    const root = await open();
+    await press("C’est noté");
+    expect(seen.said).toBe(UNSURE);
+    expect(seen.grid).toEqual(WORDS);
+    expect(seen.done).toEqual(["key change"]);
+    // Again, and it is through.
+    seen.keyChange = async () => ({ landed: true, note: null });
+    await press("C’est noté");
+    expect(seen.done).toEqual(["key change", "key change", "dismissTo /"]);
+    await root.unmount();
+  });
+
+  it("opened again while they wait: said at once; through meanwhile, nothing more is said", async () => {
+    seen.kept = {
+      words: WORDS,
+      noted: true,
+      waiting: true,
+      waits: "unchanged",
+    };
+    const root = await open();
+    expect(seen.said).toBe(UNCHANGED);
+    seen.kept = { words: WORDS, noted: true };
+    await live(() => seen.told());
+    expect(seen.said).toBeNull();
+    expect(seen.buttons.size).toBe(2);
+    await root.unmount();
+  });
+
+  it("another device's change took their place: they stay on screen, and are no more to note", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true };
+    const root = await open();
+    seen.kept = null;
+    seen.buttons.clear();
+    seen.paras = [];
+    await live(() => seen.told());
+    expect(seen.grid).toEqual(WORDS);
+    expect(seen.buttons.size).toBe(0);
+    expect(seen.paras).toContain(
+      "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.",
+    );
     await root.unmount();
   });
 
@@ -196,10 +268,10 @@ describe("words that aren't the Pocket's, or not yet", () => {
     await press("C’est noté");
     expect(seen.done).toEqual(["print change"]);
     expect(seen.said).toBe(
-      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux, puis réessaie.",
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
     );
     seen.send = async () => {
-      throw new ApiError(503, "internal", "…");
+      throw new ApiError(400, "bad_request", "…");
     };
     await press("C’est noté");
     expect(seen.said).toBe(

@@ -5,7 +5,8 @@
 // new ones, and waits: they are shown (`/phrase`) and noted before anything
 // else of it is sent. Until its commit the key and the words before stay the
 // Pocket's, and the change is saved with its words. So at every moment some
-// words the person has seen open the budget.
+// words the person has seen open the budget. Noted, they still wait for the
+// commit (`changeWords`): the screens say so, and which words count.
 import {
   type ApiClient,
   ApiError,
@@ -19,7 +20,7 @@ import {
   wordsOpenEnvelope,
 } from "@pocket/shared";
 import type { KeptPhrase, PhraseVault } from "./phrase-vault";
-import type { RotationStore } from "./rotation-store";
+import type { RotationStore, SavedRotation } from "./rotation-store";
 
 /** The change waits for its new words to be noted: saved, nothing of it lost. */
 export class WordsToNoteError extends Error {
@@ -156,24 +157,84 @@ export async function waitingWords(d: {
   return isNoted(saved, await d.vault.read(d.pocketId)) ? null : saved.newWords;
 }
 
-/** The words to show: a waiting change's, else those kept here. */
-export async function shownWords(d: {
+/** New words that aren't surely in place: `unchanged`, the older ones open the budget; `unsure`, nobody can say which do. */
+export type WordsPending = "unchanged" | "unsure";
+
+type WordsAt = {
   rotations: Pick<RotationStore, "read">;
   vault: Pick<PhraseVault, "read">;
   pocketId: Id;
-}): Promise<(KeptPhrase & { waiting?: true }) | null> {
-  const waiting = await waitingWords(d);
-  if (waiting) return { words: waiting, noted: false, waiting: true };
-  return d.vault.read(d.pocketId);
+};
+
+/** The new words of a saved change until its commit is through, or null. */
+export async function changeWords(
+  d: WordsAt,
+): Promise<{ words: string[]; noted: boolean; pending: WordsPending } | null> {
+  const saved = await d.rotations.read();
+  if (!saved?.newWords || saved.step === "switch") return null;
+  if (saved.pocketId !== null && saved.pocketId !== d.pocketId) return null;
+  return {
+    words: saved.newWords,
+    noted: isNoted(saved, await d.vault.read(d.pocketId)),
+    pending: saved.asked === false ? "unchanged" : "unsure",
+  };
 }
 
-/** _C’est noté_ (or the kit printed) for the words shown: a waiting change goes on with them. */
+/** Whether the kept words are those of a change that isn't through: nothing to check them against yet. */
+export async function keptWait(d: WordsAt): Promise<boolean> {
+  const change = await changeWords(d);
+  const kept = change && (await d.vault.read(d.pocketId));
+  return !!kept && same(kept.words, change.words);
+}
+
+/** Words to show; `waits`: noted, or maybe in place already, and not surely. */
+export type ShownWords = KeptPhrase & { waiting?: true; waits?: WordsPending };
+
+/** The words to show: an unfinished change's, else those kept here. */
+export async function shownWords(d: WordsAt): Promise<ShownWords | null> {
+  const change = await changeWords(d);
+  if (!change) return d.vault.read(d.pocketId);
+  const { words, noted, pending } = change;
+  return {
+    words,
+    noted,
+    waiting: true,
+    ...(noted || pending === "unsure" ? { waits: pending } : {}),
+  };
+}
+
+/** _C’est noté_ for the words shown: an unfinished change goes on with its own. */
 export async function noteShownWords(d: {
   rotations: Pick<RotationStore, "read">;
   vault: Pick<PhraseVault, "read" | "keep" | "markNoted">;
   pocketId: Id;
 }): Promise<void> {
-  const waiting = await waitingWords(d);
-  if (waiting) await d.vault.keep(d.pocketId, waiting, { noted: true });
-  else await d.vault.markNoted(d.pocketId);
+  const change = await changeWords(d);
+  if (!change) await d.vault.markNoted(d.pocketId);
+  else if (!change.noted)
+    await d.vault.keep(d.pocketId, change.words, { noted: true });
 }
+
+/**
+ * Before a change lets go of its new words (`next` has none, or there is no
+ * change any more) without its commit: kept as this phone's, they are to
+ * check, since they open nothing.
+ */
+export async function doubtLostWords(
+  d: {
+    rotations: Pick<RotationStore, "read">;
+    vault: Pick<PhraseVault, "read" | "doubt">;
+    pocketId: Id;
+  },
+  next: RotationState | null,
+): Promise<boolean> {
+  if (next?.newWords) return false;
+  const change = await changeWords(d);
+  if (!change) return false;
+  if (await keptWait(d)) await d.vault.doubt(d.pocketId, true);
+  return true;
+}
+
+/** Whether a change given up may still hold the Pocket's key: set aside then, never dropped. */
+export const mayHoldKey = (saved: SavedRotation | null): boolean =>
+  saved !== null && saved.step !== "switch" && saved.asked !== false;

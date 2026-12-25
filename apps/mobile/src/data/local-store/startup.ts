@@ -20,11 +20,13 @@ import { rotationAtSignOut } from "@/keys/saved-rotation";
 import {
   currentKey,
   ensureClaimed,
+  finishWords,
   heldKey,
   keysApi,
   otherDevices,
   provider,
   unnotedWords,
+  wordsWait,
 } from "@/keys/services";
 import { forgetDeviceKey } from "@/keys/this-device";
 import { createPendingWords } from "@/keys/words-change";
@@ -131,18 +133,22 @@ bindLocalData(
       // when the 12 words come first.
       saveBackup: async () => (await saveBackup()) === "saved",
       unnotedWords,
+      wordsWait,
+      finishWords,
       otherDevices,
     },
     {
       prepare: async () => {
-        const key = await currentKey();
+        // A keystore that gives nothing back doesn't hold the sign-out: a
+        // saved change of key it hides stays where it is.
+        const key = await currentKey().catch(() => null);
         const settle = await rotationAtSignOut({
           provider,
           api: keysApi,
           rotations: createRotationStore(secureStore),
           held: heldKey,
           timeoutMs: ROTATION_CHECK_MS,
-        });
+        }).catch(() => async () => {});
         return async () => {
           await settle();
           if (key) await forgetUpload(key.pocketId);

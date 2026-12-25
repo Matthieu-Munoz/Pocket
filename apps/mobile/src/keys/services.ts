@@ -59,7 +59,13 @@ import {
   NotApprovableError,
 } from "./approval";
 import { createClaim } from "./claim";
-import { ServerBehindError, WORDS_REPLACED } from "./error-note";
+import {
+  newWordsNote,
+  ServerBehindError,
+  WORDS_NOT_TAKEN,
+  WORDS_REPLACED,
+  waitingNote,
+} from "./error-note";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
 import {
   heldKeyOf,
@@ -81,18 +87,25 @@ import {
   createMigrationProgress,
   migrationStateOf,
 } from "./migration-progress";
-import {
-  createPhraseVault,
-  type KeptPhrase,
-  type PhraseVault,
-} from "./phrase-vault";
+import { createPhraseVault, type PhraseVault } from "./phrase-vault";
 import { RotationRefusedError, rotateUnlessRefused } from "./rotation-refused";
-import { createRotationStore } from "./rotation-store";
 import {
+  committing,
+  createRotationStore,
+  type SavedRotation,
+} from "./rotation-store";
+import {
+  changeWords,
   checkWaitingWords,
+  doubtLostWords,
+  keptWait,
+  mayHoldKey,
   noteShownWords,
   onlyNoted,
+  type ShownWords,
   shownWords,
+  type WordsPending,
+  WordsToNoteError,
   waitingWords,
   withWords,
 } from "./rotation-words";
@@ -373,13 +386,16 @@ export async function phoneKeyIsStale(): Promise<boolean> {
     behind.set(false);
     return false;
   }
-  if ((await ensureClaimed()) !== "other") {
+  // Asked now: an answer kept from before says nothing of a change since.
+  if ((await ensureClaimed({ again: true })) !== "other") {
     behind.set(false);
     return false;
   }
-  // This phone's own key change, past its commit: it goes on with its key.
-  if ((await settleRotation()) !== null) return false;
+  const saved = await settleRotation();
   const me = await keysApi.me();
+  // This phone's own key change, its commit through: it goes on with its key.
+  if (saved && committing(saved.step) && me.pocket.keyEpoch >= saved.epoch)
+    return false;
   behind.set(me.pocket.keyEpoch < kept.epoch);
   // Sync off, or this copy left out of it: the mode's own screens say so.
   if (
@@ -492,14 +508,27 @@ export const rotations = createRotationStore(secureStore);
  */
 export async function settleRotation(): Promise<RotationState | null> {
   const job = newKeyJob();
-  return settleSavedRotation({
+  const key = await currentKey();
+  let lost = false;
+  const saved = await settleSavedRotation({
     provider,
     api: job.api,
     rotations: createRotationStore(job.secure),
     held: heldKey,
     claim: () => ensureClaimed(),
     savedKeyShown: ensureClaimed.savedKeyShown,
+    overtaken: async () => {
+      if (key) lost = await doubtLostWords(wordsAt(key.pocketId, job), null);
+    },
   });
+  if (lost) wordsNotTaken();
+  return saved;
+}
+
+/** Another device's change of key took the place of the one that made new words here. */
+function wordsNotTaken(): void {
+  wordsMoved();
+  wordsNotice.set(WORDS_NOT_TAKEN);
 }
 
 /**
@@ -539,7 +568,7 @@ async function runRotation(
 ): Promise<{ newWords: string[] | null }> {
   const controller = localController();
   const job = newKeyJob();
-  const rotations = createRotationStore(job.secure);
+  const store = createRotationStore(job.secure);
   const vault = createPhraseVault(job.secure);
   const saved = await settleRotation();
   // A resume that finds nothing saved (the rotation ended meanwhile) never
@@ -566,6 +595,19 @@ async function runRotation(
   if (!saved && controller.getPhase().phase !== "ready") {
     throw new Error("keys: the store is not open");
   }
+  const at = { rotations: store, vault, pocketId };
+  const waited = (await changeWords(at))?.noted === true;
+  // Its words leave with it, or with their place in it (`doubtLostWords`),
+  // and a key that may have been asked for is never dropped.
+  const rotations = {
+    save: async (state: SavedRotation | null) => {
+      const lost = await doubtLostWords(at, state);
+      const before = lost && state === null ? await store.read() : null;
+      if (before && mayHoldKey(before)) await store.setAside(before);
+      else await store.save(state);
+      if (lost && state === null) wordsNotTaken();
+    },
+  };
   const from: RotationState =
     saved ?? startRotation(provider, { pocketId, epoch: key?.epoch ?? 1 });
   // Its envelope refused, or another key passed it: another device holds the
@@ -605,21 +647,26 @@ async function runRotation(
         ready,
       ),
     async () => {
-      const refused = await rotations.read();
-      if (refused) await rotations.setAside(refused, { pocketId });
+      const refused = await store.read();
+      if (!refused) return;
+      const lost = await doubtLostWords(at, null);
+      await store.setAside(refused, { pocketId });
+      if (lost) wordsNotTaken();
     },
   );
   // The new key shown at once: the relay then knows this phone holds it.
   await ensureClaimed({ again: true }).catch(() => {});
   wordsMoved();
+  // /phrase, waiting for it, goes on by itself.
+  if (waited && noting === 0) wordsNotice.set(WORDS_REPLACED);
   // Words of a change an earlier Pocket committed: still to show.
   const kept = await vault.read(pocketId);
   return { newWords: kept?.noted ? null : done.newWords };
 }
 
-const wordsAt = (pocketId: Id) => ({
-  rotations: createRotationStore(secureStore),
-  vault: phraseVault,
+const wordsAt = (pocketId: Id, job?: KeyJob) => ({
+  rotations: createRotationStore(job?.secure ?? secureStore),
+  vault: job ? createPhraseVault(job.secure) : phraseVault,
   pocketId,
 });
 
@@ -647,25 +694,98 @@ export async function changeWaitsForWords(): Promise<boolean> {
 let askedFor: Id | null = null;
 
 /**
- * The words this phone shows: a waiting key change's, else those kept
+ * The words this phone shows: an unfinished key change's, else those kept
  * (`rotation-words.ts`). `change`: the new ones _Changer mes mots_ made,
- * while they wait.
+ * while they wait. `waits`: new words noted here aren't surely in place.
  */
 export async function wordsShown(
   pocketId: Id,
   change = false,
-): Promise<(KeptPhrase & { waiting?: true; change?: true }) | null> {
+): Promise<(ShownWords & { change?: true }) | null> {
   const shown = await shownWords(wordsAt(pocketId));
-  if (!change || shown?.waiting) return shown;
+  if (shown?.waiting) return shown;
   const mine = await createPendingWords(secureStore).change(pocketId);
-  return mine
-    ? { words: mine.words, noted: false, waiting: true, change: true }
-    : shown;
+  const waits = mine?.noted ? ({ waits: "unsure" } as const) : {};
+  if (mine && (change || (mine.noted && !shown)))
+    return {
+      words: mine.words,
+      noted: mine.noted,
+      waiting: true,
+      change: true,
+      ...waits,
+    };
+  return shown && { ...shown, ...waits };
 }
 
-/** _C’est noté_, or the kit printed: the words shown are noted. */
+/** _C’est noté_, or the kit of the words in use printed: the words shown are noted. */
 export const noteWords = (pocketId: Id): Promise<void> =>
   noteShownWords(wordsAt(pocketId)).finally(wordsMoved);
+
+/** /phrase waits for a key change to end: it says so itself. */
+let noting = 0;
+
+/**
+ * _C’est noté_ for a key change's new words: noted, and the change goes on.
+ * `landed`: they open the budget now. Else the page stays, and `note` says
+ * which words count; null once another device's change took this one's place
+ * (`wordsNotice` says it). It is tried again by itself meanwhile.
+ */
+export async function noteKeyChange(
+  words: readonly string[],
+): Promise<{ landed: boolean; note: string | null }> {
+  const key = await currentKey();
+  if (!key) throw new Error("keys: no key on this phone");
+  const at = wordsAt(key.pocketId);
+  const joined = words.join(" ");
+  noting++;
+  try {
+    let error: unknown = null;
+    if ((await changeWords(at))?.words.join(" ") === joined) {
+      await noteWords(key.pocketId);
+      const goOn = () =>
+        rotateFromPhone(() => {}, { resume: true }).then(
+          () => null,
+          (e: unknown) => e,
+        );
+      error = await goOn();
+      // A run begun before they were noted: once more, with them.
+      if (error instanceof WordsToNoteError) error = await goOn();
+    }
+    const now = await changeWords(at);
+    if (now) return { landed: false, note: waitingNote(now.pending, error) };
+    const kept = await phraseVault.read(key.pocketId);
+    if (kept?.words.join(" ") === joined && !kept.doubted)
+      return { landed: true, note: null };
+    // This Pocket takes no other key for now: its words went with the refusal.
+    const refused =
+      error instanceof ApiError && error.code === "key_unconfirmed";
+    return { landed: false, note: refused ? newWordsNote(error) : null };
+  } finally {
+    noting--;
+    wordsMoved();
+  }
+}
+
+/** New words noted here that aren't surely in place: a sign-out says which to keep. */
+export async function wordsWait(): Promise<WordsPending | null> {
+  const key = await currentKey();
+  if (!key) return null;
+  const change = await changeWords(wordsAt(key.pocketId));
+  if (change && (change.noted || change.pending === "unsure"))
+    return change.pending;
+  const mine = await createPendingWords(secureStore).change(key.pocketId);
+  return mine?.noted ? "unsure" : null;
+}
+
+/** A sign-out asked for: new words noted here go in place first, if they can. */
+export async function finishWords(): Promise<void> {
+  const key = await currentKey();
+  if (!key) return;
+  if ((await changeWords(wordsAt(key.pocketId)))?.noted)
+    await rotateFromPhone(() => {}, { resume: true }).catch(() => {});
+  if ((await createPendingWords(secureStore).change(key.pocketId))?.noted)
+    await resumePhoneWords();
+}
 
 /** Whether another device of the Pocket holds the budget, as `GET me` lists them now. */
 export async function otherDevices(): Promise<boolean> {
@@ -677,7 +797,8 @@ export async function otherDevices(): Promise<boolean> {
 
 /**
  * Whether signing out would lose words nobody noted: the Pocket's, on a
- * phone that syncs. Not a waiting change's, which open nothing yet.
+ * phone that syncs. Not a waiting change's, which open nothing yet
+ * (`wordsWait` once noted).
  */
 export async function unnotedWords(): Promise<boolean> {
   const key = await currentKey();
@@ -828,7 +949,7 @@ export function runOwnerMigration(handlers: {
   });
 }
 
-/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog on A4, then the words noted; a change's (`change`) wait for _C’est noté_. */
+/** _Imprimer le kit de récupération_ (`kit.ts`): Android's print dialog on A4, then the words in use noted; new ones that replace them wait for _C’est noté_. */
 export async function printRecoveryKit(change = false): Promise<void> {
   const key = await currentKey();
   if (!key) throw new Error("keys: no key on this phone");
@@ -838,9 +959,7 @@ export async function printRecoveryKit(change = false): Promise<void> {
     email: async () => (await keysApi.me()).user.email,
     today: () => deviceToday(),
     print: printPage,
-    markNoted: async () => {
-      if (!shown?.change) await noteWords(key.pocketId);
-    },
+    markNoted: shown?.waiting ? null : () => noteWords(key.pocketId),
   });
 }
 
@@ -852,8 +971,21 @@ const wordsDeps = (): WordsChangeDeps => {
     key: currentKey,
     vault: createPhraseVault(job.secure),
     pending: createPendingWords(job.secure),
+    keptWait: async () => {
+      const held = await currentKey();
+      return held !== null && keptWait(wordsAt(held.pocketId));
+    },
   };
 };
+
+// One at a time: a try settled by Réglages while the page sends its own
+// would take that one's answer for its own.
+let wordsTurn: Promise<unknown> = Promise.resolve();
+function inTurn<T>(work: () => Promise<T>): Promise<T> {
+  const run = wordsTurn.then(work, work);
+  wordsTurn = run.catch(() => {});
+  return run;
+}
 
 /** What a try no screen asked for found (the launch): said once, over whatever shows. */
 export const wordsNotice = sessionStore<string | null>(null);
@@ -862,15 +994,22 @@ export const wordsNotice = sessionStore<string | null>(null);
  * _Changer mes mots de récupération_ (`words-change.ts`): whether the relay
  * takes new words, then they wait to be noted (`/phrase?change=1`). A change
  * of key already waiting for its own shows those: they replace the words too.
+ * Resolves with null once there are words to show, or with what to say when
+ * those noted before are in place.
  */
-export async function changePhoneWords(): Promise<void> {
-  if (await changeWaitsForWords()) return;
-  await startWordsChange(wordsDeps()).finally(wordsMoved);
+export async function changePhoneWords(): Promise<string | null> {
+  if (await changeWaitsForWords()) return null;
+  const key = await currentKey();
+  if (key && (await changeWords(wordsAt(key.pocketId)))) return null;
+  const made = await inTurn(() => startWordsChange(wordsDeps())).finally(
+    wordsMoved,
+  );
+  return made === null ? WORDS_REPLACED : null;
 }
 
 /** _C’est noté_ for them: resolves once they are the Pocket's. */
 export const notePhoneWordsChange = (words: readonly string[]): Promise<void> =>
-  noteWordsChange(wordsDeps(), words).finally(wordsMoved);
+  inTurn(() => noteWordsChange(wordsDeps(), words)).finally(wordsMoved);
 
 const keptWordsListeners = new Set<() => void>();
 function wordsMoved(): void {
@@ -895,7 +1034,9 @@ export function subscribeKeptWords(listener: () => void): () => void {
  * Réglages shows and when the app comes back. Never rejects; a refusal
  * (the previous words put back) is kept in `wordsNotice`.
  */
-export async function resumePhoneWords(): Promise<void> {
+export const resumePhoneWords = (): Promise<void> => inTurn(resumeWords);
+
+async function resumeWords(): Promise<void> {
   const deps = await Promise.resolve()
     .then(wordsDeps)
     .catch(() => null);

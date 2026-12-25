@@ -24,6 +24,10 @@ const world = vi.hoisted(() => ({
   checks: 0,
   /** The saved change's new words aren't noted yet. */
   wordsWait: false,
+  synced: null as string | null,
+  online: true,
+  /** New words noted here aren't surely in place. */
+  notedWait: null as null | "unchanged" | "unsure",
   /** What a resumed rotation ends with; null: it goes on. */
   ends: null as null | Error,
 }));
@@ -46,9 +50,13 @@ vi.mock("expo-router", () => ({
 }));
 vi.mock("@/data/local-store", () => ({
   useLocalPhase: () => ({ phase: world.phase }),
-  useRelaySync: () => ({ error: world.relayError }),
+  useRelaySync: () => ({
+    error: world.relayError,
+    lastSyncedAt: world.synced,
+  }),
   useFirstEnvelope: () => world.firstEnvelope,
 }));
+vi.mock("@/ui/plan/useOnline", () => ({ useOnline: () => world.online }));
 vi.mock("./services", async () => {
   const { keyWork } = await import("./key-work");
   return {
@@ -60,6 +68,7 @@ vi.mock("./services", async () => {
     },
     migrationState: async () => world.migration,
     changeWaitsForWords: async () => world.wordsWait,
+    wordsWait: async () => world.notedWait,
     phoneKeyIsStale: async () => {
       world.checks++;
       if (world.checkFails-- > 0) throw new Error("offline");
@@ -100,6 +109,9 @@ beforeEach(() => {
     checkFails: 0,
     checks: 0,
     wordsWait: false,
+    synced: null,
+    online: true,
+    notedWait: null,
     ends: null,
   });
 });
@@ -295,6 +307,22 @@ describe("useKeysRedirect", () => {
     expect(world.replace).toEqual(["/pair"]);
   });
 
+  it("new words noted here, no answer yet: settled at the next sync; nothing is asked without them", async () => {
+    const hook = renderHook(() => useKeysRedirect(true));
+    await hook.settle();
+    const before = world.wordsResumed;
+    world.synced = "2026-12-25T10:00:00.000Z";
+    hook.rerender();
+    await hook.settle();
+    expect(world.wordsResumed).toBe(before);
+    world.notedWait = "unsure";
+    world.synced = "2026-12-25T10:01:00.000Z";
+    hook.rerender();
+    await hook.settle();
+    expect(world.wordsResumed).toBe(before + 1);
+    hook.unmount();
+  });
+
   it("the app coming back checks the kept words again (changed on another device, Y5); not while key work runs", async () => {
     const hook = renderHook(() => useKeysRedirect(true));
     await hook.settle();
@@ -355,6 +383,28 @@ describe("useKeysRedirect", () => {
       expect(world.resumed).toHaveLength(2);
       hook.unmount();
     });
+
+    it.each(["the connection back", "a sync that went through"])(
+      "that failed is tried again at once with %s",
+      async (what) => {
+        world.saved = { step: "commit" };
+        world.ends = new Error("offline");
+        world.online = what !== "the connection back";
+        const hook = renderHook(() => useKeysRedirect(true));
+        await settle();
+        expect(world.resumed).toHaveLength(1);
+        if (world.online) world.synced = "2026-12-25T10:00:00.000Z";
+        else world.online = true;
+        hook.rerender();
+        await settle();
+        expect(world.resumed).toHaveLength(2);
+        // Once: the next try waits its turn.
+        hook.rerender();
+        await settle();
+        expect(world.resumed).toHaveLength(2);
+        hook.unmount();
+      },
+    );
 
     it("past its commit, with the store gone, no other key is asked while it waits", async () => {
       world.phase = "noKey";

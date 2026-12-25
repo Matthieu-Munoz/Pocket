@@ -12,6 +12,9 @@ export const SYNC_PAUSED = "Chiffrée de bout en bout · en pause";
 /** _Mots de récupération_' value while they don't open the Pocket's envelope. */
 export const WORDS_TO_CHECK = "À vérifier";
 
+/** … while new ones, noted, aren't surely in place. */
+export const WORDS_WAITING = "En attente";
+
 /** _Le serveur est au 24 décembre 2026, pas cet appareil. …_ */
 export function serverDateLine(date: IsoDate): string {
   const [year, month, day] = parseIsoDate(date);

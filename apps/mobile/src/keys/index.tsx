@@ -18,7 +18,6 @@ import {
 } from "react";
 import { StyleSheet, View } from "react-native";
 import { useRelaySync } from "@/data/local-store";
-import { localController } from "@/data/local-store/device";
 import { BackupRows } from "@/safety";
 import { SyncSwitchRow } from "@/sync-mode/SyncSwitchRow";
 import { useOnline } from "@/ui/plan/useOnline";
@@ -34,13 +33,19 @@ import { useSnackbar } from "@/ui/system/snackbar";
 import { ChangeWordsDialog } from "./dialogs";
 import { keysErrorNote } from "./error-note";
 import { useKeptPhrase } from "./kept-phrase";
+import { useLeftAside } from "./left-aside";
 import {
   behind,
   changePhoneWords,
   keysApi,
   resumePhoneWords,
 } from "./services";
-import { SYNC_PAUSED, syncNotice, WORDS_TO_CHECK } from "./sync-notice";
+import {
+  SYNC_PAUSED,
+  syncNotice,
+  WORDS_TO_CHECK,
+  WORDS_WAITING,
+} from "./sync-notice";
 import { WordsChangedElsewhereError } from "./words-change";
 import { wordsToNote } from "./words-to-note";
 
@@ -119,7 +124,11 @@ function useChangeWords() {
     setBusy(true);
     changePhoneWords()
       .then(
-        () => router.push("/phrase?change=1"),
+        // Words noted before turn out to be in place: no others are made.
+        (said) =>
+          said === null
+            ? router.push("/phrase?change=1")
+            : snackbar.show({ message: said }),
         (error: unknown) => snackbar.show({ message: changeWordsNote(error) }),
       )
       .finally(() => setBusy(false));
@@ -131,19 +140,6 @@ function useChangeWords() {
     change,
     close: () => setAsking(false),
   };
-}
-
-/** Unsent changes of a copy this phone's key doesn't open: kept aside, told with the store's own. */
-function useKeptUnread(): number {
-  const [count, setCount] = useState(0);
-  useFocusEffect(
-    useCallback(() => {
-      localController()
-        .keptUnread()
-        .then(setCount, () => {});
-    }, []),
-  );
-  return count;
 }
 
 /**
@@ -165,7 +161,7 @@ export function SyncSection(): ReactNode {
   useEffect(() => {
     if (!said) setOpen(false);
   }, [said]);
-  const left = useKeptUnread() + status.quarantine;
+  const left = useLeftAside() + status.quarantine;
   const aside = left > 0 ? quarantineLine(left) : null;
   const paused = useSyncExternalStore(behind.subscribe, behind.get);
   const notice = syncNotice({ paused, relayDate: status.relayDate ?? null });
@@ -208,11 +204,13 @@ export function SyncSection(): ReactNode {
                 <SettingsRow
                   label={C.wordsRow}
                   value={
-                    kept.doubted
-                      ? WORDS_TO_CHECK
-                      : kept.noted
-                        ? C.wordsNoted
-                        : C.wordsNotNoted
+                    kept.waits
+                      ? WORDS_WAITING
+                      : kept.doubted
+                        ? WORDS_TO_CHECK
+                        : kept.noted
+                          ? C.wordsNoted
+                          : C.wordsNotNoted
                   }
                   onPress={() => router.push("/phrase")}
                 />

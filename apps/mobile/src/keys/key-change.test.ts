@@ -66,25 +66,31 @@ it.each([
   } else await ended(next);
 });
 
-it("closed at any step of a key change: it ends at the next launch, the budget whole", async () => {
-  for (let n = 0; ; n++) {
-    server.calm();
-    const { phone, app } = await firstPhone(server);
-    app.killIn(n);
-    const done = await app.until(
-      app.keys.rotateFromPhone(() => {}).then(() => "done"),
-    );
-    const { app: next, saved } = await launched(phone);
-    if (saved) await next.keys.rotateFromPhone(() => {}, { resume: true });
-    expect([n, next.names()]).toEqual([n, ["Livret"]]);
-    expect((await next.sync()).state).toBe("idle");
-    if (saved) await ended(next);
-    if (done === "done") {
-      expect(n).toBeGreaterThan(20);
-      return;
+// Every kill point, each in one of the runs.
+const RUNS = 4;
+it.each(Array.from({ length: RUNS }, (_, run) => run))(
+  "closed at any step of a key change (run %i of the steps): it ends at the next launch, the budget whole",
+  async (run) => {
+    for (let n = run; ; n += RUNS) {
+      server.calm();
+      const { phone, app } = await firstPhone(server);
+      app.killIn(n);
+      const done = await app.until(
+        app.keys.rotateFromPhone(() => {}).then(() => "done"),
+      );
+      const { app: next, saved } = await launched(phone);
+      if (saved) await next.keys.rotateFromPhone(() => {}, { resume: true });
+      expect([n, next.names()]).toEqual([n, ["Livret"]]);
+      expect((await next.sync()).state).toBe("idle");
+      if (saved) await ended(next);
+      if (done === "done") {
+        expect(n).toBeGreaterThan(20);
+        return;
+      }
     }
-  }
-}, 120_000);
+  },
+  120_000,
+);
 
 it("a Pocket whose key isn't confirmed: no words are made, and it says why", async () => {
   const { phone, app, account, key, words } = await firstPhone(server);

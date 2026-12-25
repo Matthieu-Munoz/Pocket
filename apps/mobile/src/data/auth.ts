@@ -71,7 +71,7 @@ export type LocalDataPort = {
   /**
    * The Pocket's mode, and whether this phone is its data home; `keptOn`:
    * with sync off and the home elsewhere, the phone that keeps the budget.
-   * `locked`: its key is missing, so no file can be made from it.
+   * `locked`: its key is missing or can't be read, so no file can be made from it.
    */
   mode(): Promise<{
     syncMode: "cloud" | "local";
@@ -81,8 +81,14 @@ export type LocalDataPort = {
   }>;
   /** The Pocket's 12 words are here and nobody noted them: removing them could close the budget for good. */
   unnotedWords?(): Promise<boolean>;
+  /** New words noted here that aren't surely in place: `unchanged`, the older ones open the budget; `unsure`, nobody can say. */
+  wordsWait?(): Promise<"unchanged" | "unsure" | null>;
+  /** Puts them in place first, if it can; never rejects. */
+  finishWords?(): Promise<void>;
   /** Rows under an older key kept aside in the open store: no relay has them any more. */
   keptAside?(): Promise<number>;
+  /** Changes in copies set aside that nothing sends any more. */
+  leftAside?(): Promise<number>;
   /** Whether the Pocket has another device holding the budget; null: not known (offline). */
   otherDevices?(): Promise<boolean | null>;
   /** Removes this phone's budget: the store, its key, the outbox. */
@@ -511,6 +517,8 @@ export function createAuth(deps: AuthDeps) {
           // The account can still come back within its 30 days: its words too.
           if (plan.kind === "cloud" && (await wordsUnnoted(local)))
             plan.words = true;
+          const waits = await wordsWaitIn(local);
+          if (plan.kind === "cloud" && waits) plan.waits = waits;
           if (needsTypedConfirmation(plan))
             throw new SignOutNeedsConfirmation(plan);
         }
@@ -574,16 +582,24 @@ export type SignOutPlan =
       keptOn?: string;
       /** Its 12 words were never noted: shown first, or `SUPPRIMER`. */
       words?: true;
+      /** New words noted here aren't surely in place: which ones to keep. */
+      waits?: "unchanged" | "unsure";
       /** Rows only this phone still has, under an older key (`keptAside`). */
       aside?: number;
       /** Another device holds the budget too, or none; absent: not known. */
       others?: boolean;
     }
-  | { kind: "dataHome"; canBackUp: boolean };
+  | {
+      kind: "dataHome";
+      canBackUp: boolean;
+      /** Changes in copies set aside, never sent and in no backup. */
+      aside?: number;
+    };
 
 /**
  * Signing out would delete what exists nowhere else: unsent changes, the
- * data home's only copy, rows kept aside, or 12 words nobody noted. Then only `SUPPRIMER` typed lets it (Global
+ * data home's only copy, rows kept aside, 12 words nobody noted, or the key
+ * under which new ones would go in place. Then only `SUPPRIMER` typed lets it (Global
  * Constraints: the outbox is never wiped without a typed confirmation).
  */
 export function needsTypedConfirmation(plan: SignOutPlan): boolean {
@@ -591,6 +607,7 @@ export function needsTypedConfirmation(plan: SignOutPlan): boolean {
     plan.kind === "dataHome" ||
     plan.unsent > 0 ||
     plan.words === true ||
+    plan.waits !== undefined ||
     (plan.aside ?? 0) > 0
   );
 }
@@ -617,17 +634,24 @@ export async function planSignOut(
   options: { canPush: boolean },
 ): Promise<SignOutPlan> {
   const mode = await port.mode();
-  if (mode.syncMode === "local" && mode.dataHome)
+  if (mode.syncMode === "local" && mode.dataHome) {
+    const left = (await port.leftAside?.()) ?? 0;
     return {
       kind: "dataHome",
       canBackUp: port.saveBackup !== undefined && !mode.locked,
+      ...(left > 0 ? { aside: left } : {}),
     };
+  }
   let unsent = await port.unsent();
   if (unsent > 0 && options.canPush) {
     await port.push().catch(() => {});
     unsent = await port.unsent();
   }
   const aside = await keptAsideIn(port);
+  const synced = mode.syncMode === "cloud";
+  // Before the words are read, and the devices: it may end a change of key.
+  if (synced && options.canPush) await port.finishWords?.().catch(() => {});
+  const waits = synced ? await wordsWaitIn(port) : null;
   const others =
     mode.syncMode === "cloud" && options.canPush
       ? await port.otherDevices?.().catch(() => null)
@@ -644,11 +668,18 @@ export async function planSignOut(
     ...(mode.syncMode === "cloud" && (await wordsUnnoted(port))
       ? { words: true as const }
       : {}),
+    ...(waits ? { waits } : {}),
   };
 }
 
 export const keptAsideIn = async (port: LocalDataPort): Promise<number> =>
   (await port.keptAside?.()) ?? 0;
+
+/** What can't be read isn't known: both sets are to keep. */
+export const wordsWaitIn = async (
+  port: LocalDataPort,
+): Promise<"unchanged" | "unsure" | null> =>
+  (await port.wordsWait?.().catch(() => "unsure" as const)) ?? null;
 
 /** Words that can't be read count as not noted: it asks, never drops them unsaid. */
 export const wordsUnnoted = async (port: LocalDataPort): Promise<boolean> =>

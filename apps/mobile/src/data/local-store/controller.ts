@@ -278,7 +278,7 @@ export type LocalController = {
   /** Keeps it; null removes it. */
   setPocketPref(name: string, value: string | null): Promise<void>;
   /**
-   * With its key missing no store is open, and `syncMode` says nothing: the
+   * With its key missing, or not to be read, no store is open, and `syncMode` says nothing: the
    * mode of the budget this phone still holds, moved aside or not yet, for
    * the sign-out that would remove it (design §8.5). Null in any other phase.
    */
@@ -288,6 +288,10 @@ export type LocalController = {
    * before it is kept) opens nothing of: they stay, and are told.
    */
   keptUnread(entry?: DataKeyEntry): Promise<number>;
+  /** `keptUnread`'s, and a stopped copy's: what no sync sends any more, to be told. */
+  leftAside(): Promise<number>;
+  /** The store couldn't open because the keystore doesn't give its key. */
+  keyUnread(): Promise<boolean>;
   /**
    * Removes this phone's budget (sign-out, after its typed confirmation when
    * something would be lost): the sync stops, the store closes, its tables,
@@ -505,6 +509,40 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     } catch {
       return null;
     }
+  }
+
+  /** Whether the store failed to open because its key can't be read. */
+  const keyUnread = async (): Promise<boolean> =>
+    phase.phase === "failed" &&
+    deps.keys.read().then(
+      () => false,
+      () => true,
+    );
+
+  /** Unsent changes in copies set aside that `key` opens nothing of; `stopped` copies', whatever opens them, counted or not. */
+  async function keptAside(
+    key: DataKeyEntry | null,
+    stopped: boolean,
+  ): Promise<number> {
+    const a = await getAdapter();
+    let count = 0;
+    for (const x of await a.asides()) {
+      if (x.restoredAt !== null || !x.outbox) continue;
+      if (x.reason === "stopped") {
+        if (stopped) count += x.outbox;
+        continue;
+      }
+      const opens =
+        key !== null &&
+        x.pocketId === key.pocketId &&
+        (await opensAside(
+          { adapter: a, provider: deps.provider },
+          key,
+          x.name,
+        ));
+      if (!opens) count += x.outbox;
+    }
+    return count;
   }
 
   /** `switchKey` and `adoptEpoch`: the open store replaced by `seed` under `entry`. */
@@ -850,7 +888,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
 
     async lockedMode() {
       await launched();
-      if (phase.phase !== "keyMissing") return null;
+      if (phase.phase !== "keyMissing" && !(await keyUnread())) return null;
       const a = await getAdapter();
       const held = new Set<Id>();
       for (const x of await a.asides())
@@ -879,24 +917,15 @@ export function createLocalController(deps: ControllerDeps): LocalController {
 
     async keptUnread(entry) {
       await launched();
-      const a = await getAdapter();
-      const key = entry ?? (await deps.keys.read());
-      let count = 0;
-      for (const x of await a.asides()) {
-        if (x.restoredAt !== null || x.reason === "stopped" || !x.outbox)
-          continue;
-        const opens =
-          key !== null &&
-          x.pocketId === key.pocketId &&
-          (await opensAside(
-            { adapter: a, provider: deps.provider },
-            key,
-            x.name,
-          ));
-        if (!opens) count += x.outbox;
-      }
-      return count;
+      return keptAside(entry ?? (await deps.keys.read()), false);
     },
+
+    async leftAside() {
+      await launched();
+      return keptAside(await deps.keys.read().catch(() => null), true);
+    },
+
+    keyUnread,
 
     async unsentCount() {
       await launched();

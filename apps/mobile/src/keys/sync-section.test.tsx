@@ -24,11 +24,15 @@ const world = vi.hoisted(() => ({
   inSection: [] as unknown[],
   rows: [] as Row[],
   sync: { state: "idle", outbox: 0, quarantine: 0 } as object,
-  /** Changes of a copy set aside that this phone's key doesn't open. */
-  keptUnread: 0,
+  /** Changes of the copies set aside, never sent. */
+  leftAside: 0,
   behind: false,
   switch: null as SwitchRow | null,
-  kept: null as { noted: boolean; doubted: boolean } | null,
+  kept: null as {
+    noted: boolean;
+    doubted: boolean;
+    waits?: "unchanged" | "unsure";
+  } | null,
   dateTaken: 0,
   focus: new Set<() => void>(),
 }));
@@ -50,7 +54,7 @@ vi.mock("expo-router", async () => {
   };
 });
 vi.mock("@/data/local-store/device", () => ({
-  localController: () => ({ keptUnread: async () => world.keptUnread }),
+  localController: () => ({ leftAside: async () => world.leftAside }),
 }));
 vi.mock("@/data/local-store", () => ({
   useRelaySync: () => world.sync,
@@ -228,13 +232,24 @@ it("words that don't open the Pocket's envelope: to check, not noted", async () 
   world.kept = null;
 });
 
+it.each(["unchanged", "unsure"] as const)(
+  "new words noted here that aren't surely in place (%s): they wait",
+  async (waits) => {
+    world.kept = { noted: true, doubted: false, waits };
+    const root = await mount(createElement(SyncSection));
+    expect(row("Mots de récupération")?.value).toBe("En attente");
+    await root.unmount();
+    world.kept = null;
+  },
+);
+
 it("changes of a copy this phone can't open are told with the ones set aside", async () => {
   world.sync = { state: "idle", outbox: 0, quarantine: 1 };
-  world.keptUnread = 2;
+  world.leftAside = 2;
   const root = await mount(createElement(SyncSection));
   expect(world.switch?.note).toBe(
     "3 éléments ne peuvent pas être lus sur cet appareil. Ils sont gardés de côté.",
   );
-  world.keptUnread = 0;
+  world.leftAside = 0;
   await root.unmount();
 });

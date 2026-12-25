@@ -9,6 +9,7 @@ import {
   useLocalPhase,
   useRelaySync,
 } from "@/data/local-store";
+import { useOnline } from "@/ui/plan/useOnline";
 import { launchAction } from "./launch";
 import { RotationRefusedError } from "./rotation-refused";
 import { WordsToNoteError } from "./rotation-words";
@@ -20,6 +21,7 @@ import {
   resumePhoneWords,
   rotateFromPhone,
   settleRotation,
+  wordsWait,
 } from "./services";
 
 /** Waits before a saved rotation is looked at again. */
@@ -42,7 +44,8 @@ const CHECK_AGAIN_MS = [5_000, 15_000, 60_000, 300_000, 600_000];
  */
 export function useKeysRedirect(signedIn: boolean): void {
   const { phase } = useLocalPhase();
-  const { error } = useRelaySync();
+  const { error, lastSyncedAt } = useRelaySync();
+  const online = useOnline();
   const refused = error === "epoch_stale" || error === "key_refused";
   // A new Pocket's envelope not sent yet (the first run again), or refused
   // (pairing): the store's push waits meanwhile.
@@ -129,6 +132,26 @@ export function useKeysRedirect(signedIn: boolean): void {
       live = false;
     };
   }, [signedIn, phase, pathname, busy, look]);
+
+  // The connection back, or a sync that went through: what waits for the
+  // server is tried again at once, new words noted here with it. Not for a
+  // sync of the try's own (no wait is set while it runs).
+  const doing = useRef(busy);
+  doing.current = busy;
+  useEffect(() => {
+    if (!signedIn || !online || doing.current) return;
+    void lastSyncedAt;
+    if (wait.current) {
+      clearTimeout(wait.current);
+      wait.current = null;
+      setLook((n) => n + 1);
+      return;
+    }
+    wordsWait().then(
+      (waits) => (waits ? resumePhoneWords() : undefined),
+      () => {},
+    );
+  }, [signedIn, online, lastSyncedAt]);
 
   // The app coming back: words changed on another device meanwhile stop
   // showing _Notés_ (`resumePhoneWords` checks the kept words, Y5). Not

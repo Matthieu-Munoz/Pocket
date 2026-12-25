@@ -12,6 +12,7 @@ import {
   signOutBodyKept,
   unsentGoes,
   unsentParagraph,
+  wordsWaitLines,
 } from "./copy";
 
 /** The one note above the Google button, or none. */
@@ -81,7 +82,11 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
   if (plan.kind === "dataHome")
     return {
       title: C.dataHomeTitle,
-      body: [plan.canBackUp ? C.dataHomeBody : C.dataHomeLocked],
+      body: [
+        plan.canBackUp ? C.dataHomeBody : C.dataHomeLocked,
+        // Not in the backup.
+        ...(plan.aside ? [unsentGoes(plan.aside)] : []),
+      ],
       confirm: C.signOut,
       confirmIsError: true,
       typed: true,
@@ -100,7 +105,7 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
       ? C.signOutBody
       : C.signOutBodyAlone;
   const words = plan.words === true;
-  const typed = unsent || words || aside > 0;
+  const typed = unsent || words || aside > 0 || plan.waits !== undefined;
   return {
     title: C.signOutTitle,
     body: [
@@ -108,6 +113,7 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
       ...(unsent ? [unsentParagraph(plan.unsent)] : []),
       ...(aside > 0 ? [asideLost(aside)] : []),
       ...(words ? [C.wordsUnnoted] : []),
+      ...wordsWaitLines(plan.waits),
     ],
     confirm: C.signOut,
     confirmIsError: typed,
@@ -131,6 +137,7 @@ export function forgetDialog(plan: SignOutPlan): SignOutDialog {
             ...(plan.unsent > 0 ? [unsentGoes(plan.unsent)] : []),
             ...(plan.aside ? [asideLost(plan.aside)] : []),
             ...(plan.words ? [C.wordsUnnoted] : []),
+            ...wordsWaitLines(plan.waits),
           ],
     confirm: C.remove,
   };

@@ -9,7 +9,9 @@ import {
   RotationUnsureError,
 } from "@pocket/shared";
 import { KeptUnreadError } from "./handover";
+import type { WordsPending } from "./rotation-words";
 import { WordsUnsureError } from "./words-change";
+import { WORDS_UNSURE } from "./words-unsure";
 
 const OLDER_KEY =
   "C’est une ancienne clé de ton budget. Ajoute cet appareil avec un autre, ou avec tes 12 mots les plus récents.";
@@ -19,9 +21,11 @@ export const WORDS_TO_NOTE =
 /** Proposed (security round, the web's words): /phrase, words that don't open the Pocket's envelope. */
 export const WORDS_MAY_BE_OLD =
   "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.";
-/** Proposed (security round, the web's words): new words sent, and no answer says which count. */
-const WORDS_UNSURE =
-  "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux, puis réessaie.";
+/** … a key change's: it goes on by itself. */
+const WORDS_LATER = "Pocket réessaiera\u00a0: garde aussi les nouveaux.";
+/** Proposed (security round, the web's words): another device's key change took the place of the one that made them. */
+export const WORDS_NOT_TAKEN =
+  "Ces mots ne remplacent pas les anciens\u00a0: un autre appareil change aussi la clé. Garde les anciens, et les mots que l’autre appareil te montre.";
 const WORDS_AS_BEFORE =
   "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget.";
 /** Proposed (security round, the web's words): they turned out to be in place, or went up at a later opening. */
@@ -44,6 +48,7 @@ export function keyRefusedNote(error: unknown): string | null {
   if (error instanceof OlderKeyError) return OLDER_KEY;
   if (error instanceof ServerBehindError) return SERVER_BEHIND;
   if (error instanceof RotationUnsureError) return CHANGE_UNFINISHED;
+  if (error instanceof WordsUnsureError) return WORDS_UNSURE;
   if (error instanceof KeptUnreadError) return quarantineLine(error.count);
   return null;
 }
@@ -55,6 +60,19 @@ export function newWordsNote(error: unknown): string {
     error instanceof ApiError && error.code === "key_unconfirmed"
       ? error.message
       : "Réessaie.";
+  return `${WORDS_AS_BEFORE} ${why}`;
+}
+
+/**
+ * What /phrase says of noted words that aren't surely in place: a key
+ * change's (`error`: why its last try stopped), or _Changer mes mots_'.
+ */
+export function waitingNote(pending: WordsPending, error?: unknown): string {
+  if (pending === "unsure") return WORDS_UNSURE;
+  const why =
+    error instanceof ApiError && error.code === "key_unconfirmed"
+      ? error.message
+      : WORDS_LATER;
   return `${WORDS_AS_BEFORE} ${why}`;
 }
 

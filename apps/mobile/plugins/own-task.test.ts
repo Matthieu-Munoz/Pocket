@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import plugin from "./own-task.js";
 
-it("no activity of Pocket's names a task another app could join", () => {
+it("Pocket's activities have no named task", () => {
   const manifest = {
     manifest: {
       application: [

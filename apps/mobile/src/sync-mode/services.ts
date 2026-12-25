@@ -15,6 +15,7 @@ import {
   keptAsideIn,
   localDataPort,
   wordsUnnoted,
+  wordsWaitIn,
 } from "@/data/auth";
 import {
   HOME_LABEL_PREF,
@@ -56,6 +57,8 @@ export type Deletion = {
   aside: number;
   /** 12 words kept here that nobody noted. */
   words: boolean;
+  /** New words noted here aren't surely in place. */
+  waits?: "unchanged" | "unsure" | null;
 };
 
 export type ModeRead = {
@@ -202,6 +205,7 @@ export async function deletionHere(): Promise<Deletion> {
     unsent: await port.unsent(),
     aside: await keptAsideIn(port),
     words: await wordsUnnoted(port),
+    waits: await wordsWaitIn(port),
   };
 }
 
@@ -568,7 +572,12 @@ export async function deleteThisPhoneData(confirm = ""): Promise<void> {
   const remove = async () => {
     if (!isConfirmWord(confirm)) {
       const deletion = await deletionHere();
-      if (deletion.unsent > 0 || deletion.aside > 0 || deletion.words)
+      if (
+        deletion.unsent > 0 ||
+        deletion.aside > 0 ||
+        deletion.words ||
+        deletion.waits
+      )
         throw new DeletionNeedsConfirmation(deletion);
     }
     await port.wipe();

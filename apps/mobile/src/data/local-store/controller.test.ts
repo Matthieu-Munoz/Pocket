@@ -516,8 +516,11 @@ describe("the local controller", () => {
     expect(await c.syncMode()).toBe("cloud");
     expect(c.getSyncStatus().state).not.toBe("local");
     expect(await c.pocketPref("syncStopped")).toBeNull();
-    // Its unsent changes wait aside: the sign-out still counts them.
+    // Its unsent changes wait aside: the sign-out still counts them, and so
+    // does Réglages. They hold no other key's copy back.
     expect(await c.unsentCount()).toBe(unsent);
+    expect(await c.leftAside()).toBe(unsent);
+    expect(await c.keptUnread()).toBe(0);
     c.sync()?.stop();
     next.close();
 
@@ -629,6 +632,7 @@ describe("the local controller", () => {
     // This key opens nothing of them; their own would.
     expect(await c.keptUnread()).toBe(unsent);
     expect(await c.keptUnread(entry)).toBe(0);
+    expect(await c.leftAside()).toBe(unsent);
   });
 
   it("wipe: the sync stops, the store, its asides, the key and the mode go; noKey", async () => {

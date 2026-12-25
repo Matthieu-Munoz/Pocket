@@ -234,7 +234,38 @@ describe("_Se déconnecter_'s dialog", () => {
         backup: null,
       },
     );
+    // Changes in a copy set aside: no backup has them.
+    expect(
+      signOutDialog({ kind: "dataHome", canBackUp: true, aside: 2 }).body[1],
+    ).toBe(
+      "2 modifications n’ont pas été envoyées. Elles seront effacées avec le reste.",
+    );
   });
+
+  it.each([
+    [
+      "unchanged",
+      "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+    ],
+    [
+      "unsure",
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
+    ],
+  ] as const)(
+    "with new words not surely in place (%s): which to keep, SUPPRIMER typed",
+    (waits, line) => {
+      const plan = {
+        kind: "cloud",
+        unsent: 0,
+        canExport: true,
+        waits,
+      } as const;
+      for (const dialog of [signOutDialog(plan), forgetDialog(plan)]) {
+        expect(dialog.typed).toBe(true);
+        expect(dialog.body).toContain(line);
+      }
+    },
+  );
 });
 
 describe("The account section's rows", () => {

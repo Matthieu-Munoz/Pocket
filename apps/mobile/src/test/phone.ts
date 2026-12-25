@@ -24,6 +24,8 @@ export function createPhone(server: Server, account: Account & Session) {
       }),
     ],
   ]);
+  /** Items the keystore holds and doesn't give back. */
+  const unread = new Set<string>();
   const raw = new DatabaseSync(":memory:");
   let life: Life = { left: Infinity, dead: false, steps: 0, died: () => {} };
 
@@ -49,7 +51,10 @@ export function createPhone(server: Server, account: Account & Session) {
       at.dead ? new Promise<never>(() => {}) : Promise.resolve(value);
     vi.doMock("expo-secure-store", () => ({
       getItem: (k: string) => items.get(k) ?? null,
-      getItemAsync: (k: string) => read(items.get(k) ?? null),
+      getItemAsync: (k: string) =>
+        unread.has(k)
+          ? Promise.reject(new Error("keystore"))
+          : read(items.get(k) ?? null),
       setItemAsync: (k: string, v: string) =>
         lasting(at, () => void items.set(k, v)),
       deleteItemAsync: (k: string) => lasting(at, () => void items.delete(k)),
@@ -95,6 +100,10 @@ export function createPhone(server: Server, account: Account & Session) {
         exists = false;
       },
     }));
+    // Android's print dialog, opened and closed.
+    vi.doMock("../../modules/pocket-print", () => ({
+      printPage: async () => {},
+    }));
     vi.doMock("../../modules/google-sign-in", () => ({
       signInWithGoogle: async () => ({ cancelled: true }),
       clearGoogleCredential: async () => {},
@@ -111,6 +120,7 @@ export function createPhone(server: Server, account: Account & Session) {
 
   const phone = {
     items,
+    unread,
     raw,
 
     /** The app started: `at` more steps and it stops (each write or request has one before and one after). */
@@ -135,7 +145,7 @@ export function createPhone(server: Server, account: Account & Session) {
       const keys = await import("@/keys/services");
       const mode = await import("@/sync-mode/services");
       const safety = await import("@/safety/services");
-      const { auth, localDataPort } = await import("@/data/auth");
+      const { auth, localDataPort, planSignOut } = await import("@/data/auth");
       const { localController } = await import("@/data/local-store/device");
       const c = localController();
       const app = {
@@ -144,6 +154,9 @@ export function createPhone(server: Server, account: Account & Session) {
         safety,
         auth,
         port: localDataPort,
+        /** What _Se déconnecter_ asks, with a session and a connection or not. */
+        signOutPlan: (canPush = true) =>
+          planSignOut(localDataPort(), { canPush }),
         c,
         killed,
         steps: () => at.steps,

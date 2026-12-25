@@ -93,9 +93,10 @@ export function kitHtml(kit: {
 
 /**
  * _Imprimer le kit de récupération_: the kit in Android's print dialog
- * (print or save as PDF), then the words count as noted (the banner
+ * (print or save as PDF), then the words in use count as noted (the banner
  * leaves, _Réglages_ reads _Notés_), as the web's `afterprint` does:
- * Android tells nothing more once its dialog is open.
+ * Android tells nothing more once its dialog is open. New words that will
+ * replace them aren't noted by it: only _C’est noté_ puts them in place.
  */
 export async function printKit(deps: {
   words(): Promise<readonly string[] | null>;
@@ -104,7 +105,8 @@ export async function printKit(deps: {
   today(): IsoDate;
   /** The dialog on the page's paper (`printPage`). */
   print(page: PrintedPage): Promise<void>;
-  markNoted(): Promise<void>;
+  /** Null: new words that replace others (`markNoted` isn't the print's to call). */
+  markNoted: (() => Promise<void>) | null;
 }): Promise<void> {
   const words = await deps.words();
   if (!words) throw new Error("keys: no words on this phone");
@@ -114,5 +116,5 @@ export async function printKit(deps: {
     jobName: C.kitTitle,
     paper: "A4",
   });
-  await deps.markNoted();
+  await deps.markNoted?.();
 }

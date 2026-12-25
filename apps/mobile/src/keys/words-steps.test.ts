@@ -52,7 +52,12 @@ it("closed at each step: the kept words open the budget at the next launch", asy
     );
     const next = await phone.launchApp();
     await next.c.open();
-    // Before the relay is asked for anything, too: these are the ones to have.
+    // Before the relay is asked for anything, too: the ones shown as noted
+    // open the budget, or both are to keep.
+    if ((await next.keys.wordsShown(key.pocketId))?.waits === undefined)
+      await kept(next);
+    else
+      expect(await next.signOutPlan(false)).toMatchObject({ waits: "unsure" });
     await next.keys.resumePhoneWords();
     const now = await kept(next);
     if (!noted) expect([n, now]).toEqual([n, words]);
@@ -84,4 +89,40 @@ it("a Pocket whose key isn't confirmed: said, and no words", async () => {
     code: "key_unconfirmed",
   });
   expect((await app.keys.wordsShown(key.pocketId, true))?.words).toEqual(words);
+});
+
+it("a send nobody heard the answer of lands later: both are to keep until then", async () => {
+  const { app, key, words } = await firstPhone(server);
+  await app.keys.changePhoneWords();
+  const made = (await app.keys.wordsShown(key.pocketId, true))?.words ?? [];
+  let late: (() => Promise<unknown>) | null = null;
+  const { fetch } = server;
+  server.fetch = async (url, init) => {
+    if (init?.method !== "PUT" || !String(url).endsWith("/keys/envelope"))
+      return fetch(url, init);
+    late ??= () => fetch(url, init);
+    throw new TypeError("Network request failed");
+  };
+  try {
+    await expect(app.keys.notePhoneWordsChange(made)).rejects.toMatchObject({
+      name: "WordsUnsureError",
+    });
+    // The envelope read since is the old one: that says nothing.
+    expect(await kept(app)).toEqual(words);
+    await app.keys.resumePhoneWords();
+    expect(await app.keys.wordsShown(key.pocketId)).toMatchObject({
+      words,
+      waits: "unsure",
+    });
+    expect(await app.signOutPlan()).toMatchObject({ waits: "unsure" });
+    await (late as unknown as () => Promise<unknown>)();
+    await app.keys.resumePhoneWords();
+    expect(await kept(app)).toEqual(made);
+    expect(app.keys.wordsNotice.get()).toBe(
+      "Tes nouveaux mots remplacent les anciens.",
+    );
+    expect(await app.signOutPlan()).not.toHaveProperty("waits");
+  } finally {
+    server.fetch = fetch;
+  }
 });
