@@ -407,6 +407,19 @@ export async function phoneKeyIsStale(): Promise<boolean> {
   return me.pocket.keyEpoch >= kept.epoch;
 }
 
+/**
+ * `phoneKeyIsStale` for a phone left open: one `GET me` while the Pocket is
+ * at this phone's epoch, none with its sync off.
+ */
+export async function keyMoved(): Promise<boolean> {
+  const kept = await currentKey();
+  if (!kept || (await localController().syncMode()) === "local") return false;
+  const { pocket } = await keysApi.me();
+  if (pocket.id !== kept.pocketId || pocket.keyEpoch === kept.epoch)
+    return false;
+  return phoneKeyIsStale();
+}
+
 /** The server went back to before this phone's key: nothing is sent or changed until it catches up (`syncNotice`). */
 export const behind = sessionStore(false);
 

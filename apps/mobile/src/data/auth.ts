@@ -221,6 +221,9 @@ export function createAuth(deps: AuthDeps) {
     ownerUnreadable = false;
   }
 
+  /** The server ended every session for a sign-out that hasn't ended here. */
+  let endedEverywhere = false;
+
   function expire(): void {
     if (state.status !== "signedIn") return;
     token = null;
@@ -299,6 +302,7 @@ export function createAuth(deps: AuthDeps) {
     await deps.vault.set(TOKEN_KEY, response.token);
     await deps.vault.set(USER_KEY, JSON.stringify(response.user));
     token = response.token;
+    endedEverywhere = false;
     set({ status: "signedIn", user: response.user });
     return {
       ok: true,
@@ -465,7 +469,8 @@ export function createAuth(deps: AuthDeps) {
       const local = deps.local();
       agreed(await planSignOut(local, { canPush: false }), options);
       const current = token;
-      if (options.everywhere) {
+      // Ended by an earlier try whose removal didn't end: not asked again.
+      if (options.everywhere && !endedEverywhere) {
         if (!current)
           throw new ApiError(401, "unauthorized", ERROR_MESSAGES.unauthorized);
         try {
@@ -479,6 +484,7 @@ export function createAuth(deps: AuthDeps) {
             expire();
           throw error;
         }
+        endedEverywhere = true;
       }
       const reopen = local.closeKeys?.();
       try {

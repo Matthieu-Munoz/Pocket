@@ -564,10 +564,10 @@
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.button.press"
     ],
-    "reason": "Same sheet; the deletion is told what the sheet counted",
-    "evidence": "stopped-phone.test.ts; not opened on the emulator this round",
+    "reason": "Same sheet; after a failed try it shows a fresh count",
+    "evidence": "ElsewhereScreen.delete.test.tsx, stopped-phone.test.ts; not opened on the emulator",
     "area": "sync",
-    "digest": "ccbd12a3e8c03afe17fad380c2da19e4a9bf3bfb663b39318c36dd960205d938"
+    "digest": "e3966bb8b640d7435805a422202e88c3eed128599155addf2193fb828696c202"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "reuse",

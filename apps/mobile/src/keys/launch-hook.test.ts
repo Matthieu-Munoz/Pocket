@@ -22,6 +22,10 @@ const world = vi.hoisted(() => ({
   /** The stale check's failures left. */
   checkFails: 0,
   checks: 0,
+  /** The light question: has the Pocket another key? */
+  asked: 0,
+  passed: false,
+  askFails: false,
   /** The saved change's new words aren't noted yet. */
   wordsWait: false,
   synced: null as string | null,
@@ -74,6 +78,11 @@ vi.mock("./services", async () => {
       if (world.checkFails-- > 0) throw new Error("offline");
       return world.stale;
     },
+    keyMoved: async () => {
+      world.asked++;
+      if (world.askFails) throw new Error("offline");
+      return world.passed;
+    },
     resumePhoneWords: async () => {
       world.wordsResumed++;
     },
@@ -113,6 +122,9 @@ beforeEach(() => {
     offline: false,
     checkFails: 0,
     checks: 0,
+    asked: 0,
+    passed: false,
+    askFails: false,
     wordsWait: false,
     synced: null,
     online: true,
@@ -357,10 +369,75 @@ describe("useKeysRedirect", () => {
     finish();
     await run;
     await hook.settle();
-    // Earlier tests' hooks subscribe again once the work ends: only this one's goes.
-    const live = appState.listeners.size;
     hook.unmount();
-    expect(appState.listeners.size).toBe(live - 1);
+    expect(appState.listeners.size).toBe(0);
+  });
+
+  describe("left open, nothing to send", () => {
+    beforeEach(() => void vi.useFakeTimers());
+    afterEach(() => void vi.useRealTimers());
+    const wait = (ms = 0) => vi.advanceTimersByTimeAsync(ms);
+    const MINUTE = 60_000;
+    const app = (state: string) => {
+      for (const listener of appState.listeners) listener(state);
+    };
+
+    it("another device's change of key is seen within five minutes, and leads to pairing once", async () => {
+      const hook = renderHook(() => useKeysRedirect(true));
+      await wait();
+      const { checks } = world;
+      await wait(4 * MINUTE);
+      expect(world.asked).toBe(0);
+      await wait(MINUTE);
+      expect(world.asked).toBe(1);
+      expect(world.replace).toEqual([]);
+      // A screen opened meanwhile doesn't start the wait again.
+      await wait(3 * MINUTE);
+      world.pathname = "/plan";
+      hook.rerender();
+      world.passed = true;
+      await wait(2 * MINUTE);
+      expect(world.asked).toBe(2);
+      expect(world.replace).toEqual(["/pair"]);
+      await wait(60 * MINUTE);
+      expect(world.asked).toBe(2);
+      expect(world.checks).toBe(checks);
+    });
+
+    it("the app coming back asks at once, then five minutes later; away, nothing is asked", async () => {
+      renderHook(() => useKeysRedirect(true));
+      await wait();
+      app("background");
+      await wait(60 * MINUTE);
+      expect(world.asked).toBe(0);
+      app("active");
+      await wait();
+      expect(world.asked).toBe(1);
+      await wait(5 * MINUTE - 1);
+      expect(world.asked).toBe(1);
+      await wait(1);
+      expect(world.asked).toBe(2);
+    });
+
+    it("an hour of a server that doesn't answer: a question every five minutes", async () => {
+      world.askFails = true;
+      renderHook(() => useKeysRedirect(true));
+      await wait(60 * MINUTE);
+      expect(world.asked).toBe(12);
+    });
+
+    it.each([
+      ["signed out", {}, false],
+      ["offline", { online: false }, true],
+      ["with no store open", { phase: "opening" }, true],
+    ])("%s: nothing is asked", async (_what, at, signedIn) => {
+      Object.assign(world, at);
+      renderHook(() => useKeysRedirect(signedIn));
+      await wait(30 * MINUTE);
+      app("active");
+      await wait(30 * MINUTE);
+      expect(world.asked).toBe(0);
+    });
   });
 
   describe("a rotation saved here", () => {

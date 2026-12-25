@@ -190,6 +190,11 @@ export function ElsewhereScreen() {
     counted.current = deletion;
     setToDelete(deletion);
   };
+  /** Can't be counted: the sheet asks for the word all the same. */
+  const countAgain = () => {
+    counted.current = null;
+    return deletionHere().then(count, () => {});
+  };
   const removeCopy = async (confirm = "", shown?: Deletion) => {
     setAsking(null);
     setBusy(true);
@@ -201,7 +206,8 @@ export function ElsewhereScreen() {
         count(error.deletion);
         setFailed(false);
       } else {
-        counted.current = null;
+        // Something may have gone or come: the sheet says what is here now.
+        await countAgain();
         setFailed(true);
       }
       setAsking("delete");
@@ -237,11 +243,7 @@ export function ElsewhereScreen() {
       busy={busy}
       onPress={() => {
         setFailed(false);
-        // Can't be counted: the sheet asks for the word all the same.
-        counted.current = null;
-        void deletionHere()
-          .then(count, () => {})
-          .then(() => setAsking("delete"));
+        void countAgain().then(() => setAsking("delete"));
       }}
     />
   );
