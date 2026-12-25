@@ -76,8 +76,11 @@ export function DevicesSection() {
   const today = useToday();
   const online = useOnline();
   const [own, setMe] = useState<MeResponse | null>(null);
-  // Until this section's own answer (offline), the list the mode's gate read.
-  const gateMe = useSyncMode()?.me ?? null;
+  // Until this section's own answer (offline), the list the mode's gate read;
+  // read again through it, so the sign-out dialog has the same one.
+  const mode = useSyncMode();
+  const gateMe = mode?.me ?? null;
+  const recheck = mode?.recheck;
   const me = own ?? gateMe;
   const [open, setOpen] = useState<Open>(null);
   // The rotation runs once per tab (the gate resumes a saved one).
@@ -92,7 +95,10 @@ export function DevicesSection() {
   const revision = useRecordRevision();
   const list = useRef<HTMLUListElement>(null);
 
-  const load = useCallback(() => api.me().then(setMe, () => {}), []);
+  const load = useCallback(
+    () => (recheck ? recheck() : api.me()).then(setMe, () => {}),
+    [recheck],
+  );
   // Again when the connection comes back, and each time the page does: a
   // phone may have added or removed a device meanwhile (B1).
   useEffect(() => {

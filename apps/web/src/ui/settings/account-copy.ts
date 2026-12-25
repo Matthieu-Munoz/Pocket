@@ -10,6 +10,9 @@ export const ACCOUNT_COPY = {
   signOutTitle: `Se déconnecter${N}?`,
   signOutBody:
     "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+  /** No other device in the Pocket, or no list of them (proposed, security round). */
+  signOutBodyAlone:
+    "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
   deleteTitle: `Supprimer ton compte${N}?`,
   deleteBody:
     "Ton compte et la copie chiffrée de ton budget seront supprimés dans 30 jours. Reconnecte-toi avant pour annuler.",

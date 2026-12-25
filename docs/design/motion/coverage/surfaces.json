@@ -4472,10 +4472,10 @@
       "controls.row.receive",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A removal whose new key waits for its words says the device is removed, then opens the words' page as any link does.",
-    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "reason": "The list is read through the mode's gate; what moves is as it was.",
+    "evidence": "Security round, lane sec-web, 25 Dec 2026: vitest of keys, settings and sync-mode pass; E2E keys, leave, tabs, first-load, sync-mode, auth, reach and unlock pass on the production build in Chromium. No frame probe, WebKit, screen reader or Android device run.",
     "area": "devices",
-    "digest": "f87db4d050927707d60dac9eb201696ca7efd36dca5b21fe092f82a4d86f00f5"
+    "digest": "c293fb50dc83d5aa347947ea0829cf678dd4bead141f8039a92badb8a51fc108"
   },
   "apps/web/src/keys/gate.tsx": {
     "decision": "reuse",
@@ -8218,10 +8218,10 @@
       "controls.message.open",
       "controls.dependent.open"
     ],
-    "reason": "The question opens in the dialog's existing Reveal, for words not noted and rows kept aside too.",
-    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "reason": "One sentence is chosen as the dialog opens; nothing moves.",
+    "evidence": "Security round, lane sec-web, 25 Dec 2026: vitest of keys, settings and sync-mode pass; E2E keys, leave, tabs, first-load, sync-mode, auth, reach and unlock pass on the production build in Chromium. No frame probe, WebKit, screen reader or Android device run.",
     "area": "settings",
-    "digest": "5c582ca2102d557ca872084d08bc4ec9e1465da84ecb07f78d02f1899ac24098"
+    "digest": "97be94e5da476a6d8ade96b73a8cf622a66f8914654b1f0063d0f486a4a5d85f"
   },
   "apps/web/src/ui/emoji/emoji-ready.tsx": {
     "decision": "unchanged",

@@ -12,6 +12,8 @@ const { AccountView } = await import("./account-actions");
 const { DeleteAccountDialog, DeleteLocalDataDialog } = await import(
   "./delete-account-dialog"
 );
+const mode = vi.hoisted(() => ({ me: null as object | null }));
+vi.mock("@/sync-mode/gate", () => ({ useSyncMode: () => mode }));
 const { SignOutDialog, signOutUnsent } = await import("./sign-out-dialog");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
@@ -71,13 +73,31 @@ describe("SignOutDialog (09-content § Confirmation dialogs: Sign out, sync on)"
     );
     expect(html).toContain('role="alertdialog"');
     expect(html).toContain("Se déconnecter");
+    // No list of the devices here: only what is true either way.
     expect(html).toContain(
-      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.</p>",
     );
     expect(html.indexOf("Annuler")).toBeLessThan(
       html.lastIndexOf("Se déconnecter"),
     );
     expect(html).not.toContain("text-error");
+  });
+
+  it("names the other devices only when the server lists one", () => {
+    const said = (devices: { id: string; revokedAt: string | null }[]) => {
+      mode.me = { deviceId: "here", devices };
+      const html = inApp(
+        <SignOutDialog open everywhere={false} onClose={noop} />,
+      );
+      mode.me = null;
+      return html.includes("sur le serveur et sur tes autres appareils.");
+    };
+    const here = { id: "here", revokedAt: null };
+    expect(said([here])).toBe(false);
+    expect(
+      said([here, { id: "old", revokedAt: "2026-12-01T10:00:00.000Z" }]),
+    ).toBe(false);
+    expect(said([here, { id: "phone", revokedAt: null }])).toBe(true);
   });
 
   it("warns about unsent changes, the button then in the error color", () => {

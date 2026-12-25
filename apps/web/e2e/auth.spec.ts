@@ -371,7 +371,8 @@ test.describe("signed in", () => {
     await expect(dialog).toBeVisible();
     await expect(
       dialog.getByText(
-        "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+        // The only device of its Pocket: no other is named.
+        "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
       ),
     ).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Annuler" })).toBeFocused();
@@ -406,6 +407,11 @@ test.describe("signed in", () => {
     await expect(elsewhere).toHaveURL(/\/plan$/);
 
     await everywhere.click();
+    await expect(
+      here
+        .getByRole("alertdialog")
+        .getByText("sur le serveur et sur tes autres appareils."),
+    ).toBeVisible();
     await here
       .getByRole("alertdialog")
       .getByRole("button", { name: "Se déconnecter" })

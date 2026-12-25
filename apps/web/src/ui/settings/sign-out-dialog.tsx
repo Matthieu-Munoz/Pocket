@@ -17,6 +17,7 @@ import {
 import { outboxRevision } from "@/local/wipe";
 import { noteWipeFailed } from "@/local/wipe-note";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
+import { useSyncMode } from "@/sync-mode/gate";
 import { SYNC_MODE_COPY } from "@/sync-mode/logic";
 import { forgetPlaces } from "@/ui/pocket/return-place";
 import { useOnline } from "@/ui/pocket/use-online";
@@ -101,6 +102,9 @@ export function SignOutDialog({
   const unsent = signOutUnsent(live, counted - aside);
   const unsentLine = signOutUnsentLine(unsent);
   const words = useUnnotedWords();
+  // As the mode's gate last read the list; none outside it, or offline.
+  const me = useSyncMode()?.me;
+  const others = me?.devices.some((d) => !d.revokedAt && d.id !== me.deviceId);
   const asks = unsentLine !== null || aside > 0 || words === true;
   const ready = known && !opening && (!asks || deleteConfirmed(typed));
   const hasLive = live !== null;
@@ -239,7 +243,7 @@ export function SignOutDialog({
         </>
       }
     >
-      <p>{C.signOutBody}</p>
+      <p>{others ? C.signOutBody : C.signOutBodyAlone}</p>
       <form
         ref={warning}
         id={fieldId}
