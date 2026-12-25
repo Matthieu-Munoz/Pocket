@@ -5,7 +5,8 @@
 //   is the Pocket's: the saved one is shown last when it opens the rows;
 // - one whose key went with its tab begins again;
 // - a new Pocket's first envelope, or new words, that didn't go up;
-// - whether another device changed the key.
+// - whether another device changed the key;
+// - new words noted here whose answer never came (new-words.ts).
 //
 // Throws when it couldn't conclude (offline): the gate asks again.
 import {
@@ -71,7 +72,19 @@ export async function runLaunch(
     );
     if (refusedKey) return { stale: await api.me() };
   }
-  return { stale: await staleKeyMe(await store().heldKey(), d.refused) };
+  const stale = await staleKeyMe(await store().heldKey(), d.refused);
+  // Offline, the next opening or Réglages settles them.
+  if (!stale && rotation !== "waits") await settleWords(d).catch(() => {});
+  return { stale };
+}
+
+/** New words sent from here whose answer was lost: in place, or sent now. */
+async function settleWords(d: LaunchDeps): Promise<void> {
+  if (!(await d.envelope.vault.next(d.pocketId))) return;
+  const { settleNewWords } = await import("./new-words");
+  const keys = { recall: () => d.store().dataKey() };
+  const said = await settleNewWords({ ...d.envelope, keys }, d.pocketId);
+  if (said) d.say(said);
 }
 
 /** `none`: nothing to resume, or another key passed it; `waits`: for its words to be noted. */

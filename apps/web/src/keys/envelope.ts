@@ -6,8 +6,8 @@
 //
 // - a new Pocket whose first device is this browser: its data key and 12
 //   words (they wait on Home's banner);
-// - _Changer mes mots de récupération_: new words for the same key, kept
-//   as this browser keeps its key (remembered, or for the tab only).
+// - new words an earlier version of _Changer mes mots_ kept and marked
+//   (they are now noted first: new-words.ts).
 //
 // A new Pocket's first envelope holds the sync's push until it lands, and
 // for good once refused (`@/local/first-envelope`): the records then move
@@ -20,9 +20,7 @@ import {
   CONFLICT_MESSAGES,
   type CryptoProvider,
   dataKeyFromWords,
-  ERROR_MESSAGES,
   envelopeForWords,
-  envelopeTag,
   type Id,
   keyProofOf,
   newDataKey,
@@ -34,18 +32,24 @@ import {
   pendingEnvelopeItem,
   REFUSED_ENVELOPE,
 } from "@/local/first-envelope";
-import { OlderServerKeyError } from "./key-errors";
 import type { PhraseVault } from "./vault";
-import { checkHeldWords } from "./words-held";
 
 export type EnvelopeDeps = {
   provider: CryptoProvider;
   api: Pick<ApiClient, "keysEnvelopePut" | "keysEnvelopeGet" | "devicesKey">;
-  vault: Pick<PhraseVault, "read" | "keep" | "forget" | "doubt">;
+  vault: Pick<
+    PhraseVault,
+    "read" | "keep" | "forget" | "doubt" | "next" | "setNext"
+  >;
   keys: Pick<KeyStore, "recall" | "keep">;
   storage: Pick<Storage, "getItem" | "setItem" | "removeItem">;
   /** The vault changed (Home's banner, Réglages read it again). */
   changed(): void;
+};
+
+/** The same, with a key that is only read. */
+export type EnvelopeUploadDeps = Omit<EnvelopeDeps, "keys"> & {
+  keys: Pick<KeyStore, "recall">;
 };
 
 /**
@@ -76,8 +80,8 @@ export function clearRefusedEnvelope(
 }
 
 /** Whether the relay holds an envelope of `epoch` these words open (an upload that landed). */
-async function wordsOpenStored(
-  d: EnvelopeDeps,
+export async function wordsOpenStored(
+  d: Pick<EnvelopeDeps, "api" | "provider">,
   words: readonly string[],
   epoch: number,
 ): Promise<boolean> {
@@ -112,7 +116,7 @@ const otherKey = (error: unknown): boolean =>
   (error.code === "key_refused" || error.code === "epoch_stale");
 
 /** The relay won't take the envelope as it is: its key or its Pocket has to change first. */
-const refusedKey = (error: unknown): boolean =>
+export const refusedKey = (error: unknown): boolean =>
   error instanceof ApiError &&
   (error.code === "key_unconfirmed" ||
     error.code === "key_refused" ||
@@ -164,7 +168,7 @@ export async function startNewPocketOnce(
  * refusal after an upload that landed (its answer lost) is no refusal.
  */
 export async function uploadPendingEnvelope(
-  d: EnvelopeDeps,
+  d: EnvelopeUploadDeps,
   pocketId: Id,
 ): Promise<void> {
   const pending = d.storage.getItem(pendingEnvelope(pocketId));
@@ -218,88 +222,4 @@ export async function uploadPendingEnvelope(
     await d.vault.doubt(pocketId, false);
     d.changed();
   }
-}
-
-/**
- * _Changer_: once the relay says this browser holds the Pocket's key, new
- * words kept first (as this browser keeps its key), the
- * upload marked, then their envelope up. Closed or offline after the keep,
- * the next open uploads it; the old words keep opening the server copy
- * until then. Refused, the words held before come back at once. Never over an
- * envelope older than this browser's key.
- */
-export async function changeWords(
-  d: EnvelopeDeps,
-  pocketId: Id,
-  { remember }: { remember: boolean },
-): Promise<void> {
-  const key = await d.keys.recall(pocketId);
-  if (!key) throw new Error("keys: no key on this browser");
-  // The envelope the new words replace, read first: the relay refuses the
-  // upload if another device changed it since.
-  const [{ envelope }, before] = await Promise.all([
-    d.api.keysEnvelopeGet(),
-    d.vault.read(pocketId),
-  ]);
-  if (envelope !== null && envelope.epoch < key.epoch)
-    throw new OlderServerKeyError();
-  // Asked before any word is made: refused after, words that open nothing
-  // would have been shown.
-  await d.api
-    .devicesKey({
-      body: {
-        epoch: key.epoch,
-        proof: await keyProofOf(d.provider, key.dataKey),
-      },
-    })
-    .then(({ confirmed }) => {
-      if (!confirmed && envelope !== null)
-        throw new ApiError(
-          409,
-          "key_unconfirmed",
-          ERROR_MESSAGES.key_unconfirmed,
-        );
-    });
-  const replaces =
-    envelope !== null && envelope.epoch === key.epoch
-      ? envelopeTag(envelope.blob)
-      : NEW;
-  const words = newPhrase(d.provider);
-  await d.vault.keep(pocketId, words, { remember });
-  d.changed();
-  d.storage.setItem(pendingEnvelope(pocketId), replaces);
-  try {
-    await uploadPendingEnvelope(d, pocketId);
-  } catch (error) {
-    if (changedElsewhere(error) || refusedKey(error)) {
-      // Refused: the words this browser held before come back.
-      d.storage.removeItem(pendingEnvelope(pocketId));
-      if (before) {
-        await d.vault.keep(pocketId, before.words, {
-          ...before,
-          remember,
-        });
-      } else {
-        await d.vault.forget(pocketId);
-      }
-      d.changed();
-    }
-    throw error;
-  }
-}
-
-/**
- * The words this browser keeps, checked against the Pocket's envelope (`GET
- * keys/envelope`): when another device changed them or rotated the key, they
- * are marked as to check, and Réglages stops saying _Notés_ (Y5). Not while
- * this browser's own upload waits (new words, a new Pocket's first
- * envelope): its words aren't on the relay yet. Whether they still show as
- * good; offline, the error goes up and nothing changes.
- */
-export async function checkWordsChangedElsewhere(
-  d: EnvelopeDeps,
-  pocketId: Id,
-): Promise<boolean> {
-  if (d.storage.getItem(pendingEnvelope(pocketId)) !== null) return true;
-  return checkHeldWords(d, pocketId);
 }

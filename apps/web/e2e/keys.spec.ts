@@ -35,6 +35,7 @@ import {
   provider,
   seedUnderWords,
   typeWords,
+  wordsOn,
 } from "./keys-kit";
 import { SIGNED_OUT } from "./session";
 import { unlockStore } from "./store";
@@ -366,6 +367,48 @@ test.describe("the 12 words", () => {
       await expect(status).toContainText("Notés", { timeout: 2_000 });
       await expect(status).not.toContainText("Pas encore", { timeout: 1_000 });
     }).toPass({ timeout: 30_000 });
+  });
+  test("new words: their kit printed puts them in place of the old ones, not before", async ({
+    page,
+  }) => {
+    const words = await firstDevice(page);
+    await page.goto("/settings");
+    await page
+      .getByRole("button", { name: "Changer mes mots de récupération" })
+      .click();
+    await page
+      .getByRole("dialog", { name: "Changer tes 12 mots ?" })
+      .getByRole("button", { name: "Changer" })
+      .click();
+    await expect(page).toHaveURL(/\/phrase\/new$/);
+    const changed = await wordsOn(page);
+    await shoot(page, "new-words");
+    await page
+      .getByRole("link", { name: "Imprimer le kit de récupération" })
+      .click();
+    await expect(page).toHaveURL(/\/phrase\/new\/kit$/);
+    await expect(page.getByText(/•••@/)).toBeVisible();
+    // Headless Chromium opens no print dialog: its end is played here.
+    const sent: string[] = [];
+    page.on("request", (r) => {
+      if (r.method() === "PUT" && r.url().endsWith("/api/keys/envelope"))
+        sent.push(r.url());
+    });
+    expect(sent).toEqual([]);
+    await expect(async () => {
+      await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
+      expect(sent).toHaveLength(1);
+    }).toPass({ timeout: 15_000 });
+    await page.getByRole("link", { name: "Retour" }).click();
+    await page.goto("/settings");
+    await expect(
+      page
+        .getByRole("main")
+        .getByRole("link", { name: /^Mots de récupération/ }),
+    ).toContainText("Notés");
+    const now = await firstDevice(page);
+    expect(now).toEqual(changed);
+    expect(now).not.toEqual(words);
   });
   test("the kit prints even when the account doesn't answer; Imprimer again and Retour (WX14)", async ({
     page,

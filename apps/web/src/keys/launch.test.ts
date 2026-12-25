@@ -295,6 +295,7 @@ async function world({ words = newPhrase(provider) } = {}) {
     unconfirm,
     open,
     launch,
+    envelopeDeps,
     opens,
   };
 }
@@ -685,23 +686,254 @@ describe("a Pocket whose key isn't confirmed", () => {
       ),
     ).rejects.toMatchObject({ code: "key_unconfirmed" });
     expect(await p.phraseVault().read(w.pocketId)).toBeNull();
-    const { changeWords } = await import("./envelope");
+    const { proposeWords } = await import("./new-words");
     await expect(
-      changeWords(
-        {
-          provider,
-          api: routes,
-          vault: p.phraseVault(),
-          keys: new p.KeyStore(),
-          storage: localStorage,
-          changed: () => {},
-        },
-        w.pocketId,
-        { remember: true },
-      ),
+      proposeWords(w.envelopeDeps(p), w.pocketId),
     ).rejects.toMatchObject({ code: "key_unconfirmed" });
+    expect(await p.phraseVault().next(w.pocketId)).toBeNull();
     expect(await p.phraseVault().read(w.pocketId)).toBeNull();
     expect(await w.opens(w.words)).toEqual(OLD.dataKey);
+  });
+});
+
+describe("changing the words", () => {
+  /** New words shown on `p`'s page; the ones in use are `w.words`, noted. */
+  const shown = async (remember = true) => {
+    const w = await world();
+    const { p, tab } = await opened(w, { remember });
+    const words = await import("./new-words");
+    const d = { ...w.envelopeDeps(p), keys: { recall: () => tab.dataKey() } };
+    expect(await words.proposeWords(d, w.pocketId)).toBeNull();
+    const made = (await p.phraseVault().next(w.pocketId))?.words ?? [];
+    expect(made).toHaveLength(12);
+    const note = () => words.takeNewWords(d, w.pocketId, made);
+    return { w, p, tab, d, words, made, note };
+  };
+  const cut = () => {
+    throw new ApiError(0, "network", "");
+  };
+  /** The words in use here, and which ones open the budget. */
+  const now = async (w: World, p: Page, made: string[]) => ({
+    old: (await w.opens(w.words)) !== null,
+    made: (await w.opens(made)) !== null,
+    kept: (await p.phraseVault().read(w.pocketId))?.words,
+  });
+
+  it.each([true, false])(
+    "shown, they change nothing until they are noted; then they replace the old ones (Se souvenir: %s)",
+    async (remember) => {
+      const { w, p, d, words, made, note } = await shown(remember);
+      expect(await now(w, p, made)).toEqual({
+        old: true,
+        made: false,
+        kept: w.words,
+      });
+      // Left, then asked for again: the same ones.
+      expect(await words.proposeWords(d, w.pocketId)).toBeNull();
+      expect((await p.phraseVault().next(w.pocketId))?.words).toEqual(made);
+      await note();
+      expect(await now(w, p, made)).toEqual({
+        old: false,
+        made: true,
+        kept: made,
+      });
+      expect(await p.phraseVault().read(w.pocketId)).toEqual({
+        words: made,
+        noted: true,
+      });
+      expect(await p.phraseVault().next(w.pocketId)).toBeNull();
+    },
+  );
+
+  it.each([true, false])(
+    "the tab closed while they show: the old ones open the budget, and no launch sends the new ones (Se souvenir: %s)",
+    async (remember) => {
+      const { w, tab, made } = await shown(remember);
+      await tab.close();
+      const next = await page();
+      const again = await w.open(next);
+      if (!remember) await again.unlock(OLD, { remember });
+      const said: string[] = [];
+      expect(await w.launch(next, again, said)).toEqual({ stale: null });
+      expect(said).toEqual([]);
+      expect(await now(w, next, made)).toEqual({
+        old: true,
+        made: false,
+        kept: remember ? w.words : undefined,
+      });
+    },
+  );
+
+  it.each([
+    ["before", true],
+    ["before", false],
+    ["after", true],
+    ["after", false],
+  ] as const)(
+    "the tab closed %s the server took them: the next opening ends it (Se souvenir: %s)",
+    async (when, remember) => {
+      const { w, tab, made, note } = await shown(remember);
+      let gone = false;
+      state[when] = (key) => {
+        if (key === "keysEnvelopePut") gone = true;
+        // Nothing answers a closed tab.
+        if (gone) cut();
+      };
+      state.before ??= () => {
+        if (gone) cut();
+      };
+      await expect(note()).rejects.toMatchObject({ unchanged: false });
+      state.before = null;
+      state.after = null;
+      await tab.close();
+      const next = await page();
+      const again = await w.open(next);
+      if (!remember) {
+        // The words went with the tab: those noted, or the old ones, open it.
+        const { old, made: taken } = await now(w, next, made);
+        expect([old, taken]).toEqual([when === "before", when === "after"]);
+        return;
+      }
+      const said: string[] = [];
+      expect(await w.launch(next, again, said)).toEqual({ stale: null });
+      expect(said).toEqual(["Tes nouveaux mots remplacent les anciens."]);
+      expect(await now(w, next, made)).toEqual({
+        old: false,
+        made: true,
+        kept: made,
+      });
+    },
+  );
+
+  it("an upload that fails: the old ones still count, and the same new ones go on the next try", async () => {
+    const { w, p, words, made, note } = await shown();
+    state.before = (key) => {
+      if (key === "keysEnvelopePut")
+        throw new ApiError(503, "internal", "Réessaie plus tard");
+    };
+    const error = await note().catch((e: unknown) => e);
+    expect(error).toMatchObject({ unchanged: true });
+    expect(words.newWordsMessage(error)).toBe(
+      "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Réessaie.",
+    );
+    expect(await now(w, p, made)).toEqual({
+      old: true,
+      made: false,
+      kept: w.words,
+    });
+    expect(await p.phraseVault().next(w.pocketId)).toMatchObject({
+      words: made,
+      sent: false,
+    });
+    state.before = null;
+    await note();
+    expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
+  });
+
+  it("its answer lost: the server's envelope says they are in place", async () => {
+    const { w, p, made, note } = await shown();
+    state.after = (key) => {
+      if (key === "keysEnvelopePut") cut();
+    };
+    await note();
+    expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
+  });
+
+  it("offline: nothing was sent, and that is sure; offline after a lost answer, it isn't", async () => {
+    const { w, words, made, p, note } = await shown();
+    state.before = cut;
+    await expect(note()).rejects.toMatchObject({ unchanged: true });
+    state.before = null;
+    let sent = false;
+    state.after = (key) => {
+      if (key === "keysEnvelopePut") sent = true;
+      if (sent) cut();
+    };
+    const error = await note().catch((e: unknown) => e);
+    expect(words.newWordsMessage(error)).toBe(
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux, puis réessaie.",
+    );
+    state.after = null;
+    state.before = cut;
+    await expect(note()).rejects.toMatchObject({ unchanged: false });
+    state.before = null;
+    await note();
+    expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
+  });
+
+  it("an upload that lands after it was said to have failed: told at the next look", async () => {
+    const { w, p, d, words, made, note } = await shown();
+    let late: unknown;
+    state.before = (key, body) => {
+      if (key !== "keysEnvelopePut") return;
+      late = body;
+      cut();
+    };
+    await expect(note()).rejects.toMatchObject({ unchanged: true });
+    state.before = null;
+    await routes.keysEnvelopePut({ body: late as never });
+    expect(await words.settleNewWords(d, w.pocketId)).toBe(
+      "Tes nouveaux mots remplacent les anciens.",
+    );
+    expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
+  });
+
+  it("two tabs: noted in both, they are put in place once", async () => {
+    const { w, p, made, note } = await shown();
+    let puts = 0;
+    state.before = (key) => {
+      if (key === "keysEnvelopePut") puts++;
+    };
+    const other = await page();
+    const tab = await w.open(other);
+    const { takeNewWords } = await import("./new-words");
+    const d = {
+      ...w.envelopeDeps(other),
+      keys: { recall: () => tab.dataKey() },
+    };
+    expect((await other.phraseVault().next(w.pocketId))?.words).toEqual(made);
+    await note();
+    await takeNewWords(d, w.pocketId, made);
+    expect(puts).toBe(1);
+    expect(await now(w, p, made)).toMatchObject({ made: true, kept: made });
+  });
+
+  it("two tabs of a browser not remembered, each with its own: the first noted count, the other is told", async () => {
+    const { w, made, note } = await shown(false);
+    const other = await page();
+    const tab = await w.open(other);
+    await tab.unlock(OLD, { remember: false });
+    const { proposeWords, takeNewWords } = await import("./new-words");
+    const d = {
+      ...w.envelopeDeps(other),
+      keys: { recall: () => tab.dataKey() },
+    };
+    await proposeWords(d, w.pocketId);
+    const theirs = (await other.phraseVault().next(w.pocketId))?.words ?? [];
+    expect(theirs).not.toEqual(made);
+    await note();
+    await expect(takeNewWords(d, w.pocketId, theirs)).rejects.toMatchObject({
+      code: "conflict",
+    });
+    expect(await other.phraseVault().next(w.pocketId)).toBeNull();
+    expect(await w.opens(made)).toEqual(OLD.dataKey);
+  });
+
+  it("never over an envelope older than this browser's key", async () => {
+    const w = await world();
+    const { p } = await opened(w);
+    const { proposeWords } = await import("./new-words");
+    const keys = { recall: async () => ({ ...OLD, epoch: 2 }) };
+    await expect(
+      proposeWords({ ...w.envelopeDeps(p), keys }, w.pocketId),
+    ).rejects.toMatchObject({ name: "OlderServerKeyError" });
+    expect(await p.phraseVault().next(w.pocketId)).toBeNull();
+  });
+
+  it("signing out takes them too", async () => {
+    const { w, p } = await shown();
+    await p.phraseVault().signOut(w.pocketId);
+    expect(await (await page()).phraseVault().next(w.pocketId)).toBeNull();
   });
 });
 

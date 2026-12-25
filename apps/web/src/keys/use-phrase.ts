@@ -41,6 +41,16 @@ export function onReturn(
   return () => doc.removeEventListener("visibilitychange", listener);
 }
 
+const readKept = (pocketId: Id) => phraseVault().read(pocketId);
+
+/** The words waiting to replace the kept ones (`next`), else the kept ones. */
+const readNext = async (pocketId: Id): Promise<KeptPhrase | null> => {
+  const next = await phraseVault().next(pocketId);
+  return next
+    ? { words: next.words, noted: false, next: true }
+    : readKept(pocketId);
+};
+
 /**
  * `undefined` while reading, null when this browser holds no words. Read
  * when the screen opens, when the words change and when the page comes
@@ -48,30 +58,31 @@ export function onReturn(
  * the check the screen mounts (`useWordsCheck`), which tells every reader
  * (`phraseChanged`): they read them again then.
  */
-export function usePhrase(pocketId: Id | null): KeptPhrase | null | undefined {
+export function usePhrase(
+  pocketId: Id | null,
+  read = readKept,
+): KeptPhrase | null | undefined {
   const [kept, setKept] = useState<KeptPhrase | null | undefined>(undefined);
-  const read = useCallback(() => {
+  const again = useCallback(() => {
     if (!pocketId) return;
-    phraseVault()
-      .read(pocketId)
-      .then(setKept, () => setKept(null));
-  }, [pocketId]);
+    read(pocketId).then(setKept, () => setKept(null));
+  }, [pocketId, read]);
   useEffect(() => {
-    read();
-    return onReturn(document, read);
-  }, [read]);
+    again();
+    return onReturn(document, again);
+  }, [again]);
   useEffect(() => {
-    window.addEventListener(CHANGED, read);
+    window.addEventListener(CHANGED, again);
     const tabs =
       typeof BroadcastChannel === "undefined"
         ? null
         : new BroadcastChannel(PHRASE_CHANNEL);
-    if (tabs) tabs.onmessage = read;
+    if (tabs) tabs.onmessage = again;
     return () => {
-      window.removeEventListener(CHANGED, read);
+      window.removeEventListener(CHANGED, again);
       tabs?.close();
     };
-  }, [read]);
+  }, [again]);
   return kept;
 }
 
@@ -117,8 +128,11 @@ export async function holdsNoWords({
  */
 export function usePhraseOrLeave(
   pocketId: Id | null,
+  /** The new words' page. */
+  fresh = false,
 ): KeptPhrase | null | undefined {
-  const kept = usePhrase(pocketId);
+  const words = fresh ? readNext : readKept;
+  const kept = usePhrase(pocketId, words);
   const ready = useOptionalStoreSelect((s) => s?.phase === "ready") ?? false;
   const router = useRouter();
   useEffect(() => {
@@ -127,13 +141,13 @@ export function usePhraseOrLeave(
     holdsNoWords({
       kept,
       ready,
-      read: () => phraseVault().read(pocketId),
+      read: () => words(pocketId),
     }).then((none) => {
       if (live && none) router.replace("/settings");
     });
     return () => {
       live = false;
     };
-  }, [kept, ready, pocketId, router]);
+  }, [kept, ready, pocketId, router, words]);
   return kept;
 }

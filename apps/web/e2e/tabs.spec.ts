@@ -9,7 +9,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import { schema, sql } from "@pocket/db";
 import { type Hlc, hlcNow, type Id } from "@pocket/shared";
 import { fileDb } from "./db";
-import { expect, test } from "./fixtures";
+import { expect, expectAccessible, test } from "./fixtures";
 import {
   ADD_TITLE,
   browsers,
@@ -19,6 +19,7 @@ import {
   seedUnderWords,
   shoot,
   typeWords,
+  wordsOn,
 } from "./keys-kit";
 import { createE2eAccount, sessionState } from "./session";
 import { unlockStore, unsent, waitForPush } from "./store";
@@ -508,10 +509,43 @@ test("words changed on one browser: a new one opens with them, not with the earl
     .getByRole("dialog", { name: "Changer tes 12 mots ?" })
     .getByRole("button", { name: "Changer" })
     .click();
-  // The new words come up by themselves, once the relay has them.
-  await expect(first).toHaveURL(/\/phrase$/);
-  const changed = await firstDevice(first);
+  // The new words come up by themselves. Until they are noted the earlier
+  // ones open the budget, and leaving the page changes nothing.
+  await expect(first).toHaveURL(/\/phrase\/new$/);
+  const changed = await wordsOn(first);
   expect(changed).not.toEqual(words);
+  await expect(first.getByText(/^Note ces nouveaux mots/)).toBeVisible();
+  expect(await firstDevice(first)).toEqual(words);
+  const other = await first.context().newPage();
+  await other.goto("/phrase/new");
+  expect(await wordsOn(other)).toEqual(changed);
+
+  // An upload that fails: said, and the same words stay to try again.
+  await other.route("**/api/keys/envelope", (route) =>
+    route.request().method() === "PUT"
+      ? route.fulfill({ status: 503, body: "" })
+      : route.continue(),
+  );
+  await other.getByRole("button", { name: "C’est noté" }).click();
+  await expect(
+    other
+      .getByRole("status")
+      .filter({ hasText: /Tes mots n’ont pas changé.*Réessaie\.$/ }),
+  ).toBeVisible();
+  expect(await wordsOn(other)).toEqual(changed);
+  await expectAccessible(other, "new words that didn't go up");
+  await shoot(other, "new-words-failed");
+  await other.unroute("**/api/keys/envelope");
+  await other.getByRole("button", { name: "C’est noté" }).click();
+  await expect(other).toHaveURL(/\/$/);
+  // The first tab has them too, noted.
+  await first.goto("/settings");
+  await expect(
+    first
+      .getByRole("main")
+      .getByRole("link", { name: /^Mots de récupération/ }),
+  ).toContainText("Notés");
+  expect(await firstDevice(first)).toEqual(changed);
 
   await second.goto("/plan");
   await second

@@ -4502,12 +4502,14 @@
     "ids": [
       "recovery.download.imprimer-le-kit-de-recuperation",
       "controls.button.press",
-      "controls.secret.leave"
+      "controls.secret.leave",
+      "controls.message.open",
+      "controls.pending.submit-a-slow-request"
     ],
-    "reason": "One line of the page's intro changes while a change of key waits; nothing moves.",
-    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "reason": "The new words' page is the words' page; its button waits as any slow request, and why they aren't in place opens in the app's message.",
+    "evidence": "Security round, lane sec-web, 25 Dec 2026: vitest of keys, settings and sync-mode pass; E2E keys, leave, tabs, first-load, sync-mode, auth, reach and unlock pass on the production build in Chromium. No frame probe, WebKit, screen reader or Android device run.",
     "area": "recovery",
-    "digest": "83ecf3b68ef7eef3ffcec16b0c4f1f7e39d1738646062459d29725058a0a63a5"
+    "digest": "8ad265477fce4eba728471c41555c1f7c5e573c667bc1680cbed4ed2cd54e6eb"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -4550,10 +4552,10 @@
       "sync.sync.inspect-the-sync-label",
       "controls.dependent.open"
     ],
-    "reason": "The switch's line says paused in place of its state; same text swap.",
-    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "reason": "Changer goes to another address; nothing in the section moves differently.",
+    "evidence": "Security round, lane sec-web, 25 Dec 2026: vitest of keys, settings and sync-mode pass; E2E keys, leave, tabs, first-load, sync-mode, auth, reach and unlock pass on the production build in Chromium. No frame probe, WebKit, screen reader or Android device run.",
     "area": "sync",
-    "digest": "aefa8f156fcc72f3bc68684d26870dfb0a07cc34fcca41b478c377689ab0ada1"
+    "digest": "91c2747730b5efd4bdbd3f73d3e6b40c9f5da563c8cf760798a30a9a1c048a19"
   },
   "apps/web/src/keys/unlock.tsx": {
     "decision": "reuse",
@@ -8283,5 +8285,33 @@
     "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
     "area": "devices",
     "digest": "a5ec64de6b0910f3e4e007c6342c6af7551ba9e4df61a5e20eabe910d5fdd6a9"
+  },
+  "apps/web/src/app/(app)/phrase/new/kit/page.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "recovery.download.imprimer-le-kit-de-recuperation",
+      "controls.button.press",
+      "controls.secret.leave",
+      "controls.message.open",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "The new words' page is the words' page; its button waits as any slow request, and why they aren't in place opens in the app's message.",
+    "evidence": "Security round, lane sec-web, 25 Dec 2026: vitest of keys, settings and sync-mode pass; E2E keys, leave, tabs, first-load, sync-mode, auth, reach and unlock pass on the production build in Chromium. No frame probe, WebKit, screen reader or Android device run.",
+    "area": "recovery",
+    "digest": "4831d9b58c5163c52c81a80e8e9adc59ff410fbf3fe2996ebd975e91d11510c4"
+  },
+  "apps/web/src/app/(app)/phrase/new/page.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "recovery.download.imprimer-le-kit-de-recuperation",
+      "controls.button.press",
+      "controls.secret.leave",
+      "controls.message.open",
+      "controls.pending.submit-a-slow-request"
+    ],
+    "reason": "The new words' page is the words' page; its button waits as any slow request, and why they aren't in place opens in the app's message.",
+    "evidence": "Security round, lane sec-web, 25 Dec 2026: vitest of keys, settings and sync-mode pass; E2E keys, leave, tabs, first-load, sync-mode, auth, reach and unlock pass on the production build in Chromium. No frame probe, WebKit, screen reader or Android device run.",
+    "area": "recovery",
+    "digest": "18c47d08438a029cf968b9b6b74e3f606585e7357c96aa8ed173992b9d17b29c"
   }
 }

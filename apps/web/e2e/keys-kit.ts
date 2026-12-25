@@ -44,6 +44,11 @@ export async function browsers(browser: Browser, baseURL: string, n: number) {
 /** The first browser of a new Pocket: the gate makes its key and words. */
 export async function firstDevice(page: Page): Promise<string[]> {
   await page.goto("/phrase");
+  return wordsOn(page);
+}
+
+/** The words the page shows. */
+export async function wordsOn(page: Page): Promise<string[]> {
   const cells = page
     .getByRole("list", { name: "Tes 12 mots" })
     .getByRole("listitem");

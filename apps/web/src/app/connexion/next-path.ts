@@ -24,7 +24,7 @@ export function isPublicPath(pathname: string): boolean {
 
 /** The pages a sign-in leads to, a month's Clôture aside. In every page's code: kept short. */
 export const SCREENS =
-  " accounts activity add ahead ahead/year check-in phrase phrase/kit plan reports settings setup/accounts setup/already setup/groups setup/lines setup/pots setup/start-day subscriptions unlock".split(
+  " accounts activity add ahead ahead/year check-in phrase phrase/kit phrase/new phrase/new/kit plan reports settings setup/accounts setup/already setup/groups setup/lines setup/pots setup/start-day subscriptions unlock".split(
     " ",
   );
 const CLOSE = /^\/close\/\d{4}-(0[1-9]|1[0-2])$/;

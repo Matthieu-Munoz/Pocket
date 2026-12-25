@@ -5,7 +5,8 @@
 // the browser isn't remembered, in the memory of the tab that made them, no
 // other tab's. `noted` is set by _C’est noté_ or once the kit is printed: a
 // change of key waits for it (rotation.ts), and signing out asks while it
-// isn't. Nothing here logs a word.
+// isn't. Beside them, in the same entry, `next`: the words _Changer mes mots_
+// made, which replace them once noted (new-words.ts). Nothing here logs a word.
 import { type Id, utf8Decode, utf8Encode } from "@pocket/shared";
 import {
   type BrowserSession,
@@ -31,7 +32,21 @@ export type KeptPhrase = {
   words: string[];
   noted: boolean;
   doubted?: boolean;
+  /** Not in use yet: the view of `NextWords` (`usePhrase`). */
+  next?: true;
 };
+
+/** New words for the same key, shown and waiting to be noted. */
+export type NextWords = {
+  words: string[];
+  /** The tag of the envelope they replace, null when the server had none. */
+  replaces: string | null;
+  /** They were noted and sent, and no answer has settled it. */
+  sent?: boolean;
+};
+
+/** One Pocket's entry; no `words` when only new ones are here. */
+type Entry = Omit<KeptPhrase, "next"> & { next?: NextWords };
 
 type Sealed = { wrappingKey: CryptoKey; nonce: Uint8Array; sealed: Uint8Array };
 
@@ -42,7 +57,7 @@ const aadOf = (pocketId: Id) =>
 export class PhraseVault {
   private readonly idb: IDBFactory;
   private readonly crypto: Crypto;
-  private readonly memory = new Map<Id, KeptPhrase>();
+  private readonly memory = new Map<Id, Entry>();
   private readonly session: BrowserSession;
   private db: Promise<IDBDatabase> | null = null;
 
@@ -63,7 +78,7 @@ export class PhraseVault {
     await this.signOuts(pocketId);
   }
 
-  /** Keeps the words. Throws `SignedOutError`, nothing kept, once this browser signed out. */
+  /** Keeps the words, in place of the whole entry. Throws `SignedOutError`, nothing kept, once this browser signed out. */
   async keep(
     pocketId: Id,
     words: readonly string[],
@@ -71,14 +86,21 @@ export class PhraseVault {
       remember,
       noted = false,
       doubted = false,
-    }: { remember: boolean; noted?: boolean; doubted?: boolean },
+      next,
+    }: {
+      remember: boolean;
+      noted?: boolean;
+      doubted?: boolean;
+      next?: NextWords;
+    },
   ): Promise<void> {
     this.session.check(pocketId);
     const signOuts = await this.signOuts(pocketId);
-    const kept: KeptPhrase = {
+    const kept: Entry = {
       words: [...words],
       noted,
       ...(doubted ? { doubted } : {}),
+      ...(next ? { next } : {}),
     };
     if (!remember) {
       // In memory before the stored ones go: never in neither.
@@ -120,22 +142,49 @@ export class PhraseVault {
     pocketId: Id,
     { remember }: { remember: boolean },
   ): Promise<void> {
-    const kept = await this.read(pocketId);
+    const kept = await this.entry(pocketId);
     if (kept) await this.keep(pocketId, kept.words, { ...kept, remember });
   }
 
   /** Marks the words as to check, or as good again. */
   async doubt(pocketId: Id, doubted: boolean): Promise<void> {
-    const kept = await this.read(pocketId);
-    if (!kept || (kept.doubted ?? false) === doubted) return;
+    const kept = await this.entry(pocketId);
+    if (!kept?.words.length || (kept.doubted ?? false) === doubted) return;
     const remember = !this.memory.has(pocketId);
     await this.keep(pocketId, kept.words, { ...kept, remember, doubted });
   }
 
   /** This Pocket's words on this browser, or null. */
   async read(pocketId: Id): Promise<KeptPhrase | null> {
+    const entry = await this.entry(pocketId);
+    if (!entry?.words.length) return null;
+    const { next: _, ...kept } = entry;
+    return { ...kept, words: [...kept.words] };
+  }
+
+  /** The new words waiting beside them, or null. */
+  async next(pocketId: Id): Promise<NextWords | null> {
+    return (await this.entry(pocketId))?.next ?? null;
+  }
+
+  /** Puts them there, or takes them away; the words in use stay as they are. */
+  async setNext(
+    pocketId: Id,
+    next: NextWords | null,
+    { remember }: { remember: boolean },
+  ): Promise<void> {
+    const kept = await this.entry(pocketId);
+    if (!next && !kept?.words.length) return this.forget(pocketId);
+    await this.keep(pocketId, kept?.words ?? [], {
+      ...kept,
+      remember,
+      next: next ?? undefined,
+    });
+  }
+
+  private async entry(pocketId: Id): Promise<Entry | null> {
     const held = this.memory.get(pocketId);
-    if (held) return { ...held, words: [...held.words] };
+    if (held) return held;
     const db = await this.database();
     const entry = (await requestResult(
       db.transaction([STORE], "readonly").objectStore(STORE).get(pocketId),
@@ -151,13 +200,9 @@ export class PhraseVault {
         entry.wrappingKey,
         buf(entry.sealed),
       );
-      const kept = JSON.parse(utf8Decode(new Uint8Array(plain))) as KeptPhrase;
-      return Array.isArray(kept.words) && kept.words.length === 12
-        ? {
-            words: kept.words,
-            noted: kept.noted === true,
-            ...(kept.doubted === true ? { doubted: true } : {}),
-          }
+      const kept = JSON.parse(utf8Decode(new Uint8Array(plain))) as Entry;
+      return kept.words?.length === 12 || kept.next
+        ? { ...kept, noted: kept.noted === true }
         : null;
     } catch {
       return null;
@@ -166,8 +211,8 @@ export class PhraseVault {
 
   /** _C’est noté_, or the kit printed: the banner goes. */
   async markNoted(pocketId: Id): Promise<void> {
-    const kept = await this.read(pocketId);
-    if (!kept) return;
+    const kept = await this.entry(pocketId);
+    if (!kept?.words.length) return;
     const remembered = !this.memory.has(pocketId);
     await this.keep(pocketId, kept.words, {
       ...kept,

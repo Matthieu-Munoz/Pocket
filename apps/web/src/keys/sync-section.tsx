@@ -28,10 +28,8 @@ import { Dialog } from "@/ui/system/dialog";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { changeWords } from "./envelope";
 import { envelopeDeps, useKeysDevice } from "./gate";
 import { KEY_ERRORS, keysErrorMessage, useOlderServerKey } from "./key-errors";
-import { remembersKey } from "./remember";
 import { usePhrase } from "./use-phrase";
 import { useWordsCheck } from "./words-check";
 
@@ -43,10 +41,6 @@ const USE_DATE = "Utiliser cette date";
 export function SyncSection() {
   const device = useKeysDevice();
   const kept = usePhrase(device?.pocketId ?? null);
-  // Words changed on another device stop showing _Notés_ (Y5): checked
-  // against the Pocket's envelope now and each time the page comes back;
-  // `usePhrase` reads them again when the check marks them (_À vérifier_).
-  useWordsCheck(device?.pocketId ?? null);
   const router = useRouter();
   const snackbar = useSnackbar();
   const online = useOnline();
@@ -61,6 +55,10 @@ export function SyncSection() {
   const doubtedDate = useStoreSelect((s) => s.sync?.doubtedDate ?? null);
   const { confirmDate, dataKey } = useStoreActions();
   const olderServerKey = useOlderServerKey();
+  // Words changed on another device stop showing _Notés_ (Y5): checked
+  // against the Pocket's envelope now and each time the page comes back;
+  // `usePhrase` reads them again when the check marks them (_À vérifier_).
+  useWordsCheck(device?.pocketId ?? null, dataKey, snackbar.show);
 
   const openSheet = useOpenSyncSheet();
   const waits = useSyncStatus();
@@ -70,16 +68,15 @@ export function SyncSection() {
     if (!device) return;
     setBusy(true);
     try {
-      // The words kept first, then their envelope (envelope.ts).
-      const deps = envelopeDeps();
-      await changeWords(
+      const { startNewWords } = await import("./new-words");
+      const next = await startNewWords(
         // The key as this tab has it: maybe not remembered.
-        { ...deps, keys: { keep: deps.keys.keep, recall: dataKey } },
+        { ...envelopeDeps(), keys: { recall: dataKey } },
         device.pocketId,
-        { remember: remembersKey(device.pocketId) },
       );
       setAsking(false);
-      router.push("/phrase");
+      if ("say" in next) snackbar.show(next.say);
+      else router.push(next.go);
     } catch (error) {
       snackbar.show(keysErrorMessage(error));
     } finally {

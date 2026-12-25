@@ -7,6 +7,12 @@ const kept = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push() {}, replace() {} }),
 }));
+vi.mock("@/local", () => ({
+  useStoreActions: () => ({ dataKey: async () => null }),
+}));
+vi.mock("@/ui/system/snackbar", () => ({
+  useSnackbar: () => ({ show() {} }),
+}));
 vi.mock("./gate", () => ({ useKeysDevice: () => null }));
 vi.mock("./use-phrase", () => ({
   phraseChanged() {},
