@@ -793,6 +793,43 @@ describe("Planning a sign-out by mode", () => {
     ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
   });
 
+  it("new words not in place yet: finished first when the server can be asked, else said, with SUPPRIMER", async () => {
+    let waits: "unsure" | null = "unsure";
+    const finishWords = vi.fn(async () => {
+      waits = null;
+    });
+    const over = { finishWords, wordsWait: async () => waits };
+    const offline = await planSignOut(port(over), { canPush: false });
+    expect(finishWords).not.toHaveBeenCalled();
+    expect(offline).toMatchObject({ waits: "unsure" });
+    expect(needsTypedConfirmation(offline)).toBe(true);
+    const through = await planSignOut(port(over), { canPush: true });
+    expect(finishWords).toHaveBeenCalledOnce();
+    expect(through).not.toHaveProperty("waits");
+    expect(needsTypedConfirmation(through)).toBe(false);
+    // Neither the try nor what is kept answers: both sets are to keep.
+    const no = async () => {
+      throw new Error("keystore");
+    };
+    expect(
+      await planSignOut(port({ finishWords: no, wordsWait: no }), {
+        canPush: true,
+      }),
+    ).toMatchObject({ waits: "unsure" });
+  });
+
+  it("the data home counts what was set aside here and never sent", async () => {
+    const mode = async () => ({ syncMode: "local" as const, dataHome: true });
+    const plan = (n: number) =>
+      planSignOut(port({ mode, leftAside: async () => n }), { canPush: true });
+    expect(await plan(2)).toEqual({
+      kind: "dataHome",
+      canBackUp: false,
+      aside: 2,
+    });
+    expect(await plan(0)).toEqual({ kind: "dataHome", canBackUp: false });
+  });
+
   it("rows kept aside: SUPPRIMER; other devices: as the server lists them, else not known", async () => {
     const plan = (over: Partial<LocalDataPort>, canPush = true) =>
       planSignOut(port(over), { canPush });

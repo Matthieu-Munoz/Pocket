@@ -346,7 +346,7 @@
     "digest": "48234a368862b3a5a297e38b33ed6f9588afc497982bc46db9ad02f17acfe8f6"
   },
   "apps/mobile/src/keys/index.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "navigation.header.keep-the-page-colour",
       "controls.button.press",
@@ -354,12 +354,13 @@
       "controls.row.add",
       "controls.row.receive",
       "controls.row.remove",
-      "controls.message.open"
+      "controls.message.open",
+      "controls.value.update"
     ],
-    "reason": "The switch's line reads en pause while the notice says so, and the new words' page opens at another step; same movement",
-    "evidence": "sync-section.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: Réglages; the paused line not opened on a device.",
+    "reason": "The words' row has one more value, En attente; the shared snackbar says when new words are in place",
+    "evidence": "sync-section.test.tsx. Emulator API 37, debug build, 25 Dec 2026: row, snackbar and the paused line at rest, light. Movement not filmed, no reduced-motion or screen reader check.",
     "area": "controls",
-    "digest": "a82afc5f5598a00e483d97c6876d14ed2012f61dd821e0f75d7c80e9bc78df8e"
+    "digest": "95816c70dba061060728bf8ccc4a535ef67a6d5471149805cc48058badd91b99"
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
@@ -448,10 +449,10 @@
       "controls.secret.leave",
       "controls.save.refused"
     ],
-    "reason": "New words take effect at C'est noté: the button waits with the shared loading state, a refusal opens the shared note over it; words to check have no print nor button. No new movement",
-    "evidence": "PhraseScreen.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: words left, asked again, sent with the server cut and at the next launch (secured page, captures black). The note over the button came after that run and is only unit tested. Movement not filmed, no screen reader check.",
+    "reason": "The page stays until the new words open the budget, the shared note over its button saying which words count; same movement",
+    "evidence": "PhraseScreen.test.tsx. Emulator API 37, debug build, 25 Dec 2026: both notes over the button read in the accessibility tree, with the server refusing or not answering (secured page, captures black). Movement not filmed, no screen reader check.",
     "area": "recovery",
-    "digest": "205e3b0b7cc1790db36bedc9f84348dcfcffca92a1ccc3f4aa0d01317a25e634"
+    "digest": "7931a2dc5f06f183e51f9e51ee35d70467e2bdd323050bf967eecd71304cf69d"
   },
   "apps/mobile/src/keys/screens/ScanScreen.tsx": {
     "decision": "extend",
@@ -558,15 +559,15 @@
     "baseline": true
   },
   "apps/mobile/src/sync-mode/ElsewhereScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.button.press"
     ],
-    "reason": "The deletion's sheet counts what would be lost, with its typed word; the sheet's own movement",
-    "evidence": "ElsewhereScreen.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026 and dark: the sheet at rest. Movement not filmed, no screen reader check.",
+    "reason": "The deletion's sheet has one more paragraph when new words wait; same sheet and movement",
+    "evidence": "ElsewhereScreen.test.tsx. This sheet was not opened on a device in this state; the sign-out's, with the same line, was (light, dark).",
     "area": "sync",
-    "digest": "74ea94378d95890986a3b699f3df3ad69454b7711fd97abadb03b6344291300d"
+    "digest": "57dd99f8cce34f39a5dd9d4c38f1907f18b4898fbfa8367a98f078009a2f5ac2"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "reuse",
@@ -583,10 +584,10 @@
       "controls.message.open",
       "controls.button.press"
     ],
-    "reason": "The backup asks for the 12 words on their own page when they aren't kept; no movement changes",
-    "evidence": "BackupScreens.test.tsx, TurnOffScreen.test.tsx; emulator: backup saved in the turn-off steps with the words kept. The typed-words way was not opened on a device.",
+    "reason": "Step 3's native dialog has one more paragraph when changes were set aside here; its own movement",
+    "evidence": "TurnOffScreen.test.tsx. Not opened on a device in this state.",
     "area": "sync",
-    "digest": "3d71f72cb55f6632cee6fbc2562a1889671ff78134fe45c8734f38a049c07122"
+    "digest": "f63e4c2c39ae2e39bc7b1f5656f2bf818e7b28ddbb076dc848dfbd8dfbd3f37b"
   },
   "apps/mobile/src/sync-mode/UploadScreen.tsx": {
     "decision": "extend",

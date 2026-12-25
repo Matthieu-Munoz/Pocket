@@ -105,6 +105,15 @@ describe("the deletion's sheet", () => {
     ]);
   });
 
+  it("says which words to keep while new ones aren't in place", () => {
+    const one = { unsent: 0, aside: 0, words: false };
+    expect(deletionBody({ ...one, waits: "unsure" }, true)).toEqual([
+      FIRST,
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",
+    ]);
+    expect(deletionBody({ ...one, waits: null }, true)).toEqual([FIRST]);
+  });
+
   it("a deletion that removed nothing says so first", () => {
     expect(
       deletionBody({ unsent: 0, aside: 0, words: false }, true, true)[0],
