@@ -330,7 +330,7 @@ export function KitPage({ fresh = false }: { fresh?: boolean }) {
       </div>
       <NotInPlace
         note={waiting ? NEW_WORDS.printed : null}
-        className="print:hidden"
+        className={cx("print:hidden", waiting && "mb-4")}
       />
       <p className="flex items-center gap-2">
         <PocketGlyph tone="onSurface" className="h-6 w-auto" />

@@ -4509,7 +4509,7 @@
     "reason": "The line over the buttons and the kit's own use the approved reveal; the button waits with the approved pending state.",
     "evidence": "e2e/keys.spec.ts and tabs.spec.ts; shots at 390 and 1280, light and dark",
     "area": "recovery",
-    "digest": "2e0346a728955f50dd339be7a5b9becad3ca084b68ef4d618b36af98ce9876cb"
+    "digest": "ace53b8a587606dc231e2f238b02fdd8e88368f212504967441fa6893113d783"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",

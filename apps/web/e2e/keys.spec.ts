@@ -63,6 +63,7 @@ async function shoot(page: Page, name: string) {
           page.locator("[data-pairing-code]"),
           page.locator("input"),
           page.getByRole("list", { name: "Tes 12 mots" }),
+          page.locator(".pocket-kit ol"),
         ],
         path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
