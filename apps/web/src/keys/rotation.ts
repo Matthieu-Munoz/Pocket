@@ -78,7 +78,7 @@ type RotationApi = Pick<
 >;
 
 /** `madeWords`: this rotation made new words (in the vault, not here). */
-type Saved = {
+export type Saved = {
   epoch: number;
   step: RotationStep;
   uploaded: number;
@@ -89,7 +89,7 @@ type Saved = {
 // The rotation's key as this browser keeps its data key: remembered, or in
 // this tab's memory only (one store for the tab, so a resume finds it).
 let tabKeys: KeyStore | null = null;
-const rotationKeys = () => {
+export const rotationKeys = () => {
   tabKeys ??= new KeyStore();
   return tabKeys;
 };
@@ -141,7 +141,7 @@ export async function saveRotation(
  * A rotation whose key only this tab holds says so for as long as the tab
  * lives, by a lock: another tab finds the saved step and not its key.
  */
-const hereLock = (pocketId: Id) => `pocket-rotation-here-${pocketId}`;
+export const hereLock = (pocketId: Id) => `pocket-rotation-here-${pocketId}`;
 let letGo: (() => void) | null = null;
 async function holdHere(pocketId: Id): Promise<void> {
   const locks = (globalThis.navigator as Navigator | undefined)?.locks;
@@ -158,33 +158,6 @@ async function holdHere(pocketId: Id): Promise<void> {
       )
       .catch(() => held());
   });
-}
-
-/**
- * The epoch of a rotation begun here whose key went with its tab (_Se
- * souvenir_ unchecked), or null. Its key never came to anything: before the
- * commit no one else has it, and after it the noted words open the budget.
- */
-export async function lostRotation(
-  pocketId: Id,
-  keys: KeyStore = rotationKeys(),
-): Promise<number | null> {
-  const raw = localStorage.getItem(stateKey(pocketId));
-  if (!raw || (await keys.recall(keyIdOf(pocketId)))) return null;
-  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
-  const elsewhere =
-    (await locks?.request(
-      hereLock(pocketId),
-      { ifAvailable: true },
-      async (lock) => lock === null,
-    )) ?? false;
-  if (elsewhere) return null;
-  try {
-    const { epoch } = JSON.parse(raw) as Saved;
-    return Number.isInteger(epoch) ? epoch : null;
-  } catch {
-    return null;
-  }
 }
 
 /**
@@ -253,7 +226,10 @@ export async function switchWebKey(
  * (`KeySwitchStore`): the records as this tab reads them, and all the
  * leader's store holds, the rows no tab can read included.
  */
-function storeForSwitch(pocketId: Id, read: () => LocalStoreHandle | null) {
+export function storeForSwitch(
+  pocketId: Id,
+  read: () => LocalStoreHandle | null,
+) {
   return {
     records: () => {
       const state = read()?.state;
@@ -446,7 +422,7 @@ export function runWebRotation(input: {
   return run;
 }
 
-const wordsHere = () => ({
+export const wordsHere = () => ({
   provider,
   api,
   vault: phraseVault(),
@@ -454,7 +430,10 @@ const wordsHere = () => ({
 });
 
 /** The words made here, kept from now on as the browser keeps its key (_Se souvenir_). */
-async function wordsFollow(pocketId: Id, remember: boolean): Promise<void> {
+export async function wordsFollow(
+  pocketId: Id,
+  remember: boolean,
+): Promise<void> {
   await phraseVault().follow(pocketId, { remember });
   phraseChanged();
 }
@@ -495,45 +474,4 @@ export async function unlockWebStore(input: {
   await checkHeldWords(wordsHere(), input.pocketId, input.opened).catch(
     () => {},
   );
-}
-
-/**
- * This browser's key went stale and the new one came (pairing, the 12
- * words): everything its store holds goes up under the new key, the words
- * it keeps are checked against the new key's envelope, then the store starts
- * again under it. A key older than the one it holds is refused before
- * anything is sent (`OlderKeyError`).
- */
-export async function moveWebStore(input: {
-  pocketId: Id;
-  key: { dataKey: Uint8Array; epoch: number };
-  remember: boolean;
-  opened?: readonly string[];
-  read: () => LocalStoreHandle | null;
-}): Promise<void> {
-  // The store's records go up, then it switches in place (`read`'s store).
-  const { moveToNewKey } = await import("./rotation-operations");
-  await moveToNewKey(
-    {
-      provider,
-      api,
-      pocketId: input.pocketId,
-      ...storeForSwitch(input.pocketId, input.read),
-      ...heldWords(wordsHere(), input.pocketId, input.opened),
-      switchKey: async (key, seed) => {
-        await switchWebKey(
-          input.pocketId,
-          key,
-          seed,
-          { remember: input.remember },
-          input.read(),
-        );
-      },
-    },
-    input.key,
-  );
-  // One of this browser's own that waited for its words was for the key that
-  // went: neither goes on.
-  if (wordsWait(input.pocketId)) await saveRotation(input.pocketId, null);
-  await wordsFollow(input.pocketId, input.remember).catch(() => {});
 }

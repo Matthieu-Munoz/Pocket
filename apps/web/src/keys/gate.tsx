@@ -58,7 +58,6 @@ import { deviceKeyCookie } from "./device-cookie";
 import { DeviceKeyStore } from "./device-key";
 import {
   changedElsewhere,
-  clearRefusedEnvelope,
   type EnvelopeDeps,
   startNewPocketOnce,
   uploadPendingEnvelope,
@@ -73,12 +72,7 @@ import {
   unanswered,
 } from "./gate-logic";
 import { remembersKey } from "./remember";
-import {
-  moveWebStore,
-  runWebRotation,
-  savedRotation,
-  unlockWebStore,
-} from "./rotation";
+import { runWebRotation, savedRotation, unlockWebStore } from "./rotation";
 import { noteThisBrowser } from "./this-browser";
 import type { OnKey, OtherCopy } from "./unlock";
 import { phraseChanged, usePhrase } from "./use-phrase";
@@ -464,11 +458,10 @@ function Lock({
   useEffect(() => {
     if (needs && synced)
       loadLaunch()
-        .then(({ holdsKey }) => holdsKey(latest(), needs))
-        .then(
-          (held) => held && setRound((n) => n + 1),
-          () => {},
-        );
+        .then(async (launch) => {
+          if (await launch.holdsKey(latest(), needs)) setRound((n) => n + 1);
+        })
+        .catch(() => {});
   }, [needs, synced, latest]);
   const modeRef = useRef(mode);
   modeRef.current = mode;
@@ -566,6 +559,7 @@ function Lock({
         }
         // Everything this store holds goes up under the new key, then the
         // store starts again under it, in place.
+        const { moveWebStore } = await loadLaunch();
         await moveWebStore({
           pocketId,
           key,
@@ -573,9 +567,7 @@ function Lock({
           opened,
           read: latest,
         });
-        // Switched in place: the store is open under the new key. A
-        // refused first envelope's hold goes with the old key.
-        clearRefusedEnvelope(localStorage, pocketId);
+        // Switched in place: the store is open under the new key.
         syncRef.current();
         sessionStorage.removeItem(STALE_KEY);
         setView({ kind: "none" });

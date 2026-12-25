@@ -72,7 +72,6 @@ vi.mock("@/lib/api", () => ({
 }));
 
 const {
-  moveWebStore,
   runWebRotation,
   saveRotation,
   savedRotation,
@@ -80,6 +79,7 @@ const {
   switchWebKey,
   WordsToNoteError,
 } = await import("./rotation");
+const { moveWebStore } = await import("./move-store");
 const { PhraseVault, phraseVault } = await import("./vault");
 const { noteRemember } = await import("./remember");
 const { pageSession } = await import("@/local/browser-session");

@@ -67,19 +67,6 @@ const REFUSED = REFUSED_ENVELOPE;
 const refusedError = () =>
   new ApiError(409, "conflict", CONFLICT_MESSAGES.envelopeChanged);
 
-/**
- * The records moved under the Pocket's key (pairing over a refused first
- * envelope): the push may go again.
- */
-export function clearRefusedEnvelope(
-  storage: Pick<Storage, "getItem" | "removeItem">,
-  pocketId: Id,
-): void {
-  if (storage.getItem(pendingEnvelope(pocketId)) === REFUSED) {
-    storage.removeItem(pendingEnvelope(pocketId));
-  }
-}
-
 /** Whether the relay holds an envelope of `epoch` these words open (an upload that landed). */
 export async function wordsOpenStored(
   d: Pick<EnvelopeDeps, "api" | "provider">,

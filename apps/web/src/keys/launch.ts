@@ -20,7 +20,7 @@ import {
   startRotation,
 } from "@pocket/shared";
 import { api } from "@/lib/api";
-import type { LocalStoreHandle } from "@/local";
+import type { KeyStore, LocalStoreHandle } from "@/local";
 import {
   changedElsewhere,
   type EnvelopeDeps,
@@ -30,8 +30,10 @@ import { staleKey, unanswered } from "./gate-logic";
 import { keysErrorMessage, noteOlderServerKey } from "./key-errors";
 import { NEW_WORDS } from "./new-words-copy";
 import {
-  lostRotation,
+  hereLock,
+  rotationKeys,
   runWebRotation,
+  type Saved,
   savedRotation,
   saveRotation,
   takeDoneLater,
@@ -39,6 +41,7 @@ import {
 } from "./rotation";
 import {
   rotationCommitted,
+  rotationKeyId,
   rotationStateItem,
   rotationWords,
   wordsWait,
@@ -58,6 +61,7 @@ type LaunchDeps = {
 };
 
 export { holdsKey, watchKey } from "./key-watch";
+export { moveWebStore } from "./move-store";
 
 /**
  * `stale`: the account's state when this browser needs the Pocket's new key,
@@ -96,6 +100,33 @@ async function settleWords(d: LaunchDeps): Promise<void> {
   const keys = { recall: () => d.store().dataKey() };
   const said = await settleNewWords({ ...d.envelope, keys }, d.pocketId);
   if (said) d.say(said);
+}
+
+/**
+ * The epoch of a rotation begun here whose key went with its tab (_Se
+ * souvenir_ unchecked), or null. Its key never came to anything: before the
+ * commit no one else has it, and after it the noted words open the budget.
+ */
+export async function lostRotation(
+  pocketId: Id,
+  keys: KeyStore = rotationKeys(),
+): Promise<number | null> {
+  const raw = localStorage.getItem(rotationStateItem(pocketId));
+  if (!raw || (await keys.recall(rotationKeyId(pocketId)))) return null;
+  const locks = (globalThis.navigator as Navigator | undefined)?.locks;
+  const elsewhere =
+    (await locks?.request(
+      hereLock(pocketId),
+      { ifAvailable: true },
+      async (lock) => lock === null,
+    )) ?? false;
+  if (elsewhere) return null;
+  try {
+    const { epoch } = JSON.parse(raw) as Saved;
+    return Number.isInteger(epoch) ? epoch : null;
+  } catch {
+    return null;
+  }
 }
 
 /** `none`: nothing to resume, or another key passed it; `waits`: for its words to be noted. */

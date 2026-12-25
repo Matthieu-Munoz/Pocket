@@ -16,12 +16,12 @@ import {
   pushHeld,
 } from "@/local/first-envelope";
 import {
-  clearRefusedEnvelope,
   type EnvelopeDeps,
   startNewPocket,
   startNewPocketOnce,
   uploadPendingEnvelope,
 } from "./envelope";
+import { clearRefusedEnvelope } from "./move-store";
 import { checkWords } from "./new-words";
 
 const noItems = { getItem: () => null };
