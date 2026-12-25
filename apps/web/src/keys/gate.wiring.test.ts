@@ -296,6 +296,17 @@ describe("another device changed the key, and there is nothing to send here", ()
     await shown();
     await p.locator("[data-pairing-code]").waitFor();
     expect(await p.locator("#budget").isVisible()).toBe(false);
+    // Added in another tab: the store syncs under the new key in all of them.
+    const synced = (held: number, minute: number) =>
+      p.evaluate(`{
+        window.heldKey = { epoch: ${held}, proof: "${"A".repeat(43)}" };
+        store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:0${minute}:00.000Z" } });
+      }`);
+    await synced(2, 1);
+    await p.waitForTimeout(300);
+    expect(await p.locator("#budget").isVisible()).toBe(false);
+    await synced(3, 2);
+    await expect.poll(() => p.locator("#budget").isVisible()).toBe(true);
   });
 });
 

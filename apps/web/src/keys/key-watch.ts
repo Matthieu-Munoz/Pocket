@@ -2,25 +2,41 @@
 // for a browser with nothing to send (no push tells it). One of the browser's
 // shown tabs asks, five minutes apart at most, and tells the others; a page
 // shown again reads it by itself (`SyncModeGate`).
-import type { Id } from "@pocket/shared";
+import type { Id, MeResponse } from "@pocket/shared";
+import type { LocalStoreHandle } from "@/local";
 
 export const KEY_AGAIN_MS = 5 * 60_000;
 
-/** `ask` reads the Pocket's epoch, `known` is the last one this page read. Returns the stop. */
+/** The last `GET me` of the page, and a way to read it again (`useSyncMode`). */
+type Mode = { me: MeResponse | null; recheck(): Promise<MeResponse> } | null;
+
+const SILENT: ReadonlySet<string | undefined> = new Set([
+  undefined,
+  "offline",
+  "off",
+  "signedOut",
+]);
+
+/** Whether this browser holds the key of `epoch`, or a later one's. */
+export const holdsKey = async (store: LocalStoreHandle, epoch: number) =>
+  ((await store.heldKey())?.epoch ?? 0) >= epoch;
+
+/** Returns the stop. Nothing is asked offline, signed out or with sync off. */
 export function watchKey(
   pocketId: Id,
-  ask: () => Promise<number>,
-  known: () => number | undefined,
+  store: () => Pick<LocalStoreHandle, "sync">,
+  mode: () => Mode,
   page: Document = document,
 ): () => void {
   const name = `pocket-key-watch-${pocketId}`;
   const channel = new BroadcastChannel(name);
   const shown = () => page.visibilityState === "visible";
+  const ask = async () => (await mode()?.recheck())?.pocket.keyEpoch;
   let askedAt = Date.now();
   let turn: AbortController | null = null;
   channel.onmessage = ({ data }) => {
     askedAt = Date.now();
-    if (shown() && data !== known()) ask().catch(() => {});
+    if (shown() && data !== mode()?.me?.pocket.keyEpoch) ask().catch(() => {});
   };
 
   /** This tab's turn: until it is hidden, or gone. */
@@ -32,7 +48,11 @@ export function watchKey(
         timer = setTimeout(
           async () => {
             askedAt = Date.now();
-            if (navigator.onLine)
+            if (
+              navigator.onLine &&
+              !SILENT.has(store().sync?.state) &&
+              mode()?.me?.pocket.syncMode === "cloud"
+            )
               await ask()
                 .then((epoch) => channel.postMessage(epoch))
                 .catch(() => {});

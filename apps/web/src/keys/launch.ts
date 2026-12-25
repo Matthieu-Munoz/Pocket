@@ -57,7 +57,7 @@ type LaunchDeps = {
   say(message: string): void;
 };
 
-export { watchKey } from "./key-watch";
+export { holdsKey, watchKey } from "./key-watch";
 
 /**
  * `stale`: the account's state when this browser needs the Pocket's new key,

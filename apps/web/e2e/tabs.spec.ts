@@ -278,13 +278,11 @@ test("a key changed on another browser: two tabs ask for it, the words typed in 
   await expect(others.first()).toBeVisible();
   await removeLost(first);
   await expect(first.getByText(CHANGED)).toBeVisible({ timeout: 60_000 });
-  // Open with nothing to send: looked at again, it finds out by itself.
-  await second.evaluate(() =>
-    document.dispatchEvent(new Event("visibilitychange")),
-  );
-  await expect(second.getByRole("heading", { name: ADD_TITLE })).toBeVisible();
-  await second.goto("/plan");
-  await third.goto("/plan");
+  // Open with nothing to send: looked at again, each finds out by itself.
+  for (const page of [second, third])
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange")),
+    );
   const removed = (p: Page) => p.url().includes("/unlock?etat=retire");
   await expect
     .poll(() => [second, third].filter(removed).length, { timeout: 15_000 })

@@ -9,6 +9,8 @@ type Page = {
   stop(): void;
 };
 let epoch = 1;
+let state = "idle";
+let syncMode = "cloud";
 let hidden = new Set<EventTarget>();
 
 /** A tab: its document, and what its `GET me` answers. */
@@ -18,15 +20,20 @@ function tab(): Page {
     get: () => (hidden.has(doc) ? "hidden" : "visible"),
   });
   const page = { asked: 0 };
-  let known = epoch;
+  const answer = () => ({ pocket: { keyEpoch: epoch, syncMode } });
+  let me = answer();
   const stop = watchKey(
     "p" as never,
-    async () => {
-      page.asked++;
-      known = epoch;
-      return epoch;
-    },
-    () => known,
+    () => ({ sync: { state } }) as never,
+    () =>
+      ({
+        me,
+        recheck: async () => {
+          page.asked++;
+          me = answer();
+          return me;
+        },
+      }) as never,
     doc,
   );
   return Object.assign(page, {
@@ -42,6 +49,8 @@ function tab(): Page {
 beforeEach(() => {
   vi.useFakeTimers();
   epoch = 1;
+  state = "idle";
+  syncMode = "cloud";
   hidden = new Set();
   const held = new Set<string>();
   const queue: (() => void)[] = [];
@@ -131,4 +140,24 @@ it("nothing asked without a connection, and it goes on after", async () => {
   Object.assign(navigator, { onLine: true });
   await pass(KEY_AGAIN_MS);
   expect(page.asked).toBe(1);
+});
+
+it.each(["offline", "off", "signedOut"])(
+  "nothing asked while the sync is %s, and it goes on after",
+  async (stopped) => {
+    const page = tab();
+    state = stopped;
+    await pass(2 * KEY_AGAIN_MS);
+    expect(page.asked).toBe(0);
+    state = "idle";
+    await pass(KEY_AGAIN_MS);
+    expect(page.asked).toBe(1);
+  },
+);
+
+it("nothing asked with sync off", async () => {
+  syncMode = "local";
+  const page = tab();
+  await pass(2 * KEY_AGAIN_MS);
+  expect(page.asked).toBe(0);
 });

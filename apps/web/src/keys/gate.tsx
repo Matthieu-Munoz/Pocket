@@ -459,32 +459,34 @@ function Lock({
     if (known.current && epoch !== known.current) setRound((n) => n + 1);
     known.current = epoch;
   }, [epoch]);
-  const watching =
-    useStoreSelect(
-      (s) =>
-        s.phase === "ready" &&
-        !!s.sync &&
-        !["offline", "off", "signedOut"].includes(s.sync.state),
-    ) && mode?.me?.pocket.syncMode === "cloud";
+  // Asking for the new key: another tab brought it, once the store syncs under it.
+  const needs = view.kind === "stale" && view.me.pocket.keyEpoch;
   useEffect(() => {
-    if (!watching || !recheckMode) return;
-    let stop: (() => void) | null | undefined;
+    if (needs && synced)
+      loadLaunch()
+        .then(({ holdsKey }) => holdsKey(latest(), needs))
+        .then(
+          (held) => held && setRound((n) => n + 1),
+          () => {},
+        );
+  }, [needs, synced, latest]);
+  const modeRef = useRef(mode);
+  modeRef.current = mode;
+  useEffect(() => {
+    if (!ready) return;
+    let live = true;
+    let stop = () => {};
     loadLaunch().then(
       ({ watchKey }) => {
-        if (stop === null) return;
-        stop = watchKey(
-          pocketId,
-          async () => (await recheckMode()).pocket.keyEpoch,
-          () => known.current,
-        );
+        if (live) stop = watchKey(pocketId, latest, () => modeRef.current);
       },
       () => {},
     );
     return () => {
-      stop?.();
-      stop = null;
+      live = false;
+      stop();
     };
-  }, [watching, recheckMode, pocketId]);
+  }, [ready, pocketId, latest]);
   const waits = usePhrase(pocketId)?.waits !== undefined;
   useEffect(() => {
     if (waits) setRound((n) => n + 1);

@@ -4501,10 +4501,10 @@
       "controls.button.cancel",
       "controls.secret.leave"
     ],
-    "reason": "The usual page of a browser to add again, sooner; nothing new moves",
-    "evidence": "Read against the offline previews; gate.wiring.test.ts and stakes.wiring.test.ts in Chromium; key-watch.test.ts; e2e tabs",
+    "reason": "The usual page of a browser to add again, sooner, and gone once another tab brought the key; nothing new moves",
+    "evidence": "Read against the offline previews; gate.wiring.test.ts in Chromium; key-watch.test.ts; e2e tabs",
     "area": "devices",
-    "digest": "11bb0b682672c8de61833805e05a28dbbf2d08979a0ad985349419d911c044ce"
+    "digest": "4cfe6c2cfbfd942d0b4ad45f8a829e8d6ad49a71d51a5c5aacba936bbdd400a8"
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",
