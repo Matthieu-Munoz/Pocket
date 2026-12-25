@@ -46,7 +46,7 @@ it("closed at each step: the kept words open the budget at the next launch", asy
         await app.keys.changePhoneWords();
         shown = (await app.keys.wordsShown(key.pocketId, true))?.words ?? null;
         noted = true;
-        await app.keys.notePhoneWordsChange();
+        await app.keys.notePhoneWordsChange(shown ?? []);
         return "done" as const;
       })(),
     );
@@ -58,7 +58,12 @@ it("closed at each step: the kept words open the budget at the next launch", asy
     if (!noted) expect([n, now]).toEqual([n, words]);
     else if (now.join() !== words.join()) {
       expect([n, now]).toEqual([n, shown]);
-      if (done !== "done") landedAfterKill++;
+      if (done !== "done") {
+        landedAfterKill++;
+        expect([null, "Tes nouveaux mots remplacent les anciens."]).toContain(
+          next.keys.wordsNotice.get(),
+        );
+      }
     }
     expect((await next.sync()).state).toBe("idle");
     if (done === "done") {

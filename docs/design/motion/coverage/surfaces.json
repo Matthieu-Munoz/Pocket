@@ -316,10 +316,10 @@
   "apps/mobile/src/keys/PendingPairing.tsx": {
     "decision": "native",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "The device dialog and the launch's other dialogs only wait for the app lock; Android's dialog plays its own movement",
-    "evidence": "Emulator API 37: dialog absent under the lock, shown once unlocked, for a link and for an update. dialogs.test.tsx, pending-pairing.test.tsx. No screen reader check.",
+    "reason": "The shared snackbar says once what became of new recovery words; the dialogs are untouched",
+    "evidence": "pending-pairing.test.tsx; the snackbar not seen on a device.",
     "area": "devices",
-    "digest": "be1f7dd5513ef54e1cf44d8c7de6adb1fc5d0642de16a2107dd7d67afb422e15"
+    "digest": "69653bf11b95b91879de351e568241b857faf66044c688e1bffa9b142c0c68b2"
   },
   "apps/mobile/src/keys/WordFields.tsx": {
     "decision": "unchanged",
@@ -340,13 +340,13 @@
       "devices.field.rename-the-selected-device",
       "controls.disabled.try-an-unavailable-action"
     ],
-    "reason": "Ajouter stays disabled 1.5 s when a link opened the dialog; no new movement",
-    "evidence": "dialogs.test.tsx; emulator captures at 1 s (disabled) and 4 s (active), dark. No screen reader check.",
+    "reason": "The touch filter is asked again once the dialog's window is there; nothing drawn changes",
+    "evidence": "dialogs.test.tsx; not run on Android 10 or 11.",
     "area": "devices",
-    "digest": "a9c9723d1bd5dd9cdd878093c5bb2b645d86ad204e5d8b935614a7a5adf87a3a"
+    "digest": "48234a368862b3a5a297e38b33ed6f9588afc497982bc46db9ad02f17acfe8f6"
   },
   "apps/mobile/src/keys/index.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "navigation.header.keep-the-page-colour",
       "controls.button.press",
@@ -356,10 +356,10 @@
       "controls.row.remove",
       "controls.message.open"
     ],
-    "reason": "The rows a key can't open are counted in the switch's existing note; same movement",
-    "evidence": "sync-section.test.tsx; emulator captures of the row's notice at rest, dark and light. Opening not filmed.",
+    "reason": "The switch's line reads en pause while the notice says so, and the new words' page opens at another step; same movement",
+    "evidence": "sync-section.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: Réglages; the paused line not opened on a device.",
     "area": "controls",
-    "digest": "fa2de44ba6f39e8e95517aa846f26293a31816919d37ff54e1f4b23b3f51f8db"
+    "digest": "a82afc5f5598a00e483d97c6876d14ed2012f61dd821e0f75d7c80e9bc78df8e"
   },
   "apps/mobile/src/keys/parts.tsx": {
     "decision": "extend",
@@ -395,10 +395,10 @@
       "devices.removal.refuse",
       "controls.message.open"
     ],
-    "reason": "A key change that needs new words opens the words' screen by an ordinary push; nothing drawn changes",
-    "evidence": "DevicesScreen.test.tsx; emulator: device removed, words shown first, change followed to its end. No reduced-motion or screen reader check.",
+    "reason": "What is said of a key change that stopped; same note, snackbar and haptics",
+    "evidence": "DevicesScreen.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: device removed with the last step refused; the sentence itself changed after that run, unit tested.",
     "area": "devices",
-    "digest": "287b03cb0bc1a70d4a59ce303f98a87383c9563a3fc1f718ea515ab663202f11"
+    "digest": "2e6f8c64547fa16f4fd089ab0310591a4d50f73035e47ba022eb39bc3cc6e5f3"
   },
   "apps/mobile/src/keys/screens/FirstRunScreen.tsx": {
     "decision": "unchanged",
@@ -430,10 +430,10 @@
       "controls.value.update",
       "devices.pairing.follow-the-request"
     ],
-    "reason": "Refusals say more precisely why, in the messages already there",
-    "evidence": "error-note.test.ts, DevicesScreen.test.tsx, PairScreen.full.test.tsx, WordsEntryScreen tests; emulator: a key change followed to its end, a full Pocket said and left. Reduced motion not checked on a device.",
+    "reason": "The page follows its pairing until the key has opened the budget, then the first pull and Home as designed; same movement",
+    "evidence": "PairScreen.full.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: joined by a code, then Home. Movement not filmed.",
     "area": "devices",
-    "digest": "8fde826562951a17844578b9f16a958966d0fd8332c43e7a698db2883df0bc5b"
+    "digest": "92ce2cf250cda66e31cec152c2836eaf9a9ef1b8846cdafa23a991781f84af0c"
   },
   "apps/mobile/src/keys/screens/PhraseScreen.tsx": {
     "decision": "unchanged",
@@ -445,12 +445,13 @@
       "recovery.field.choose-jai-mes-12-mots-and-enter-words",
       "recovery.validate.correct-a-rejected-phrase",
       "controls.message.open",
-      "controls.secret.leave"
+      "controls.secret.leave",
+      "controls.save.refused"
     ],
-    "reason": "Shows a waiting change's words in the same room; nothing drawn changes",
-    "evidence": "PhraseScreen.test.tsx; emulator: words read, left, shown again and noted (the page is secured, so captures are black).",
+    "reason": "New words take effect at C'est noté: the button waits with the shared loading state, a refusal opens the shared note over it; words to check have no print nor button. No new movement",
+    "evidence": "PhraseScreen.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: words left, asked again, sent with the server cut and at the next launch (secured page, captures black). The note over the button came after that run and is only unit tested. Movement not filmed, no screen reader check.",
     "area": "recovery",
-    "digest": "186faa63a7c81813dd03a35e31617d163357f5ae2ab958c2f4ff297a51aa368e"
+    "digest": "205e3b0b7cc1790db36bedc9f84348dcfcffca92a1ccc3f4aa0d01317a25e634"
   },
   "apps/mobile/src/keys/screens/ScanScreen.tsx": {
     "decision": "extend",
@@ -527,12 +528,14 @@
       "safety.detail.ouvrir-les-reglages",
       "controls.row.add",
       "controls.row.receive",
-      "controls.row.remove"
+      "controls.row.remove",
+      "controls.button.press",
+      "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "A second text button and a sentence under the lock's title when its setting can't be read; the shared button and dialog movements",
+    "evidence": "LockScreens.test.tsx, lock-model.test.ts. Emulator API 37, debug build, light, 25 Dec 2026: unreadable setting, its question, unlocked by the phone's code, signed out; read from the accessibility tree (secured window, captures black).",
     "area": "safety",
-    "digest": "6350036c900095528b60156194f10b6589d9793038d66ccd79bfe4a1a567a2d8"
+    "digest": "1692636e781c4031ffec77d8ee2f2f57e276f696ec3d56dce594821985890e48"
   },
   "apps/mobile/src/safety/RestoreScreen.tsx": {
     "decision": "extend",
@@ -555,12 +558,15 @@
     "baseline": true
   },
   "apps/mobile/src/sync-mode/ElsewhereScreen.tsx": {
-    "decision": "unchanged",
-    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "Two fixes, no motion touched: the backup is bound and says when the 12 words come first, in the note and snackbar already there; the words page is kept out of screenshots.",
-    "evidence": "Unit tests on 24 Dec 2026: the words wait for the secured window, saved, cancelled and words-first backups (PhraseScreen, TurnOffScreen, account-model, startup, secure-window). No motion was changed, so none was filmed again.",
+    "decision": "reuse",
+    "ids": [
+      "controls.dialog.cancel-or-confirm-a-destructive-change",
+      "controls.button.press"
+    ],
+    "reason": "The deletion's sheet counts what would be lost, with its typed word; the sheet's own movement",
+    "evidence": "ElsewhereScreen.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026 and dark: the sheet at rest. Movement not filmed, no screen reader check.",
     "area": "sync",
-    "digest": "858451ee191c27ce234ffbb6b3475ecfaf9c47cab43d352ab9b200db15d5037f"
+    "digest": "74ea94378d95890986a3b699f3df3ad69454b7711fd97abadb03b6344291300d"
   },
   "apps/mobile/src/sync-mode/SyncSwitchRow.tsx": {
     "decision": "reuse",
@@ -604,10 +610,10 @@
   "apps/mobile/src/ui/account/AccountDialogs.tsx": {
     "decision": "reuse",
     "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
-    "reason": "The sign-out sheet with the typed word, with one more text button; the sheet's own movement",
-    "evidence": "account-model.test.ts, AccountDialogs.test.tsx, auth.test.ts; emulator capture of the sheet, dark. SignOutButton's and the deletion's own sheets not opened on a device; no screen reader check.",
+    "reason": "The same sign-out question, its sentences by what is known; the dialog's own movement",
+    "evidence": "account-model.test.ts, AccountDialogs.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: the sign-out question at rest. Movement not filmed, no screen reader check.",
     "area": "sign-in",
-    "digest": "92e5c9487b92ed8d36f8d0e81d73b625b1501f97dddf0419295307f5c2ec2b90"
+    "digest": "b9feed3fb0e291f67dc07013aa2fd169af073a5d476d70cd9993c1bae2f6470f"
   },
   "apps/mobile/src/ui/account/AccountSection.tsx": {
     "decision": "reuse",
@@ -618,10 +624,10 @@
       "controls.save.refused",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The sign-out sheet with the typed word, with one more text button; the sheet's own movement",
-    "evidence": "account-model.test.ts, AccountDialogs.test.tsx, auth.test.ts; emulator capture of the sheet, dark. SignOutButton's and the deletion's own sheets not opened on a device; no screen reader check.",
+    "reason": "The same sign-out question, its sentences by what is known; the dialog's own movement",
+    "evidence": "account-model.test.ts, AccountDialogs.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: the sign-out question at rest. Movement not filmed, no screen reader check.",
     "area": "accounts",
-    "digest": "bbd69b4841e671f4f89b461901faa206952f2636829e0527c3c9f0bf5d451e28"
+    "digest": "3abf08b55e812cf34742a44222e76e435581fcd03824861bd594d28e908a8e53"
   },
   "apps/mobile/src/ui/account/GoogleButton.tsx": {
     "decision": "extend",
@@ -671,10 +677,10 @@
       "settings.download.preserve-unsent-changes-before-sign-out",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The sign-out sheet with the typed word, with one more text button; the sheet's own movement",
-    "evidence": "account-model.test.ts, AccountDialogs.test.tsx, auth.test.ts; emulator capture of the sheet, dark. SignOutButton's and the deletion's own sheets not opened on a device; no screen reader check.",
+    "reason": "The same sign-out question, its sentences by what is known; the dialog's own movement",
+    "evidence": "account-model.test.ts, AccountDialogs.test.tsx. Emulator API 37, debug build, light, 25 Dec 2026: the sign-out question at rest. Movement not filmed, no screen reader check.",
     "area": "settings",
-    "digest": "06a9318b93ad5affcb7ae00234810acbcad13b1dc3634439a1569b05367728c9"
+    "digest": "1ea8999bd5bd0435bc3d10a5e8046f5c7f26afd6b8f55073af3d92afe31de647"
   },
   "apps/mobile/src/ui/accounts/AccountBalance.tsx": {
     "decision": "reuse",
@@ -8227,5 +8233,13 @@
     "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
     "area": "controls",
     "digest": "e0f9638f078650e40bc31153df8eb17bdd0dddf39266757e8911cce99a5afe42"
+  },
+  "apps/mobile/src/safety/LockedSignOut.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.dialog.cancel-or-confirm-a-destructive-change"],
+    "reason": "The lock screen's sign-out: the shared question, nothing of its own",
+    "evidence": "Emulator API 37, debug build, light, 25 Dec 2026: opened over the lock and confirmed, read from the accessibility tree. No screen reader check.",
+    "area": "safety",
+    "digest": "2f77b0ed45b6a1b745fcd5a459c3da9457ffac4425b0a22066a1889a210c33e9"
   }
 }

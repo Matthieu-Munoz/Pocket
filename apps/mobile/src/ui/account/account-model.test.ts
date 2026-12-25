@@ -141,9 +141,9 @@ describe("_Se déconnecter_'s dialog", () => {
     expect(signOutDialog({ ...plan, others: false }).body).toEqual([
       "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
     ]);
-    expect(signOutDialog(plan).body).toEqual([
-      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur, et sur tes autres appareils si tu en as.",
-    ]);
+    expect(signOutDialog(plan).body).toEqual(
+      signOutDialog({ ...plan, others: false }).body,
+    );
   });
 
   it("with rows kept aside under an older key: counted, SUPPRIMER typed", () => {

@@ -167,7 +167,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
     expect(w.puts).toEqual([]);
     // Asked again: the same ones, which may be on paper already.
     expect(await startWordsChange(w.deps)).toEqual(words);
-    await noteWordsChange(w.deps);
+    await noteWordsChange(w.deps, words);
     expect(w.puts).toHaveLength(1);
     expect(w.puts[0]?.replaces).toBe(envelopeTag(before));
     expect(await keptOpen(w)).toEqual(words);
@@ -196,14 +196,14 @@ describe("Changer mes mots de récupération (the phone)", () => {
     w.deps.api.keysEnvelopePut = async () => {
       throw new ApiError(503, "internal", "Réessaie.");
     };
-    await expect(noteWordsChange(w.deps)).rejects.toMatchObject({
+    await expect(noteWordsChange(w.deps, words)).rejects.toMatchObject({
       status: 503,
     });
     expect(await keptOpen(w)).toEqual(w.old);
     w.deps.api.keysEnvelopePut = put;
     await resumeWordsChange(w.deps);
     expect(w.puts).toEqual([]);
-    await noteWordsChange(w.deps);
+    await noteWordsChange(w.deps, words);
     expect(await keptOpen(w)).toEqual(words);
   });
 
@@ -211,7 +211,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
     const w = await world();
     const words = await startWordsChange(w.deps);
     w.loseAnswer();
-    await noteWordsChange(w.deps);
+    await noteWordsChange(w.deps, words);
     expect(await keptOpen(w)).toEqual(words);
   });
 
@@ -225,7 +225,7 @@ describe("Changer mes mots de récupération (the phone)", () => {
         w.setOffline(true);
         throw new ApiError(0, "network", "down");
       };
-      await expect(noteWordsChange(w.deps)).rejects.toBeInstanceOf(
+      await expect(noteWordsChange(w.deps, words)).rejects.toBeInstanceOf(
         WordsUnsureError,
       );
       expect((await w.deps.vault.read(POCKET))?.words).toEqual(w.old);
@@ -242,16 +242,20 @@ describe("Changer mes mots de récupération (the phone)", () => {
         });
       }
       w.deps.api.keysEnvelopePut = put;
-      await resumeWordsChange(w.deps);
+      expect(await resumeWordsChange(w.deps)).toBe(true);
       expect(await keptOpen(w)).toEqual(words);
       expect(await w.deps.pending.change(POCKET)).toBeNull();
+      // The page still there: _C’est noté_ again has nothing left to do.
+      const puts = w.puts.length;
+      await noteWordsChange(w.deps, words);
+      expect(w.puts).toHaveLength(puts);
     });
 
   it("changed on another device meanwhile: the new words go, never tried again", async () => {
     const w = await world();
-    await startWordsChange(w.deps);
+    const words = await startWordsChange(w.deps);
     await w.changeElsewhere();
-    await expect(noteWordsChange(w.deps)).rejects.toBeInstanceOf(
+    await expect(noteWordsChange(w.deps, words)).rejects.toBeInstanceOf(
       WordsChangedElsewhereError,
     );
     expect(await w.deps.pending.change(POCKET)).toBeNull();
@@ -263,9 +267,9 @@ describe("Changer mes mots de récupération (the phone)", () => {
 
   it("the key changed meanwhile: the words made for the one before go", async () => {
     const w = await world();
-    await startWordsChange(w.deps);
+    const words = await startWordsChange(w.deps);
     w.deps.key = async () => ({ ...key, epoch: 2 });
-    await expect(noteWordsChange(w.deps)).rejects.toBeInstanceOf(
+    await expect(noteWordsChange(w.deps, words)).rejects.toBeInstanceOf(
       WordsChangedElsewhereError,
     );
     expect(w.puts).toEqual([]);

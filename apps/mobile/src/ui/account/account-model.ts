@@ -96,11 +96,9 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
   const aside = plan.aside ?? 0;
   const kept = plan.keptOn
     ? signOutBodyKept(plan.keptOn)
-    : plan.others === undefined
-      ? C.signOutBodyUnsure
-      : plan.others
-        ? C.signOutBody
-        : C.signOutBodyAlone;
+    : plan.others
+      ? C.signOutBody
+      : C.signOutBodyAlone;
   const words = plan.words === true;
   const typed = unsent || words || aside > 0;
   return {

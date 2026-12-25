@@ -51,7 +51,8 @@ type CodeState =
   | { kind: "failed"; text?: string }
   /** The Pocket takes no more devices: one leaves first (its own list). */
   | { kind: "full"; text: string }
-  | { kind: "confirming" }
+  /** Its key came: the same pairing, its code gone from the page. */
+  | { kind: "confirming"; pairing: OpenPairing }
   | { kind: "syncing" };
 
 /** What the page says in place of the code, and the button under it. */
@@ -111,9 +112,14 @@ export function PairScreen() {
     }, [fresh, full]),
   );
 
+  // Followed until its key opened the budget: the page changing what it says
+  // meanwhile doesn't end it.
+  const pairing =
+    state.kind === "valid" || state.kind === "confirming"
+      ? state.pairing
+      : null;
   useEffect(() => {
-    if (state.kind !== "valid") return;
-    const { pairing } = state;
+    if (!pairing) return;
     let live = true;
     const tick = async () => {
       if (!live) return;
@@ -125,7 +131,7 @@ export function PairScreen() {
         const answer = await pollPhonePairing(pairing);
         if (!live) return;
         if (answer.status === "approved") {
-          setState({ kind: "confirming" });
+          setState({ kind: "confirming", pairing });
           await startWithHandover(answer.handover);
           // The store pulls the Pocket now: its progress, then Home.
           if (live) setState({ kind: "syncing" });
@@ -154,7 +160,7 @@ export function PairScreen() {
       live = false;
       clearTimeout(timer);
     };
-  }, [state]);
+  }, [pairing]);
 
   const openDevices = () => {
     left.current = true;

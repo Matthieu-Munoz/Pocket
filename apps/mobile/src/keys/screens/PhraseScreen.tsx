@@ -22,8 +22,8 @@ import { Button } from "@/ui/system/Button";
 import { FadeTo } from "@/ui/system/FadeTo";
 import { haptic } from "@/ui/system/haptics";
 import { useSnackbar } from "@/ui/system/snackbar";
-import { keysErrorNote, WORDS_MAY_BE_OLD, WORDS_TO_NOTE } from "../error-note";
-import { Page, Para, WordGrid } from "../parts";
+import { newWordsNote, WORDS_MAY_BE_OLD, WORDS_TO_NOTE } from "../error-note";
+import { Note, Page, Para, WordGrid } from "../parts";
 import { afterNoted, phraseAfter } from "../phrase-return";
 import {
   currentKey,
@@ -87,6 +87,8 @@ export function PhraseScreen() {
   const [none, setNone] = useState(false);
   const [printing, setPrinting] = useState(false);
   const [sending, setSending] = useState(false);
+  /** Why the new words didn't take the others' place: over the buttons. */
+  const [said, setSaid] = useState<string | null>(null);
   const noting = useRef(false);
 
   useEffect(() => {
@@ -138,20 +140,20 @@ export function PhraseScreen() {
       });
     if (kept.change) {
       setSending(true);
-      notePhoneWordsChange().then(
+      setSaid(null);
+      notePhoneWordsChange(kept.words).then(
         () => goOn(true),
         (error: unknown) => {
           setSending(false);
           haptic("reject");
-          snackbar.show({
-            message:
-              error instanceof WordsChangedElsewhereError
-                ? error.message
-                : keysErrorNote(error),
-          });
           // These words are nobody's any more.
-          if (error instanceof WordsChangedElsewhereError) goBack();
-          else noting.current = false;
+          if (error instanceof WordsChangedElsewhereError) {
+            snackbar.show({ message: error.message });
+            goBack();
+            return;
+          }
+          setSaid(newWordsNote(error));
+          noting.current = false;
         },
       );
       return;
@@ -191,7 +193,10 @@ export function PhraseScreen() {
       focusHeading
       footer={
         kept?.doubted ? null : !first ? (
-          noted
+          <>
+            <Note text={said} />
+            {noted}
+          </>
         ) : stacked ? (
           <>
             {noted}

@@ -1,10 +1,16 @@
 // The Pocket already has its 50 devices: the page says so in place of the
 // code and opens the devices, where one can be removed; back from there it
-// asks for a code again.
-import { ApiError, tooManyDevicesMessage } from "@pocket/shared";
+// asks for a code again. And a code another device approves: the key, the
+// first pull, then Home.
+import {
+  ApiError,
+  KEYS_COPY as C,
+  tooManyDevicesMessage,
+} from "@pocket/shared";
 import { createElement, type ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
+import { WrongKeyError } from "../handover";
 
 const world = vi.hoisted(() => ({
   pushed: [] as string[],
@@ -13,6 +19,11 @@ const world = vi.hoisted(() => ({
   notes: [] as unknown[],
   buttons: [] as { label: string; onPress(): void }[],
   focus: null as (() => void) | null,
+  replaced: [] as string[],
+  approved: false,
+  start: async (): Promise<void> => {
+    await new Promise((done) => setTimeout(done, 500));
+  },
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -21,7 +32,10 @@ vi.mock("expo-router", () => ({
   useFocusEffect: (fn: () => void) => {
     world.focus = fn;
   },
-  router: { push: (to: string) => world.pushed.push(to), replace() {} },
+  router: {
+    push: (to: string) => world.pushed.push(to),
+    replace: (to: string) => world.replaced.push(to),
+  },
   useLocalSearchParams: () => ({}),
 }));
 vi.mock("@/data/local-store", () => ({ useRelaySync: () => ({}) }));
@@ -66,7 +80,11 @@ vi.mock("../services", () => ({
       expiresAt: "2999-01-01T00:00:00.000Z",
     };
   },
-  pollPhonePairing: async () => ({ status: "waiting" }),
+  pollPhonePairing: async () =>
+    world.approved
+      ? { status: "approved", handover: {} }
+      : { status: "waiting" },
+  startWithHandover: () => world.start(),
 }));
 
 const { PairScreen } = await import("./PairScreen");
@@ -82,4 +100,35 @@ it("a full Pocket: said, its devices a tap away, and a code once back", async ()
   await live(() => world.focus?.());
   expect(world.asked).toBe(2);
   await root.unmount();
+});
+
+it("a code approved: the key opens the budget, then Home; a key that isn't the budget's is told", async () => {
+  vi.useFakeTimers();
+  // Step by step: the page draws what it says in between.
+  const wait = async () => {
+    for (let i = 0; i < 100; i++)
+      await live(() => vi.advanceTimersByTimeAsync(100));
+  };
+  try {
+    world.full = false;
+    world.approved = true;
+    const root = await mount(createElement(PairScreen));
+    await wait();
+    expect(world.replaced).toEqual(["/"]);
+    await root.unmount();
+
+    world.replaced = [];
+    world.buttons = [];
+    world.start = async () => {
+      await new Promise((done) => setTimeout(done, 500));
+      throw new WrongKeyError();
+    };
+    const again = await mount(createElement(PairScreen));
+    await wait();
+    expect(world.replaced).toEqual([]);
+    expect(world.buttons.map((b) => b.label)).toContain(C.newCode);
+    await again.unmount();
+  } finally {
+    vi.useRealTimers();
+  }
 });

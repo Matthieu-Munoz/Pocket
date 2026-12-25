@@ -40,12 +40,9 @@ export const ACCOUNT_COPY = {
   signOutTitle: `Se déconnecter${NNBSP}?`,
   signOutBody:
     "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
-  /** Proposed (security round): the server lists no other device. */
+  /** Proposed (security round, the web's words): the server lists no other device, or the list isn't known. */
   signOutBodyAlone:
     "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
-  /** Proposed (security round): the devices aren't known (offline). */
-  signOutBodyUnsure:
-    "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur, et sur tes autres appareils si tu en as.",
   dataHomeTitle: `Se déconnecter et effacer ton budget${NNBSP}?`,
   /** Its key missing, no backup can be made from it. */
   dataHomeLocked: "Ce téléphone en est la seule copie.",

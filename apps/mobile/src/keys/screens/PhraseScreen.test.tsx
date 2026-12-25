@@ -1,5 +1,6 @@
 // _Tes 12 mots de récupération_ (recovery-phrase.md): one screen, the words
 // visible at once, _C’est noté_, no check. The words here are made up.
+import { ApiError } from "@pocket/shared";
 import { createElement, type ReactNode, useEffect } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -34,6 +35,7 @@ const seen = vi.hoisted(() => ({
   /** What the relay does with a change's words. */
   send: async (): Promise<void> => {},
   notes: [] as string[],
+  said: null as string | null,
 }));
 
 vi.mock("react-native-reanimated", () =>
@@ -103,6 +105,10 @@ vi.mock("../parts", () => ({
   },
   Para: ({ children }: { children: string }) => {
     seen.paras.push(children);
+    return null;
+  },
+  Note: ({ text }: { text: string | null }) => {
+    seen.said = text;
     return null;
   },
   WordGrid: ({ words }: { words: readonly string[] }) => {
@@ -188,10 +194,17 @@ describe("words that aren't the Pocket's, or not yet", () => {
     const root = await open({ change: "1" });
     await press("Imprimer le kit de récupération");
     await press("C’est noté");
-    expect(seen.done).toEqual(["print change", "snackbar"]);
-    expect(seen.notes).toEqual([
-      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux\u00a0: il vérifiera à la prochaine ouverture.",
-    ]);
+    expect(seen.done).toEqual(["print change"]);
+    expect(seen.said).toBe(
+      "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux, puis réessaie.",
+    );
+    seen.send = async () => {
+      throw new ApiError(503, "internal", "…");
+    };
+    await press("C’est noté");
+    expect(seen.said).toBe(
+      "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Réessaie.",
+    );
     expect(seen.grid).toEqual(WORDS);
     seen.done = [];
     seen.send = async () => {};

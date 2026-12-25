@@ -103,7 +103,6 @@ vi.mock("./services", () => ({
     },
   },
   resumePhoneWords: async () => {},
-  takeWordsNotice: () => false,
 }));
 
 const { SyncSection } = await import("./index");

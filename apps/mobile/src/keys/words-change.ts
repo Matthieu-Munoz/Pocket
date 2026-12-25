@@ -341,9 +341,18 @@ async function sendWordsChange(
  * (`WordsUnsureError`: sent, and nobody knows yet), or with
  * `WordsChangedElsewhereError`, the change gone.
  */
-export async function noteWordsChange(d: WordsChangeDeps): Promise<void> {
+export async function noteWordsChange(
+  d: WordsChangeDeps,
+  /** Those the person has just noted. */
+  words: readonly string[],
+): Promise<void> {
   const key = await d.key();
   const change = key && (await d.pending.change(key.pocketId));
+  // Ended meanwhile, the app back in front: they are the Pocket's.
+  if (key && !change) {
+    const kept = await d.vault.read(key.pocketId);
+    if (kept?.noted && kept.words.join(" ") === words.join(" ")) return;
+  }
   if (!key || !change) throw new WordsChangedElsewhereError();
   if (change.epoch !== key.epoch) {
     await d.pending.clear();
@@ -355,22 +364,25 @@ export async function noteWordsChange(d: WordsChangeDeps): Promise<void> {
 /**
  * A change an earlier launch left: ended when its words open the relay's
  * envelope, sent again when they were noted and aren't there, and left as it
- * is when they were only shown. Offline, the error goes up and nothing moves.
+ * is when they were only shown. Whether the new words took the others' place
+ * now. Offline, the error goes up and nothing moves.
  */
-export async function resumeWordsChange(d: WordsChangeDeps): Promise<void> {
+export async function resumeWordsChange(d: WordsChangeDeps): Promise<boolean> {
   const key = await d.key();
   const change = key && (await d.pending.change(key.pocketId));
-  if (!key || !change) return;
+  if (!key || !change) return false;
   if (await wordsOpenStored(d, change.words, key.epoch)) {
     await landed(d, change);
-    return;
+    return true;
   }
   if (change.epoch !== key.epoch) {
     await d.pending.clear();
     if (change.noted) throw new WordsChangedElsewhereError();
-    return;
+    return false;
   }
-  if (change.noted) await sendWordsChange(d, key, change, false);
+  if (!change.noted) return false;
+  await sendWordsChange(d, key, change, false);
+  return true;
 }
 
 /**

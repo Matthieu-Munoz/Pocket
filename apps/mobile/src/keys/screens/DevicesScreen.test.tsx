@@ -339,6 +339,18 @@ describe("Retirer cet appareil: felt once per outcome", () => {
     expect(said.haptics).toEqual(["reject"]);
   });
 
+  it("lost, the server refusing for now: the change is saved, and the note says it goes on by itself", async () => {
+    world.rotate = async () => {
+      world.halfway = {};
+      throw new ApiError(503, "internal", "Réessaie.");
+    };
+    await (await revoke(true)).unmount();
+    expect(world.revoked).toBe(1);
+    expect(said.notes.at(-1)).toBe(
+      "Le changement de clé n’est pas terminé. Pocket réessaiera à la prochaine ouverture.",
+    );
+  });
+
   it("lost, in a Pocket whose key isn't confirmed: the device goes, and it says the key can't change yet", async () => {
     world.rotate = async () => {
       throw new ApiError(409, "key_unconfirmed", "Réessaie plus tard.");

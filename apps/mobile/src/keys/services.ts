@@ -59,7 +59,7 @@ import {
   NotApprovableError,
 } from "./approval";
 import { createClaim } from "./claim";
-import { ServerBehindError } from "./error-note";
+import { ServerBehindError, WORDS_REPLACED } from "./error-note";
 import { type FirstRunChoice, firstRunRoute, startPocket } from "./first-run";
 import {
   heldKeyOf,
@@ -855,8 +855,8 @@ const wordsDeps = (): WordsChangeDeps => {
   };
 };
 
-/** A refusal found by a retry no screen asked for (the launch): said once, in Réglages. */
-let wordsNotice = false;
+/** What a try no screen asked for found (the launch): said once, over whatever shows. */
+export const wordsNotice = sessionStore<string | null>(null);
 
 /**
  * _Changer mes mots de récupération_ (`words-change.ts`): whether the relay
@@ -869,8 +869,8 @@ export async function changePhoneWords(): Promise<void> {
 }
 
 /** _C’est noté_ for them: resolves once they are the Pocket's. */
-export const notePhoneWordsChange = (): Promise<void> =>
-  noteWordsChange(wordsDeps()).finally(wordsMoved);
+export const notePhoneWordsChange = (words: readonly string[]): Promise<void> =>
+  noteWordsChange(wordsDeps(), words).finally(wordsMoved);
 
 const keptWordsListeners = new Set<() => void>();
 function wordsMoved(): void {
@@ -893,7 +893,7 @@ export function subscribeKeptWords(listener: () => void): () => void {
  * kept words checked against the Pocket's envelope and marked when they
  * no longer open it (changed on another device, Y5): at launch, when
  * Réglages shows and when the app comes back. Never rejects; a refusal
- * (the previous words put back) is kept for `takeWordsNotice`.
+ * (the previous words put back) is kept in `wordsNotice`.
  */
 export async function resumePhoneWords(): Promise<void> {
   const deps = await Promise.resolve()
@@ -903,9 +903,13 @@ export async function resumePhoneWords(): Promise<void> {
   if (!deps) return;
   try {
     await uploadPendingWords(deps);
-    await resumeWordsChange(deps);
+    if (await resumeWordsChange(deps)) {
+      wordsMoved();
+      wordsNotice.set(WORDS_REPLACED);
+    }
   } catch (error) {
-    if (error instanceof WordsChangedElsewhereError) wordsNotice = true;
+    if (error instanceof WordsChangedElsewhereError)
+      wordsNotice.set(error.message);
     // Offline (still pending): nothing to check against.
     else return;
   }
@@ -916,11 +920,4 @@ export async function resumePhoneWords(): Promise<void> {
   } catch {
     // Offline: checked again at the next return.
   }
-}
-
-/** Whether a retry was refused since last asked (_Tes mots de récupération viennent de changer…_). */
-export function takeWordsNotice(): boolean {
-  const notice = wordsNotice;
-  wordsNotice = false;
-  return notice;
 }

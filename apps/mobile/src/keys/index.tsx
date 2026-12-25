@@ -39,7 +39,6 @@ import {
   changePhoneWords,
   keysApi,
   resumePhoneWords,
-  takeWordsNotice,
 } from "./services";
 import { SYNC_PAUSED, syncNotice, WORDS_TO_CHECK } from "./sync-notice";
 import { WordsChangedElsewhereError } from "./words-change";
@@ -103,8 +102,7 @@ function changeWordsNote(error: unknown): string {
 /**
  * _Changer mes mots de récupération_: its dialog, then the new words
  * on their screen, once the relay says it takes them; they replace the others
- * at _C’est noté_. A noted change left halfway goes on when Réglages shows;
- * a refusal found then is said once.
+ * at _C’est noté_. A noted change left halfway goes on when Réglages shows.
  */
 function useChangeWords() {
   const snackbar = useSnackbar();
@@ -112,12 +110,8 @@ function useChangeWords() {
   const [busy, setBusy] = useState(false);
   useFocusEffect(
     useCallback(() => {
-      resumePhoneWords().then(() => {
-        if (takeWordsNotice()) {
-          snackbar.show({ message: new WordsChangedElsewhereError().message });
-        }
-      });
-    }, [snackbar]),
+      void resumePhoneWords();
+    }, []),
   );
   const change = () => {
     setAsking(false);

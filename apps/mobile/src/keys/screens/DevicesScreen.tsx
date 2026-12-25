@@ -35,7 +35,7 @@ import { RowMotion } from "@/ui/system/RowMotion";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { useTheme } from "@/ui/theme";
 import { RenameDialog, RevokeDialog } from "../dialogs";
-import { keysErrorNote } from "../error-note";
+import { keyChangeNote } from "../error-note";
 import { Note, PAGE_GAP, Page } from "../parts";
 import { RowDivider } from "../RowDivider";
 import { RotationRefusedError } from "../rotation-refused";
@@ -146,7 +146,10 @@ export function DevicesScreen() {
             haptic("confirm");
             snackbar.show({ message: deviceRevoked(label, false) });
           }
-          setNote(keysErrorNote(error));
+          settleRotation().then(
+            (saved) => setNote(keyChangeNote(error, saved !== null)),
+            () => setNote(keyChangeNote(error, true)),
+          );
         },
       );
     },
