@@ -5,11 +5,11 @@
 // so they never go without the typed _SUPPRIMER_.
 import { isPocketAnswer } from "@/lib/pocket-answer";
 
-/** Changes this browser hasn't sent yet: signing out would lose them. */
-export class UnsentChangesError extends Error {
-  constructor(readonly unsent: number) {
-    super(`${unsent} unsent change(s) on this browser`);
-    this.name = "UnsentChangesError";
+/** What would go isn't what the person confirmed: asked again, nothing moved. */
+export class StakesMovedError extends Error {
+  constructor() {
+    super("leave: not what was confirmed");
+    this.name = "StakesMovedError";
   }
 }
 
@@ -48,10 +48,11 @@ export async function unsentAfterPush({
 }
 
 /**
- * Counts the unsent changes, then `logout`, then `wipe`.
- * - Unsent changes and no `lossConfirmed` (the typed _SUPPRIMER_): stops
- *   before the session ends with `UnsentChangesError` (the dialog asks).
- *   A count that fails stops too (rethrown): nothing goes unchecked.
+ * `agree`, then `logout`, then `wipe`.
+ * - `agree` resolves with the last edit the person's confirmation covers. It
+ *   fails when what would go isn't what they were shown
+ *   (`StakesMovedError`, the dialog asks again) or can't be counted: nothing
+ *   goes unchecked, and the session stays.
  * - A session already ended elsewhere (Pocket's own 401) is signed out too;
  *   after any other failure of `logout` (`askSignOut`: not even its answer
  *   lost) the copy stays and it is rethrown (the dialog says why).
@@ -63,26 +64,24 @@ export async function unsentAfterPush({
  * let go only when the browser stays signed in (the caller navigates).
  */
 export async function signOutAndWipe({
-  unsent,
+  agree,
   logout,
   wipe,
   wipeFailed = () => {},
-  lossConfirmed = false,
   holdRedirect = noHold,
 }: {
-  unsent: () => Promise<number>;
-  logout: () => Promise<unknown>;
-  wipe: () => Promise<void>;
+  agree: () => Promise<number>;
+  logout: (through: number) => Promise<unknown>;
+  wipe: (through: number) => Promise<void>;
   wipeFailed?: () => void;
-  lossConfirmed?: boolean;
   holdRedirect?: () => () => void;
 }): Promise<void> {
   const release = holdRedirect();
+  let through: number;
   try {
-    const waiting = await unsent();
-    if (waiting > 0 && !lossConfirmed) throw new UnsentChangesError(waiting);
+    through = await agree();
     try {
-      await logout();
+      await logout(through);
     } catch (error) {
       if (!(isPocketAnswer(error) && error.status === 401)) throw error;
     }
@@ -90,7 +89,7 @@ export async function signOutAndWipe({
     release();
     throw error;
   }
-  await wipe().catch(() => wipeFailed());
+  await wipe(through).catch(() => wipeFailed());
 }
 
 /**

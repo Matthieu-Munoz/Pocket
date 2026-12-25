@@ -172,6 +172,34 @@ describe("unsentInBrowser", () => {
     },
   );
 
+  it.each([
+    ["a tab that lets go of it a moment later: it goes", 300],
+    ["a tab that never does: it stays, and that is said", null],
+  ])("the store held by %s", async (_, letsGo) => {
+    const idb = new IDBFactory();
+    const adapter = new IndexedDbAdapter(POCKET, {
+      indexedDB: idb,
+      keyRange: IDBKeyRange,
+    });
+    await adapter.open();
+    adapter.close();
+    // Unlike the app's own connections, deaf to `versionchange`.
+    const held = await new Promise<IDBDatabase>((resolve) => {
+      const request = idb.open(storeDatabaseName(POCKET));
+      request.onsuccess = () => resolve(request.result);
+    });
+    if (letsGo !== null) setTimeout(() => held.close(), letsGo);
+    const wiped = wipeBrowserStore(POCKET, idb, null, { through: 0 });
+    if (letsGo === null)
+      await expect(wiped).rejects.toBeInstanceOf(StoreKeptError);
+    else await wiped;
+    held.close();
+    // Given up on, it isn't deleted later behind the person's back.
+    await new Promise((r) => setTimeout(r, 200));
+    const names = (await idb.databases()).map((d) => d.name);
+    expect(names.includes(storeDatabaseName(POCKET))).toBe(letsGo === null);
+  });
+
   it("counts the store's outbox, what no relay has yet", async () => {
     const idb = new IDBFactory();
     const adapter = new IndexedDbAdapter(POCKET, {
@@ -379,6 +407,76 @@ describe("a sign-out whose tab closes before the store is gone", () => {
     session(ended);
     expect(finishWipe()).toBeNull();
     expect(await left()).toEqual(ALL);
+  });
+
+  it("its store gone since, nobody knows how: the key and the words stay, and that is said", async () => {
+    const { left, marked, told, idb } = await asked();
+    for (const { name } of await idb.databases())
+      if (name === storeDatabaseName(POCKET)) idb.deleteDatabase(name);
+    session(ended);
+    await finishWipe();
+    expect(await left()).toEqual({ ...ALL, store: false });
+    expect(marked()).toBe(false);
+    expect(told.get("pocket.wipe.failed")).toBe("kept");
+  });
+
+  it("closed once the store is gone, before the key: the next page ends it", async () => {
+    const { left, told, idb } = await asked();
+    session(ended);
+    // This page stops at the key's deletion; the next one has its own.
+    const open = idb.open.bind(idb);
+    const seen: string[] = [];
+    idb.open = (name: string, version?: number) => {
+      const gone = seen.includes("deleted");
+      if (gone && name !== storeDatabaseName(POCKET)) {
+        seen.push("held");
+        return {} as IDBOpenDBRequest;
+      }
+      return version === undefined ? open(name) : open(name, version);
+    };
+    const remove = idb.deleteDatabase.bind(idb);
+    idb.deleteDatabase = (name: string) => {
+      seen.push("deleted");
+      return remove(name);
+    };
+    void finishWipe();
+    await vi.waitFor(() => expect(seen).toContain("held"));
+    idb.open = open;
+    idb.deleteDatabase = remove;
+    await finishWipe();
+    expect(await left()).toEqual(NONE);
+    expect(told.size).toBe(0);
+  });
+
+  it("while a page asks whether the session is over, the tab that signed out empties the browser without waiting", async () => {
+    const { idb } = await asked();
+    const queues = new Map<string, Promise<unknown>>();
+    vi.stubGlobal("navigator", {
+      locks: {
+        request: (name: string, ...rest: unknown[]) => {
+          const run = rest.at(-1) as (lock: object) => unknown;
+          const turn = (queues.get(name) ?? Promise.resolve()).then(() =>
+            run({}),
+          );
+          queues.set(name, turn);
+          return turn;
+        },
+      },
+    });
+    let asking = false;
+    session(() => {
+      asking = true;
+      return new Promise(() => {});
+    });
+    void finishWipe();
+    await vi.waitFor(() => expect(asking).toBe(true));
+    await wipeNoted(
+      { pocketId: POCKET, through: 0, confirmed: false },
+      async () => {},
+    );
+    expect((await idb.databases()).map(({ name }) => name)).not.toContain(
+      storeDatabaseName(POCKET),
+    );
   });
 
   it("used while the sign-out is still on its way: the note stays, and no other page settles it", async () => {

@@ -22,10 +22,12 @@ import {
 import { isPocketAnswer } from "@/lib/pocket-answer";
 
 /**
- * When a check that didn't conclude (offline) is asked again: back online or
- * at a sync that ends well, at once the first time and `AGAIN_MS` after each
- * later failure; else at a later sync, once a wait that grows with each
- * failure is over. Nothing is asked by itself.
+ * When a check that didn't conclude (offline) is asked again. Back online: at
+ * once the first time, `AGAIN_MS` after each later failure. At a sync that
+ * ends well: at once the first time, then 2 and 10 minutes after (each try
+ * may send every record again, and ends a sync well itself). Else at a later
+ * sync, once a wait that grows with each failure is over. Nothing is asked by
+ * itself.
  */
 export class AskAgain {
   private failures = 0;
@@ -41,24 +43,31 @@ export class AskAgain {
     this.failedAt = null;
   }
 
-  /** How long a good sign still has to wait; null: nothing to ask. */
-  wait(now: number, good = true): number | null {
+  /** How long this sign still has to wait; null: nothing to ask. */
+  wait(now: number, sign?: GoodSign): number | null {
     if (this.failedAt === null) return null;
-    const after = good
-      ? this.failures === 1
+    const { failures } = this;
+    const after = !sign
+      ? Math.min(AGAIN_MS * 2 ** (failures - 1), AGAIN_MAX_MS)
+      : failures === 1
         ? 0
-        : AGAIN_MS
-      : Math.min(AGAIN_MS * 2 ** (this.failures - 1), AGAIN_MAX_MS);
+        : sign === "online"
+          ? AGAIN_MS
+          : failures === 2
+            ? 2 * 60_000
+            : AGAIN_MAX_MS;
     return Math.max(0, this.failedAt + after - now);
   }
 
-  /** Once for each failure. `good`: a sync just ended well, or the browser is back online. */
-  due(now: number, good = false): boolean {
-    if (this.wait(now, good) !== 0) return false;
+  /** Once for each failure. */
+  due(now: number, sign?: GoodSign): boolean {
+    if (this.wait(now, sign) !== 0) return false;
     this.failedAt = null;
     return true;
   }
 }
+/** A sync just ended well, or the browser is back online. */
+export type GoodSign = "well" | "online";
 const AGAIN_MS = 5_000;
 const AGAIN_MAX_MS = 10 * 60_000;
 

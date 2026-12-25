@@ -48,10 +48,11 @@ import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
+import { otherKey } from "./envelope";
 import { provider, useKeysDevice } from "./gate";
+import { unanswered } from "./gate-logic";
 import { keysErrorMessage } from "./key-errors";
 import {
-  catchUp,
   ROTATION_DONE,
   rotationProgress as runningProgress,
   runWebRotation,
@@ -127,12 +128,19 @@ export function DevicesSection() {
     try {
       // The outbox empty first (the rotation's first condition).
       if (lost) {
-        const caught = await catchUp(latest).then(
-          () => true,
-          () => false,
+        const { catchUp } = await import("./rotation-operations");
+        const failed = await catchUp(latest).then(
+          () => null,
+          (error: unknown) => error,
         );
-        if (!caught) {
-          snackbar.show(C.online);
+        if (failed) {
+          snackbar.show(
+            otherKey(failed)
+              ? (await import("./new-words-copy")).NEW_WORDS.addAgain
+              : unanswered(failed)
+                ? C.online
+                : keysErrorMessage(failed),
+          );
           return;
         }
       }

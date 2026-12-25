@@ -22,6 +22,7 @@ import { pendingEnvelopeItem } from "./first-envelope";
 import {
   defaultIndexedDb,
   deleteDatabase,
+  LET_GO_MS,
   openExisting,
   requestResult,
 } from "./idb";
@@ -137,15 +138,20 @@ export function wipeMarked(
  * is done with it, its session is over, and nothing used the budget since.
  */
 export async function finishMarked(pocketId: Id): Promise<void> {
+  const left = wiping();
+  // Before the wipe's turn is taken: a tab that empties the browser itself
+  // never waits for this answer.
+  if (
+    left?.asked &&
+    (!(await onceAsked(pocketId).catch(() => false)) ||
+      !(await askedEnded(left)))
+  )
+    return;
   let mark: Wiping | null = null;
   await alone(pocketId, async () => {
-    // The tab that was at it finished meanwhile.
+    // Finished, or the budget used, meanwhile.
     mark = wiping();
-    if (!mark) return;
-    if (mark.asked) {
-      if (!(await onceAsked(pocketId)) || !(await askedEnded(mark))) return;
-      if (!wiping()?.asked) return;
-    }
+    if (!mark || (mark.asked && !left?.asked)) return;
     await emptyWhole(mark).finally(unmark);
   }).catch((error: unknown) =>
     // A tab that began the wipe itself may have deleted some of it.
@@ -167,7 +173,7 @@ export async function askSignOut(
 ): Promise<void> {
   const ask = async () => {
     const [seen, meta] = await Promise.all([
-      outboxRevision(pocketId).catch(() => -1),
+      revisionIn(pocketId).catch(() => -1),
       inState<StoreMeta>(pocketId, "meta").catch(() => undefined),
     ]);
     const pulled = Date.parse(meta?.lastPulledAt ?? "") || Infinity;
@@ -245,19 +251,25 @@ async function emptyWhole({ pocketId, through, confirmed, asked }: Wiping) {
     if (!confirmed) requireKept(pocketId);
     if (asked && Date.now() - asked.at >= SURE_MS) throw new StoreKeptError();
     // Looked at first: the other tabs close their store only to have it go.
-    if (asked && (await outboxRevision(pocketId, idb)) !== asked.seen)
+    if (asked && (await revisionIn(pocketId, idb)) !== asked.seen)
       throw new StoreKeptError();
     here = await thisBrowser();
     // As the tab that asked would have: the other ones hear it (`noteChanged`).
     forgetHere();
     if (through === undefined)
       await deleteDatabase(idb, storeDatabaseName(pocketId));
-    else await deleteIfConfirmed(idb, pocketId, { through, seen: asked?.seen });
+    else
+      await deleteIfConfirmed(idb, pocketId, {
+        through,
+        seen: asked?.seen ?? undefined,
+      });
   } catch {
     if (here?.deviceId)
       noteThisBrowser({ pocketId: here.pocketId, deviceId: here.deviceId });
     throw new StoreKeptError();
   }
+  // Closed from here on, the rest still goes: its store is no reason to stay.
+  note({ pocketId, through, confirmed: true });
   const failures = await forgetRest(pocketId);
   if (failures.length > 0) throw failures[0];
 }
@@ -304,15 +316,24 @@ const existingStore = (idb: IDBFactory, pocketId: Id) =>
 export const outboxRevision = async (
   pocketId: Id,
   idb = defaultIndexedDb(),
-): Promise<number> => (await inState<number>(pocketId, "outboxN", idb)) ?? 0;
+): Promise<number> => (await revisionIn(pocketId, idb)) ?? 0;
+
+/** The same; null when this browser has no store of that Pocket. */
+const revisionIn = async (
+  pocketId: Id,
+  idb = defaultIndexedDb(),
+): Promise<number | null> => {
+  const n = await inState<number>(pocketId, "outboxN", idb);
+  return n === null ? null : (n ?? 0);
+};
 
 async function inState<T>(
   pocketId: Id,
   entry: "outboxN" | "meta",
   idb = defaultIndexedDb(),
-): Promise<T | undefined> {
+): Promise<T | undefined | null> {
   const db = await existingStore(idb, pocketId);
-  if (!db) return undefined;
+  if (!db) return null;
   try {
     return await requestResult<T | undefined>(
       db.transaction("state").objectStore("state").get(entry),
@@ -342,10 +363,14 @@ async function deleteIfConfirmed(
     const retained = () => reject(new StoreKeptError());
     const request = idb.open(name, version + 1);
     let stopped = false;
+    let waiting: ReturnType<typeof setTimeout> | undefined;
     request.onblocked = () => {
-      // A suspended tab may hold its connection indefinitely.
-      stopped = true;
-      retained();
+      // A tab at work closes its connection a moment later; a suspended one
+      // may hold it indefinitely.
+      waiting = setTimeout(() => {
+        stopped = true;
+        retained();
+      }, LET_GO_MS);
     };
     request.onsuccess = () => {
       // Another upgrade already ran. Leave that store alone.
@@ -353,6 +378,7 @@ async function deleteIfConfirmed(
       retained();
     };
     request.onupgradeneeded = () => {
+      clearTimeout(waiting);
       const tx = request.transaction;
       if (!tx) return;
       if (

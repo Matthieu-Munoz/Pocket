@@ -37,6 +37,7 @@ import { createPortal } from "react-dom";
 import { useUnnotedWords } from "@/keys/use-phrase";
 import { apiErrorMessage } from "@/lib/api";
 import { useOptionalStoreActions, useOptionalStoreSelect } from "@/local";
+import { StakesMovedError } from "@/local/leave";
 import {
   useLocalUnsent,
   useLocalUnsentKnown,
@@ -44,9 +45,10 @@ import {
   useToday,
 } from "@/local/react";
 import { LeaderSilentError } from "@/local/tabs";
-import { outboxRevision, unsentInBrowser } from "@/local/wipe";
+import { unsentInBrowser } from "@/local/wipe";
 import { ACCOUNT_COPY } from "@/ui/settings/account-copy";
 import { SignOutDialog } from "@/ui/settings/account-section";
+import { asksToType, useStakes } from "@/ui/settings/stakes";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { Icon } from "@/ui/system/icon";
 import { PocketShape } from "@/ui/system/pocket-shape";
@@ -261,8 +263,8 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
   const live = useUnsent();
   const words = useUnnotedWords();
   const [unsent, setUnsent] = useState(0);
-  const through = useRef(0);
-  const [asking, setAsking] = useState<"add" | "delete" | null>(null);
+  const [asking, setAsking] = useState(false);
+  const stakes = useStakes({ unsent, words: words || false }, asking, pocketId);
   const [busy, setBusy] = useState(false);
   const run = async (work: () => Promise<void>) => {
     if (busy || !known) return;
@@ -270,7 +272,9 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
     try {
       await work();
     } catch (error) {
-      snackbar.show(deletionMessage(error));
+      // Not what was shown any more: the dialog says it, and asks again.
+      if (!(error instanceof StakesMovedError))
+        snackbar.show(deletionMessage(error));
     } finally {
       setBusy(false);
     }
@@ -279,20 +283,22 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
     run(async () => {
       // The store may still be opening, or another tab just finished a keep.
       // Zero on screen is not permission to delete the browser's copy.
-      const waiting = Math.max(live, await count());
-      through.current = waiting > 0 ? await outboxRevision(pocketId) : 0;
-      setUnsent(waiting);
-      setAsking(waiting > 0 || words ? "delete" : "add");
+      setUnsent(Math.max(live, await count()));
+      setAsking(true);
     });
-  const confirm = () => void run(() => removeCopy(through.current));
-  const close = () => setAsking(null);
+  const confirm = () => void run(async () => removeCopy(await stakes.agree()));
+  const typing = asksToType(stakes.shown);
+  // One question can take the other's place: the one that left closes nothing.
+  const close = (typed: boolean) => {
+    if (typed === typing) setAsking(false);
+  };
   return (
     <>
       <Button
         variant="primary"
         fullWidth
         disabled={!known || words === undefined}
-        loading={busy && asking === null}
+        loading={busy && !asking}
         aria-haspopup="dialog"
         onClick={() => void ask()}
       >
@@ -300,20 +306,22 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
       </Button>
       <CopyDialog
         kind="AddBrowserDialog"
-        open={asking === "add"}
+        open={asking && !typing}
         unsent={0}
         busy={busy}
-        onClose={close}
+        onClose={() => close(false)}
         onConfirm={confirm}
       />
       <CopyDialog
         kind="DeleteUnsentDialog"
-        open={asking === "delete"}
-        unsent={unsent}
+        open={asking && typing}
+        unsent={stakes.shown.unsent ?? 0}
         exportable
-        words={words}
+        words={stakes.shown.words}
+        typed={stakes.typed}
+        onType={stakes.setTyped}
         busy={busy}
-        onClose={close}
+        onClose={() => close(true)}
         onConfirm={confirm}
       />
     </>
@@ -416,10 +424,14 @@ function UnsentChanges({
   const snackbar = useSnackbar();
   const unsent = useUnsent();
   const words = useUnnotedWords();
-  const through = useRef(0);
   const [counted, setCounted] = useState(0);
   const [asking, setAsking] = useState(false);
   const [busy, setBusy] = useState(false);
+  const stakes = useStakes(
+    { unsent: Math.max(unsent, counted), words: words || false },
+    asking,
+    pocketId,
+  );
   if (unsent === 0 || !store) return null;
 
   const exportThem = async () => {
@@ -438,16 +450,16 @@ function UnsentChanges({
     if (busy) return;
     setBusy(true);
     try {
-      await removeCopy(through.current);
+      await removeCopy(await stakes.agree());
     } catch (error) {
       setBusy(false);
+      if (error instanceof StakesMovedError) return;
       snackbar.show(deletionMessage(error));
     }
   };
 
   const ask = async () => {
     try {
-      through.current = await outboxRevision(pocketId);
       setCounted(await unsentInBrowser(pocketId));
       setAsking(true);
     } catch (error) {
@@ -483,8 +495,10 @@ function UnsentChanges({
       <CopyDialog
         kind="DeleteUnsentDialog"
         open={asking}
-        unsent={Math.max(unsent, counted)}
-        words={words}
+        unsent={stakes.shown.unsent ?? 0}
+        words={stakes.shown.words}
+        typed={stakes.typed}
+        onType={stakes.setTyped}
         busy={busy}
         onClose={() => setAsking(false)}
         onConfirm={() => void remove()}

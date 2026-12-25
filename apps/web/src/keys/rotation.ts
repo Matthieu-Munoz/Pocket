@@ -21,9 +21,7 @@
 // a new rotation finishes it first, never takes its place.
 import {
   type ApiClient,
-  ApiError,
   canResumeRotation,
-  ERROR_MESSAGES,
   type HeldKey,
   type Id,
   keyProofOf,
@@ -250,30 +248,6 @@ export async function switchWebKey(
   return false;
 }
 
-const CATCH_UP_MS = 15_000;
-
-/**
- * A sync that pushed everything and pulled to the end, after now (the
- * rotation's catch-up). Throws the network error when it doesn't come.
- */
-export async function catchUp(read: () => LocalStoreHandle): Promise<void> {
-  const before = read().sync?.lastSyncedAt ?? null;
-  read().syncNow();
-  for (let waited = 0; waited < CATCH_UP_MS; waited += 200) {
-    await new Promise((r) => setTimeout(r, 200));
-    const s = read().sync;
-    if (
-      s &&
-      s.state === "idle" &&
-      s.lastSyncedAt !== null &&
-      s.lastSyncedAt !== before
-    ) {
-      return;
-    }
-  }
-  throw new ApiError(0, "network", ERROR_MESSAGES.network);
-}
-
 /**
  * This browser's side of a store that a new key takes over
  * (`KeySwitchStore`): the records as this tab reads them, and all the
@@ -387,7 +361,7 @@ export function runWebRotation(input: {
   let switched = false;
   const rotate = async (from: RotationState) => {
     setProgress(0);
-    const { rotateKey } = await import("./rotation-operations");
+    const { catchUp, rotateKey } = await import("./rotation-operations");
     const current = () => read() ?? input.store?.() ?? null;
     await rotateKey(
       {

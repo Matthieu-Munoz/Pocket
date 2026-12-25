@@ -1,7 +1,7 @@
 // The tab's store in the browser harness: it holds what the test says with
 // `window.store(snapshot)`, `unlock` opens it on `window.pulling`, and its key
 // is `window.heldKey`; `window.otherCopy`: what it holds is under another key,
-// that many changes unsent.
+// that many changes unsent. `window.synced`: what a sync asked for does.
 import type { Page } from "@playwright/test";
 
 const TABS = `
@@ -33,7 +33,7 @@ const TABS = `
       run: async () => ({ result: null }), pushNow: async () => {},
       signOut() {}, end() {}, quarantined: async () => [],
       heldKey: async () => window.heldKey ?? null,
-      syncNow() {}, retry() {}, close: async () => {},
+      syncNow() { window.synced?.(); }, retry() {}, close: async () => {},
     }),
   };`;
 

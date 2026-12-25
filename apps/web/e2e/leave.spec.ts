@@ -759,7 +759,12 @@ const marked = (page: Page) =>
   page.evaluate(() => localStorage.getItem("pocket.wiping") !== null);
 
 /** The session over, the page opened next: this browser still has the budget. */
-async function expiresAndKeeps(page: Page, pocketId: string, left: number) {
+async function expiresAndKeeps(
+  page: Page,
+  pocketId: string,
+  left: number,
+  said = false,
+) {
   await page.context().clearCookies();
   const next = await page.context().newPage();
   await next.goto("/plan");
@@ -767,13 +772,18 @@ async function expiresAndKeeps(page: Page, pocketId: string, left: number) {
   await expect(next.getByText("Google ne répond pas.")).toBeVisible();
   expect(await storeKept(next, pocketId)).toBe(true);
   expect(await unsent(next, pocketId)).toBe(left);
-  await expect(next.getByText(/resté sur ce|entièrement effacé/)).toHaveCount(
-    0,
-  );
+  await expect(
+    next.getByText(/resté sur ce navigateur\. Reconnecte-toi/),
+  ).toHaveCount(said ? 1 : 0);
+  await expect(next.getByText(/entièrement effacé/)).toHaveCount(0);
 }
 
-for (const way of ["a sync", "an edit not sent"] as const) {
-  test(`a sign-out that failed, then ${way}: a session that expires later empties nothing`, async ({
+for (const [reached, way] of [
+  [false, "a sync"],
+  [false, "an edit not sent"],
+  [true, "an edit not sent"],
+] as const) {
+  test(`a sign-out that ${reached ? "landed unheard" : "failed"}, then ${way}: ${reached ? "the budget stays, and the next page says so" : "a session that expires later empties nothing"}`, async ({
     page,
     account,
   }) => {
@@ -789,7 +799,7 @@ for (const way of ["a sync", "an edit not sent"] as const) {
         .route("**/api/sync/changes**", (route) =>
           route.fulfill({ status: 503, body: "" }),
         );
-    await failedSignOut(page, false);
+    await failedSignOut(page, reached);
     if (edited)
       await other
         .getByRole("combobox", { name: "Compte par défaut" })
@@ -803,9 +813,11 @@ for (const way of ["a sync", "an edit not sent"] as const) {
           );
         expect(await marked(page)).toBe(false);
       }).toPass();
-    await expect.poll(() => marked(page)).toBe(false);
     if (edited) await expect.poll(() => unsent(page, account.pocketId)).toBe(1);
-    await expiresAndKeeps(page, account.pocketId, edited ? 1 : 0);
+    // An edit alone leaves the mark: the page opened next says what it kept.
+    const said = await marked(page);
+    if (!edited || reached) expect(said).toBe(edited);
+    await expiresAndKeeps(page, account.pocketId, edited ? 1 : 0, said);
   });
 }
 

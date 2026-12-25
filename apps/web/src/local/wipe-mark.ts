@@ -11,10 +11,10 @@ export type Wiping = {
   confirmed: boolean;
   /**
    * The sign-out was asked for and isn't known to be done. `seen`: the
-   * outbox's revision then (-1 unknown); `at`: when the session was last
-   * known to answer, ms.
+   * outbox's revision then (null no store, -1 unknown), so an edit since is
+   * known; `at`: when the session was last known to answer, ms.
    */
-  asked?: { seen: number; at: number };
+  asked?: { seen: number | null; at: number };
 };
 
 let loading: Promise<typeof import("./wipe")> | null = null;
@@ -72,9 +72,10 @@ export async function onceAsked(
 }
 
 /**
- * The budget is in use: a call of its session answered, an edit was written,
- * a sign-in went through. A sign-out asked for before that, whose end nobody
- * saw, no longer empties this browser. No `pocketId`: whichever it is.
+ * The budget is in use: a call of its session answered, a sign-in went
+ * through. A sign-out asked for before that, whose end nobody saw, no longer
+ * empties this browser. No `pocketId`: whichever it is. (An edit alone keeps
+ * the mark: the budget stays, and the sign-in page says so.)
  */
 export async function budgetUsed(pocketId?: Id): Promise<void> {
   const mark = wiping();

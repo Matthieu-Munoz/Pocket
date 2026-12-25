@@ -329,12 +329,14 @@ describe("an unresolved local-only request", () => {
       { close, signOut },
       () => ({
         wipe: useLocalWipe(),
-        unsent: useLocalUnsent(),
+        agree: useLocalUnsent(),
         logout,
       }),
       pocket,
     );
-    await expect(signOutAndWipe(actions)).rejects.toThrow();
+    await expect(
+      signOutAndWipe({ ...actions, wipe: () => actions.wipe() }),
+    ).rejects.toThrow();
     await expect(actions.wipe()).rejects.toThrow();
     expect(logout).not.toHaveBeenCalled();
     expect(close).not.toHaveBeenCalled();
@@ -343,9 +345,7 @@ describe("an unresolved local-only request", () => {
     expect(await renderHook({}, useLocalUnsent, "two" as Id)()).toBe(0);
     kept = true;
     count.mockResolvedValue(2);
-    await expect(signOutAndWipe(actions)).rejects.toMatchObject({ unsent: 2 });
-    expect(remove).not.toHaveBeenCalled();
-    await signOutAndWipe({ ...actions, lossConfirmed: true });
+    await signOutAndWipe({ ...actions, wipe: () => actions.wipe() });
     expect(logout).toHaveBeenCalledOnce();
     // The other tabs close theirs before this browser's copy goes.
     expect(signOut).toHaveBeenCalledBefore(remove);

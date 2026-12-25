@@ -636,7 +636,7 @@ describe("a change of key that makes new words", () => {
     const { w, p, tab, made, note, here } = await waiting();
     state.before = cut;
     expect(await note()).toBe(
-      "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Pocket réessaiera\u00a0: garde aussi les nouveaux.",
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
     );
     expect(await here()).toMatchObject({ noted: true, waits: "unchanged" });
     state.before = null;
@@ -660,7 +660,9 @@ describe("a change of key that makes new words", () => {
       late = body;
       cut();
     };
-    expect(await note()).toMatch(/^Tes mots n’ont pas changé/);
+    expect(await note()).toMatch(
+      /^Tes nouveaux mots n’ont pas encore remplacé/,
+    );
     state.before = null;
     await routes.keysEnvelopePut({ body: late as never });
     expect(await w.opens(w.words)).toEqual(OLD.dataKey);
@@ -714,14 +716,21 @@ describe("a change of key that makes new words", () => {
     expect(await w.opens(w.words)).toEqual(OLD.dataKey);
   });
 
-  it.each(["begin", "envelope"] as const)(
-    "another device changes the key first, this one waiting at its %s: it is to be added again with its edit, and its words are never asked for again",
-    async (step) => {
+  it.each(
+    (["begin", "upload", "envelope"] as const).flatMap((step) =>
+      [false, true].flatMap((noted) =>
+        [false, true].map((edited) => [step, noted, edited] as const),
+      ),
+    ),
+  )(
+    "another device changes the key first, this one waiting at its %s (its words noted: %s; an edit not sent: %s): it is to be added again, the edit with it, and its words are never asked for again",
+    async (step, noted, edited) => {
       const first = await waiting();
       const { w } = first;
       const saved = await first.p.savedRotation(w.pocketId);
       if (!saved) throw new Error("nothing saved");
       await first.p.saveRotation(w.pocketId, { ...saved, step });
+      if (noted) await first.p.phraseVault().markNoted(w.pocketId);
       await first.tab.close();
 
       const other = await addDevice(t.db, w.owner, "android", "Pixel 8");
@@ -763,10 +772,10 @@ describe("a change of key that makes new words", () => {
         p = await page();
         tab = await w.open(p);
         await until(() => tab.snapshot.phase === "ready", "ready");
-        if (opening === 0) await tab.run(account(edit, "Livret"));
+        if (opening === 0 && edited) await tab.run(account(edit, "Livret"));
         const { stale } = await w.launch(p, tab, said);
         expect(stale?.pocket.keyEpoch).toBe(2);
-        expect(accounts(tab)).toContain(edit);
+        expect(accounts(tab).includes(edit)).toBe(edited);
         expect(await p.savedRotation(w.pocketId)).toBeNull();
         expect(p.rotationWords(w.pocketId)).toBeNull();
         expect(await p.phraseVault().read(w.pocketId)).toMatchObject({
@@ -788,7 +797,12 @@ describe("a change of key that makes new words", () => {
       });
       await until(() => tab.snapshot.phase === "ready", "added again");
       expect(await w.launch(p, tab)).toEqual({ stale: null });
-      expect(accounts(tab)).toEqual(expect.arrayContaining([ACCOUNT, edit]));
+      expect(accounts(tab)).toEqual(
+        expect.arrayContaining(edited ? [ACCOUNT, edit] : [ACCOUNT]),
+      );
+      await tab.pushNow();
+      await until(() => tab.snapshot.sync?.state === "idle", "sent");
+      expect(tab.snapshot.sync?.unsent).toBe(0);
       expect((await tab.heldKey())?.epoch).toBe(2);
       expect(await p.savedRotation(w.pocketId)).toBeNull();
       // Neither its own words nor any other are asked for.
@@ -1024,7 +1038,7 @@ describe("changing the words", () => {
     const error = await note().catch((e: unknown) => e);
     expect(error).toMatchObject({ unchanged: true });
     expect(words.newWordsMessage(error)).toBe(
-      "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Réessaie.",
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux. Réessaie.",
     );
     expect(await now(w, p, made)).toEqual({
       old: true,

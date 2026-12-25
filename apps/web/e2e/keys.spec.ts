@@ -986,7 +986,7 @@ test.describe("devices", () => {
     await expect(
       second.getByRole("status").filter({
         hasText:
-          "Tes mots n’ont pas changé : les anciens ouvrent toujours ton budget. Pocket réessaiera : garde aussi les nouveaux.",
+          "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
       }),
     ).toBeVisible();
     await expect(second).toHaveURL(/\/phrase$/);
@@ -1007,7 +1007,9 @@ test.describe("devices", () => {
       name: /^Se déconnecter/,
     });
     await expect(
-      leaving.getByText(/^Tes nouveaux mots n’ont pas remplacé les anciens\./),
+      leaving.getByText(
+        /^Tes nouveaux mots n’ont pas encore remplacé les anciens\./,
+      ),
     ).toBeVisible();
     await expect(
       leaving.getByRole("button", { name: "Se déconnecter" }),

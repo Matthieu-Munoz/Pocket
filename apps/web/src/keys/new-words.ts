@@ -59,7 +59,7 @@ export function newWordsMessage(error: unknown): string {
   const why = refusedKey(error.cause)
     ? keysErrorMessage(error.cause)
     : NEW_WORDS.retry;
-  return `${NEW_WORDS.unchanged} ${why}`;
+  return `${NEW_WORDS.notYet} ${why}`;
 }
 
 /** Pocket answered no: this very request changed nothing, now or later. */

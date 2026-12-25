@@ -6,7 +6,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useUnnotedWords } from "@/keys/use-phrase";
 import { api, apiErrorMessage, holdSignInRedirect } from "@/lib/api";
 import { useOptionalStoreSelect } from "@/local";
-import { signOutAndWipe, UnsentChangesError } from "@/local/leave";
+import { StakesMovedError, signOutAndWipe } from "@/local/leave";
 import {
   useLocalPocketId,
   useLocalUnsent,
@@ -14,7 +14,7 @@ import {
   useLocalWipe,
   useToday,
 } from "@/local/react";
-import { askSignOut, outboxRevision } from "@/local/wipe";
+import { askSignOut } from "@/local/wipe";
 import { noteWipeFailed } from "@/local/wipe-note";
 import { downloadPlainExport } from "@/sync-mode/export-plain";
 import { useSyncMode } from "@/sync-mode/gate";
@@ -26,13 +26,10 @@ import { Dialog } from "@/ui/system/dialog";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
-import {
-  ACCOUNT_COPY as C,
-  deleteConfirmed,
-  signOutUnsentLine,
-} from "./account-copy";
+import { ACCOUNT_COPY as C, signOutUnsentLine } from "./account-copy";
 import { toSignIn } from "./account-section";
 import { forgetLastRows } from "./last-rows-item";
+import { asksToType, useStakes } from "./stakes";
 import { AsideGoes, useAside, WordsNotNoted } from "./words-not-noted";
 
 /**
@@ -41,10 +38,10 @@ import { AsideGoes, useAside, WordsNotNoted } from "./words-not-noted";
  * one (`POST auth/logout`). Either way this browser lands on /connexion.
  * Changes not sent yet are sent first when online (design §8.5: "pushed
  * first or listed"): on opening, the leader tab is asked to send them and
- * _Se déconnecter_ waits meanwhile; again on _Se déconnecter_. What is
- * left adds its warning and _Écris SUPPRIMER pour confirmer_ (plan, wave
- * LB: decided at the merge): they go only once it is typed. `unsent` is
- * the count before the first one comes back (static renders).
+ * _Se déconnecter_ waits meanwhile. What is left adds its warning and
+ * _Écris SUPPRIMER pour confirmer_ (plan, wave LB: decided at the merge):
+ * they go only once it is typed, and only as the dialog counts them
+ * (`useStakes`). `unsent` is the count before the first one comes back (static renders).
  */
 /**
  * The sign-out dialog's count of unsent changes: the store's live count
@@ -96,17 +93,30 @@ export function SignOutDialog({
   // An initially open static render uses its supplied count.
   const [sending, setSending] = useState(!open);
   const [counted, setCounted] = useState(initialUnsent);
-  const [typed, setTyped] = useState("");
   const kept = useAside(open);
-  const aside = kept ?? 0;
-  const unsent = signOutUnsent(live, counted - aside);
-  const unsentLine = signOutUnsentLine(unsent);
-  const words = useUnnotedWords();
+  const wordsNow = useUnnotedWords();
+  const {
+    shown,
+    typed,
+    setTyped,
+    ready: agreed,
+    agree,
+  } = useStakes(
+    {
+      unsent: signOutUnsent(live, counted - (kept ?? 0)) + (kept ?? 0),
+      aside: kept ?? 0,
+      words: wordsNow ?? false,
+    },
+    open,
+    pocketId,
+  );
+  const { words, aside = 0 } = shown;
+  const unsentLine = signOutUnsentLine((shown.unsent ?? 0) - aside);
   // As the mode's gate last read the list; none outside it, or offline.
   const me = useSyncMode()?.me;
   const others = me?.devices.some((d) => !d.revokedAt && d.id !== me.deviceId);
-  const asks = unsentLine !== null || aside > 0 || !!words;
-  const ready = known && !opening && (!asks || deleteConfirmed(typed));
+  const asks = asksToType(shown);
+  const ready = known && !opening && agreed;
   const hasLive = live !== null;
   const cancelId = useId();
   const warning = useRef<HTMLFormElement>(null);
@@ -137,7 +147,6 @@ export function SignOutDialog({
       return;
     }
     let alive = true;
-    setTyped("");
     setCounted(initialUnsent);
     // Online, unsent changes go first; the live count follows them out.
     const push = online && (live === null || live > 0);
@@ -168,39 +177,42 @@ export function SignOutDialog({
   }, [live, hasLive]);
 
   const confirm = async () => {
-    if (!ready || busy || sending || words === undefined || kept === undefined)
+    if (
+      !ready ||
+      busy ||
+      sending ||
+      wordsNow === undefined ||
+      kept === undefined
+    )
       return;
     setBusy(true);
     try {
       // Already signed out (the session ended elsewhere) counts as done.
-      // Either way this browser's copy of the budget goes, unsent changes
-      // only once SUPPRIMER is typed.
-      const lossConfirmed = unsent + aside > 0 && deleteConfirmed(typed);
-      const through =
-        lossConfirmed && pocketId ? await outboxRevision(pocketId) : 0;
+      // Either way this browser's copy of the budget goes, as the dialog
+      // says it.
       await signOutAndWipe({
-        unsent: () => countUnsent({ push: online }),
-        logout: () => {
+        agree: async () => {
+          // A turn-off still being checked keeps the copy.
+          await countUnsent();
+          return agree();
+        },
+        logout: (through) => {
           const out = () =>
             everywhere ? api.authLogoutAll() : api.authLogout();
           return pocketId ? askSignOut(pocketId, through, out) : out();
         },
-        wipe: () => {
+        wipe: (through) => {
           forgetPlaces();
           return wipe({ through }).finally(forgetLastRows);
         },
         wipeFailed: () => noteWipeFailed(),
-        lossConfirmed,
         holdRedirect: holdSignInRedirect,
       });
       toSignIn();
     } catch (error) {
       setBusy(false);
-      if (error instanceof UnsentChangesError) {
-        // Written since the dialog opened: say so, and ask for SUPPRIMER.
-        setCounted(error.unsent);
-        return;
-      }
+      // Not what the dialog said any more: it says it, and asks again.
+      if (error instanceof StakesMovedError) return;
       onClose();
       snackbar.show(apiErrorMessage(error));
     }
@@ -238,7 +250,7 @@ export function SignOutDialog({
                 (sending ||
                   !known ||
                   opening ||
-                  words === undefined ||
+                  wordsNow === undefined ||
                   kept === undefined))
             }
           >

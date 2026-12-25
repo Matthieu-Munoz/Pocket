@@ -27,20 +27,25 @@ describe("AskAgain", () => {
     expect(again.due(1e9)).toBe(false);
   });
 
-  it("back online, or after a sync that ends well: at once the first time, then every five seconds at most, however many failures", () => {
-    const again = new AskAgain();
-    expect([again.due(0, true), again.wait(0)]).toEqual([false, null]);
-    for (let i = 0; i < 12; i++) {
-      again.failed(0);
-      const floor = i === 0 ? 0 : 5_000;
-      expect(again.wait(0)).toBe(floor);
-      if (floor) expect(again.due(floor - 1, true)).toBe(false);
-      expect([again.due(floor, true), again.due(floor, true)]).toEqual([
-        true,
-        false,
-      ]);
-    }
-  });
+  it.each([
+    ["online", [0, 5_000, 5_000, 5_000]],
+    ["well", [0, 120_000, 600_000, 600_000]],
+  ] as const)(
+    "%s: at once after the first failure, then only so often, however many there are",
+    (sign, waits) => {
+      const again = new AskAgain();
+      expect([again.due(0, sign), again.wait(0, sign)]).toEqual([false, null]);
+      for (const wait of waits) {
+        again.failed(0);
+        expect(again.wait(0, sign)).toBe(wait);
+        if (wait) expect(again.due(wait - 1, sign)).toBe(false);
+        expect([again.due(wait, sign), again.due(wait, sign)]).toEqual([
+          true,
+          false,
+        ]);
+      }
+    },
+  );
 });
 
 const THIS = "0193a5b2-7c00-7000-8000-0000000000aa" as Id;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import type { WordsAsk } from "@/keys/use-phrase";
 import { useOptionalStoreSelect } from "@/local";
 import { useToday } from "@/local/react";
@@ -23,6 +23,9 @@ type Props = {
   exportable?: boolean;
   /** What to say of the words first. */
   words?: WordsAsk | false;
+  /** SUPPRIMER's field, emptied when what is asked changes (`useStakes`). */
+  typed?: string;
+  onType?: (typed: string) => void;
   busy: boolean;
   onClose: () => void;
   onConfirm: () => void;
@@ -89,16 +92,13 @@ export function DeleteUnsentDialog({
   unsent,
   exportable = false,
   words = false,
+  typed = "",
+  onType,
   busy,
   onClose,
   onConfirm,
 }: Props) {
   const fieldId = useId();
-  const [typed, setTyped] = useState("");
-  // biome-ignore lint/correctness/useExhaustiveDependencies: a fresh field each time it opens
-  useEffect(() => {
-    setTyped("");
-  }, [open]);
   return (
     <Dialog
       open={open}
@@ -145,7 +145,7 @@ export function DeleteUnsentDialog({
           spellCheck={false}
           value={typed}
           readOnly={busy}
-          onChange={(event) => setTyped(event.target.value)}
+          onChange={(event) => onType?.(event.target.value)}
         />
       </form>
     </Dialog>

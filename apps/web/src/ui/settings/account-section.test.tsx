@@ -17,7 +17,10 @@ vi.mock("@/sync-mode/gate", () => ({ useSyncMode: () => mode }));
 const asked = vi.hoisted(() => ({
   words: false as false | "unnoted" | "unchanged" | "unsure",
 }));
-vi.mock("@/keys/use-phrase", () => ({ useUnnotedWords: () => asked.words }));
+vi.mock("@/keys/use-phrase", () => ({
+  useUnnotedWords: () => asked.words,
+  readWordsAsk: async () => asked.words,
+}));
 const { SignOutDialog, signOutUnsent } = await import("./sign-out-dialog");
 
 const { SnackbarProvider } = await import("@/ui/system/snackbar");
@@ -74,7 +77,7 @@ describe("SignOutDialog (09-content § Confirmation dialogs: Sign out, sync on)"
   it.each([
     [
       "unchanged",
-      "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
     ],
     [
       "unsure",

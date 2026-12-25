@@ -237,10 +237,17 @@ describe("words noted here whose change of key isn't through", () => {
     await p.context().setOffline(false);
     await expect.poll(commits).toBeGreaterThan(silent);
     const online = await still();
-    // Seconds after a second failure, not once its grown wait is over.
+    const synced = (minute: number) =>
+      p.evaluate(
+        `store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:0${minute}:00.000Z" } })`,
+      );
+    // Two failures: each try may send every record, so not at once.
+    await synced(5);
+    expect(await still()).toBe(online);
     await p.evaluate(
-      `store({ phase: "ready", sync: { ...window.pulled, lastSyncedAt: "2026-12-10T10:05:00.000Z" } })`,
+      `{ const now = Date.now; Date.now = () => now() + 120_000; }`,
     );
+    await synced(7);
     await expect.poll(commits, { timeout: 10_000 }).toBeGreaterThan(online);
     const last = await still();
     await p.waitForTimeout(6_000);

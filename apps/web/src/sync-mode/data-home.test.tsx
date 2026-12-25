@@ -28,7 +28,10 @@ vi.mock("@/local/react", () => ({
   useLocalUnsent: () => tab.count,
   useLocalWipe: () => tab.wipe,
 }));
-vi.mock("@/keys/use-phrase", () => ({ useUnnotedWords: () => tab.words }));
+vi.mock("@/keys/use-phrase", () => ({
+  useUnnotedWords: () => tab.words,
+  readWordsAsk: async () => tab.words,
+}));
 vi.mock("@/local/wipe", () => ({ outboxRevision: tab.revision }));
 vi.mock("@/ui/settings/account-section", () => ({ SignOutDialog: () => null }));
 vi.mock("@/ui/system/dialog", () => ({ Dialog: () => null }));
@@ -77,7 +80,6 @@ it.each([
     tab.click();
     await new Promise<void>((done) => setImmediate(done));
     expect(tab.count).toHaveBeenCalledOnce();
-    expect(tab.revision).toHaveBeenCalledTimes(count ? 1 : 0);
     expect(tab.wipe).not.toHaveBeenCalled();
     expect(reload).not.toHaveBeenCalled();
     expect(tab.notice).toHaveBeenCalledTimes(count === null ? 1 : 0);

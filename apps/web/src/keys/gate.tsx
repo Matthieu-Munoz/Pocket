@@ -67,6 +67,7 @@ import {
 import { FirstSync } from "./first-sync";
 import {
   AskAgain,
+  type GoodSign,
   lockedRoute,
   resumeAtLaunch,
   stoppedCopy,
@@ -431,22 +432,22 @@ function Lock({
     s.sync?.state === "idle" ? s.sync.lastSyncedAt : null,
   );
   const soon = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const next = useCallback((good: boolean) => {
+  const next = useCallback((sign?: GoodSign) => {
     const now = Date.now();
-    if (again.current.due(now, good)) return setRound((n) => n + 1);
-    if (!good) return;
+    if (again.current.due(now, sign)) return setRound((n) => n + 1);
+    if (sign !== "online") return;
     // Too close to the last try: this sign counts a moment later.
     clearTimeout(soon.current);
-    const wait = again.current.wait(now);
-    if (wait !== null) soon.current = setTimeout(next, wait, true);
+    const wait = again.current.wait(now, sign);
+    if (wait !== null) soon.current = setTimeout(next, wait, sign);
   }, []);
   useEffect(() => () => clearTimeout(soon.current), []);
   useEffect(() => {
-    if (answer || synced) next(!answer);
+    if (answer || synced) next(answer ? undefined : "well");
   }, [answer, synced, next]);
   const online = useOnline();
   useEffect(() => {
-    if (online) next(true);
+    if (online) next("online");
   }, [online, next]);
   const waits = usePhrase(pocketId)?.waits !== undefined;
   useEffect(() => {

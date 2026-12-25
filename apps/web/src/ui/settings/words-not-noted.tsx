@@ -10,8 +10,7 @@ import { ACCOUNT_COPY as C } from "./account-copy";
 
 const ASKS: Record<WordsAsk, string> = {
   unnoted: C.wordsNotNoted,
-  unchanged:
-    "Tes nouveaux mots n’ont pas remplacé les anciens. Garde les anciens\u00a0: eux seuls ouvrent ton budget.",
+  unchanged: NEW_WORDS.notYet,
   unsure: NEW_WORDS.unsure,
 };
 

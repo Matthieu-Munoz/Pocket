@@ -99,8 +99,16 @@ export type WordsAsk = "unnoted" | WordsPending;
 export function useUnnotedWords(): WordsAsk | false | undefined {
   const pocketId = useLocalPocketId();
   const kept = usePhrase(pocketId);
-  if (!pocketId || kept === null) return false;
-  if (kept === undefined) return undefined;
+  if (!pocketId) return false;
+  return kept === undefined ? undefined : asksOf(pocketId, kept);
+}
+
+/** The same, read now. */
+export const readWordsAsk = async (pocketId: Id): Promise<WordsAsk | false> =>
+  asksOf(pocketId, await readHere(pocketId).catch(() => null));
+
+function asksOf(pocketId: Id, kept: KeptPhrase | null): WordsAsk | false {
+  if (!kept) return false;
   if (!kept.noted && !kept.doubted && !wordsWait(pocketId)) return "unnoted";
   return kept.waits ?? false;
 }

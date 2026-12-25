@@ -199,7 +199,7 @@ export async function takeRotationWords(
   await resumeRotation({ ...d, say }).catch(() => {});
   const waits = rotationWords(pocketId);
   if (waits === "unsure") return NEW_WORDS.unsure;
-  if (waits) return `${NEW_WORDS.unchanged} ${said ?? NEW_WORDS.later}`;
+  if (waits) return [NEW_WORDS.notYet, said].filter(Boolean).join(" ");
   const kept = await vault.read(pocketId);
   if (kept?.doubted || kept?.words.join(" ") !== shown.join(" "))
     return NEW_WORDS.replaced;

@@ -7,12 +7,10 @@ export const NEW_WORDS = {
     "Note ces nouveaux mots\u00a0: ils remplaceront les anciens. D’ici là, garde les deux.",
   mayBeOld:
     "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.",
-  /** They didn't go up, for sure. */
-  unchanged:
-    "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget.",
+  /** They aren't in place. Never that the older ones are: another device may change them meanwhile. */
+  notYet:
+    "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.",
   retry: "Réessaie.",
-  /** A change of key's: it goes on by itself. */
-  later: "Pocket réessaiera\u00a0: garde aussi les nouveaux.",
   /** No answer says which words open the budget. */
   unsure:
     "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.",

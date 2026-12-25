@@ -72,7 +72,7 @@ export function openDatabase(
 }
 
 /** A tab that doesn't let go of a database for this long won't soon. */
-const LET_GO_MS = 5_000;
+export const LET_GO_MS = 5_000;
 
 /**
  * Deletes a database. Another tab closes its connection when asked

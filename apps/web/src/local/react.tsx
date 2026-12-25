@@ -51,7 +51,7 @@ import {
   tellSignedOut,
   type UnlockOptions,
 } from "./tabs";
-import { budgetUsed, finishWipe, loadWipe, wipeNoted } from "./wipe-mark";
+import { finishWipe, loadWipe, wipeNoted } from "./wipe-mark";
 
 /** What `useStore()` gives: the tab's snapshot and its actions. */
 export type LocalStoreHandle = TabSnapshot & {
@@ -345,12 +345,7 @@ function useActions(context: ContextValue): StoreActions {
       run: <T extends CommandType>(
         command: Extract<CommandInput, { type: T }>,
       ): Promise<CommandOutcome<ResultOf<T>>> =>
-        tab
-          ? tab.run(command).then((outcome) => {
-              void budgetUsed(pocketId ?? undefined);
-              return outcome;
-            })
-          : Promise.reject(new NoLeaderError()),
+        tab ? tab.run(command) : Promise.reject(new NoLeaderError()),
       unlock: (key: DataKey, options: UnlockOptions) =>
         tab ? tab.unlock(key, options) : Promise.reject(new NoLeaderError()),
       switchKey: (

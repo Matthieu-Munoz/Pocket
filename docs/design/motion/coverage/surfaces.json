@@ -4472,10 +4472,10 @@
       "controls.row.receive",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The list is read through the mode's gate; what moves is as it was.",
-    "evidence": "Security round, lane sec-web, 25 Dec 2026: vitest of keys, settings and sync-mode pass; E2E keys, leave, tabs, first-load, sync-mode, auth, reach and unlock pass on the production build in Chromium. No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "A refused removal says why in the same snackbar; nothing new moves",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "devices",
-    "digest": "c293fb50dc83d5aa347947ea0829cf678dd4bead141f8039a92badb8a51fc108"
+    "digest": "e721fd26c47649a59affc5be76a78df24cc7b90dc182753c13c9dc329f34bc79"
   },
   "apps/web/src/keys/gate.tsx": {
     "decision": "reuse",
@@ -4484,10 +4484,10 @@
       "controls.button.cancel",
       "controls.secret.leave"
     ],
-    "reason": "Only when a check is asked again changed; nothing it draws did.",
-    "evidence": "gate.wiring.test.ts and keys.spec on the production build",
+    "reason": "Only when a waiting change is tried again; nothing shown changes",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "devices",
-    "digest": "5ba0c9212a0df27f8b896a63bf0ebda12c09781d76c90cd6b3e823742166f645"
+    "digest": "d899fa1944f74cb612dede2e70fe0c5e4a38487582c9f7d337cae2f233292391"
   },
   "apps/web/src/keys/index.tsx": {
     "decision": "unchanged",
@@ -4506,10 +4506,10 @@
       "controls.message.open",
       "controls.pending.submit-a-slow-request"
     ],
-    "reason": "The kit's note opens the same way on screen; a plain box around it hides it on paper.",
-    "evidence": "keys.spec with print media, both kits, on the production build",
+    "reason": "One sentence's words change in the same place",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "recovery",
-    "digest": "85f0fdffa030774a4fda7da945d005a66bde79fc6d551d1fd97468407e272745"
+    "digest": "169e6d2099263b395004309619472981c12f0f67bcf0c993027043acb3427212"
   },
   "apps/web/src/keys/qr-code.tsx": {
     "area": "devices",
@@ -4607,10 +4607,10 @@
       "settings.dialog.sign-out-here-or-everywhere",
       "settings.download.preserve-unsent-changes-before-sign-out"
     ],
-    "reason": "A written edit also settles an earlier failed sign-out; nothing drawn or timed changed.",
-    "evidence": "leave.spec on the production build",
+    "reason": "No visible change: an edit no longer touches the sign-out's mark",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "controls",
-    "digest": "04632df48a58e01e9a03335679d51fda7dc23587bfef88605d2c5000a11720df"
+    "digest": "c5efb71a16c94d2d41a3be0b7b7f3356a425187a5f4c583fd1d00914cd9d0196"
   },
   "apps/web/src/pages/500.tsx": {
     "area": "controls",
@@ -4638,10 +4638,10 @@
       "controls.snack.undo-a-recent-change",
       "sync.cover.let-the-app-back"
     ],
-    "reason": "The same dialogs, with one more line and its count; the same snackbar with another sentence.",
-    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E sync-mode, keys, leave, unlock, auth, home, shell, security, close-changed, tabs, first-load, open, addresses and settings pass on the production build in Chromium (236). Resting captures looked at: the new words to note and the question about an old copy (390 light and dark, 1280 light), the sign-out question (390 light). No frame probe of the changed dialogs, WebKit, screen reader or Android device run.",
+    "reason": "The same two dialogs; one takes the other's place with their own open and close when what is asked changed",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "sync",
-    "digest": "4395f1483d656b852fd2d07105e356b80256b953e15743ed2f392a0f84042120"
+    "digest": "ce71cad2927d8fdcb91cd35d629ffc055be58724c3d125106cc8d0d747011c09"
   },
   "apps/web/src/sync-mode/gate.tsx": {
     "decision": "reuse",
@@ -7609,10 +7609,10 @@
       "controls.snack.undo-a-recent-change",
       "sync.dialog.delete-data-remaining-on-the-old-device"
     ],
-    "reason": "Only which line about the words the dialog says changed.",
-    "evidence": "src/sync-mode/data-home.test.tsx",
+    "reason": "The field's value comes from the screen; same dialog",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "sync",
-    "digest": "b3d7e38a6abaf794ee0216601ae1d9b0ef3f39fbf146bc8de5137a2fbfee7080"
+    "digest": "f7af852d4e86861b5f4110337b7ddde24c24acf7c7c8ba90119bd1d8305f51bc"
   },
   "apps/web/src/sync-mode/turn-off-dialog.tsx": {
     "decision": "reuse",
@@ -8219,10 +8219,10 @@
       "controls.message.open",
       "controls.dependent.open"
     ],
-    "reason": "How the sign-out is asked for changed; the dialog, its pending state and its messages are the same.",
-    "evidence": "leave.spec on the production build",
+    "reason": "Its lines open and close as they did; the field empties when they change",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "settings",
-    "digest": "3eda6547f82b0798e511ddfcad239cc6b440e974c23db0c0517c04d478628666"
+    "digest": "4531bad4945359c2995254bf6ee9c3592bd813f92c6267560631948234e7fb41"
   },
   "apps/web/src/ui/emoji/emoji-ready.tsx": {
     "decision": "unchanged",
@@ -8263,10 +8263,10 @@
       "controls.dialog.cancel-or-confirm-a-destructive-change",
       "controls.message.open"
     ],
-    "reason": "Only which line about the words the dialogs say changed.",
-    "evidence": "src/ui/settings/account-section.test.tsx",
+    "reason": "Same dialogs and lines; the field empties when they change",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "settings",
-    "digest": "8e673e272dbabb1a7739e897a4fe769d6a4bb3f22701963cad9e7bff6fe4471c"
+    "digest": "3583c83277b52784944fcdf5019d0a6d006b803176b3f0e5e1985d3417b7de83"
   },
   "apps/web/src/ui/settings/words-not-noted.tsx": {
     "decision": "reuse",
@@ -8274,10 +8274,10 @@
       "controls.button.press",
       "settings.dialog.sign-out-here-or-everywhere"
     ],
-    "reason": "Still lines, chosen by what is known of the words.",
-    "evidence": "src/ui/settings/account-section.test.tsx; e2e/keys.spec.ts",
+    "reason": "One sentence's words change in the same place",
+    "evidence": "Read against the offline previews; stakes.wiring.test.ts, setup-settings-keys.wiring.test.ts and gate.wiring.test.ts in Chromium; e2e leave, keys and sync-mode",
     "area": "settings",
-    "digest": "6251ecbff52e3cfa663621db3671d38d5709f7c37b14d434a1d26009134641e5"
+    "digest": "8e632142679b7999c38e8cdd60d0bf944a2de1ac9edbb4de100cf4dd7e300256"
   },
   "apps/web/src/keys/other-copy-dialog.tsx": {
     "decision": "reuse",

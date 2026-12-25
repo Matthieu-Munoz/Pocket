@@ -103,7 +103,7 @@ function useNoteWords() {
         setNote(
           kept.waits === "unsure"
             ? NEW_WORDS.unsure
-            : `${NEW_WORDS.unchanged} ${NEW_WORDS.retry}`,
+            : `${NEW_WORDS.notYet} ${NEW_WORDS.retry}`,
         );
       } finally {
         setBusy(false);
@@ -117,11 +117,7 @@ function useNoteWords() {
 
 /** What the page says of new words noted before, not surely in place. */
 const stillWaits = ({ waits }: KeptPhrase): string | null =>
-  waits === "unsure"
-    ? NEW_WORDS.unsure
-    : waits
-      ? `${NEW_WORDS.unchanged} ${NEW_WORDS.later}`
-      : null;
+  waits === "unsure" ? NEW_WORDS.unsure : waits ? NEW_WORDS.notYet : null;
 
 /** Why the new words aren't in place, over the buttons. */
 function NotInPlace({
