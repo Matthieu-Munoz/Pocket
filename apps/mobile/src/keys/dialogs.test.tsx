@@ -119,7 +119,10 @@ it("_Ajouter_ from a link waits a moment, from the scanner it doesn't; no other 
     );
     expect(seen.dialog.confirmEnabled).toBe(false);
     expect(seen.covers).toEqual([true]);
-    await live(() => vi.advanceTimersByTimeAsync(APPROVE_AFTER_MS - 1));
+    // Asked again once the dialog's own window is there.
+    await live(() => vi.advanceTimersByTimeAsync(100));
+    expect(seen.covers).toEqual([true, true]);
+    await live(() => vi.advanceTimersByTimeAsync(APPROVE_AFTER_MS - 101));
     expect(seen.dialog.confirmEnabled).toBe(false);
     await live(() => vi.advanceTimersByTimeAsync(1));
     expect(seen.dialog.confirmEnabled).toBe(true);

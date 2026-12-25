@@ -116,7 +116,12 @@ describe("Home's session banner", () => {
 describe("_Se déconnecter_'s dialog", () => {
   it("with sync on and everything sent", () => {
     expect(
-      signOutDialog({ kind: "cloud", unsent: 0, canExport: true }),
+      signOutDialog({
+        kind: "cloud",
+        unsent: 0,
+        canExport: true,
+        others: true,
+      }),
     ).toEqual({
       title: `Se déconnecter${NNBSP}?`,
       body: [
@@ -128,6 +133,34 @@ describe("_Se déconnecter_'s dialog", () => {
       backup: null,
       exportData: null,
       showWords: null,
+    });
+  });
+
+  it("the only device the server lists, or the list not known: no other device is promised", () => {
+    const plan = { kind: "cloud", unsent: 0, canExport: true } as const;
+    expect(signOutDialog({ ...plan, others: false }).body).toEqual([
+      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
+    ]);
+    expect(signOutDialog(plan).body).toEqual([
+      "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur, et sur tes autres appareils si tu en as.",
+    ]);
+  });
+
+  it("with rows kept aside under an older key: counted, SUPPRIMER typed", () => {
+    const plan = { kind: "cloud", unsent: 0, canExport: true } as const;
+    expect(signOutDialog({ ...plan, aside: 3 })).toMatchObject({
+      body: [
+        expect.any(String),
+        "3 éléments gardés de côté n’existent plus qu’ici. Ils seront effacés avec le reste.",
+      ],
+      typed: true,
+      confirmIsError: true,
+    });
+    expect(forgetDialog({ ...plan, aside: 1 })).toMatchObject({
+      body: [
+        "1 élément gardé de côté n’existe plus qu’ici. Il sera effacé avec le reste.",
+      ],
+      typed: true,
     });
   });
 
@@ -301,7 +334,7 @@ describe("after the account's deletion", () => {
     ).toMatchObject({
       title: `Supprimer aussi les données de ce téléphone${NNBSP}?`,
       body: [
-        "3 modifications n’ont pas été envoyées et ne pourront pas être reprises.",
+        "3 modifications n’ont pas été envoyées. Elles seront effacées avec le reste.",
         "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
       ],
       confirm: "Supprimer",

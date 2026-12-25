@@ -667,6 +667,14 @@ export async function wordsShown(
 export const noteWords = (pocketId: Id): Promise<void> =>
   noteShownWords(wordsAt(pocketId)).finally(wordsMoved);
 
+/** Whether another device of the Pocket holds the budget, as `GET me` lists them now. */
+export async function otherDevices(): Promise<boolean> {
+  const me = await keysApi.me();
+  return me.devices.some(
+    (d) => d.id !== me.deviceId && !d.revokedAt && !d.stoppedAt,
+  );
+}
+
 /**
  * Whether signing out would lose words nobody noted: the Pocket's, on a
  * phone that syncs. Not a waiting change's, which open nothing yet.

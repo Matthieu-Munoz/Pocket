@@ -22,6 +22,7 @@ import {
   ensureClaimed,
   heldKey,
   keysApi,
+  otherDevices,
   provider,
   unnotedWords,
 } from "@/keys/services";
@@ -130,6 +131,7 @@ bindLocalData(
       // when the 12 words come first.
       saveBackup: async () => (await saveBackup()) === "saved",
       unnotedWords,
+      otherDevices,
     },
     {
       prepare: async () => {

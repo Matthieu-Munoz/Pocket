@@ -793,6 +793,25 @@ describe("Planning a sign-out by mode", () => {
     ).toEqual({ kind: "cloud", unsent: 2, canExport: false });
   });
 
+  it("rows kept aside: SUPPRIMER; other devices: as the server lists them, else not known", async () => {
+    const plan = (over: Partial<LocalDataPort>, canPush = true) =>
+      planSignOut(port(over), { canPush });
+    const aside = await plan({ keptAside: async () => 2 });
+    expect(aside).toMatchObject({ aside: 2 });
+    expect(needsTypedConfirmation(aside)).toBe(true);
+    for (const others of [true, false])
+      expect(await plan({ otherDevices: async () => others })).toMatchObject({
+        others,
+      });
+    const unknown = async () => {
+      throw new Error("offline");
+    };
+    expect(await plan({ otherDevices: unknown })).not.toHaveProperty("others");
+    expect(
+      await plan({ otherDevices: async () => true }, false),
+    ).not.toHaveProperty("others");
+  });
+
   it("words nobody noted, sync on: SUPPRIMER, also when they can't be read; not with sync off", async () => {
     const words = async (over: Partial<LocalDataPort>) =>
       planSignOut(port(over), { canPush: false });

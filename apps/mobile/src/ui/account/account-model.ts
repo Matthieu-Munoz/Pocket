@@ -7,9 +7,10 @@ import { CleanupAfterWipeError } from "@/data/local-store/cleanup-error";
 import { NeedWordsError } from "@/safety/backup-save";
 import { SAFETY_COPY } from "@/safety/copy";
 import {
+  asideLost,
   ACCOUNT_COPY as C,
   signOutBodyKept,
-  unsentLost,
+  unsentGoes,
   unsentParagraph,
 } from "./copy";
 
@@ -92,18 +93,27 @@ export function signOutDialog(plan: SignOutPlan): SignOutDialog {
   // removed only with SUPPRIMER typed (Review Focus 4; `signOut` refuses
   // without it).
   const unsent = plan.unsent > 0;
-  const kept = plan.keptOn ? signOutBodyKept(plan.keptOn) : C.signOutBody;
+  const aside = plan.aside ?? 0;
+  const kept = plan.keptOn
+    ? signOutBodyKept(plan.keptOn)
+    : plan.others === undefined
+      ? C.signOutBodyUnsure
+      : plan.others
+        ? C.signOutBody
+        : C.signOutBodyAlone;
   const words = plan.words === true;
+  const typed = unsent || words || aside > 0;
   return {
     title: C.signOutTitle,
     body: [
       kept,
       ...(unsent ? [unsentParagraph(plan.unsent)] : []),
+      ...(aside > 0 ? [asideLost(aside)] : []),
       ...(words ? [C.wordsUnnoted] : []),
     ],
     confirm: C.signOut,
-    confirmIsError: unsent || words,
-    typed: unsent || words,
+    confirmIsError: typed,
+    typed,
     backup: null,
     exportData: unsent && plan.canExport ? C.exportData : null,
     showWords: words ? C.showWords : null,
@@ -120,7 +130,8 @@ export function forgetDialog(plan: SignOutPlan): SignOutDialog {
       plan.kind === "dataHome"
         ? dialog.body
         : [
-            ...(plan.unsent > 0 ? [unsentLost(plan.unsent)] : []),
+            ...(plan.unsent > 0 ? [unsentGoes(plan.unsent)] : []),
+            ...(plan.aside ? [asideLost(plan.aside)] : []),
             ...(plan.words ? [C.wordsUnnoted] : []),
           ],
     confirm: C.remove,

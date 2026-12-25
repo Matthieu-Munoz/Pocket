@@ -34,7 +34,7 @@ export function localDataPortOf(
   /** What a sign-out offers or shows first (local-only's plain export; device-safety's backup; the 12 words). */
   files: Pick<
     LocalDataPort,
-    "exportPlain" | "saveBackup" | "unnotedWords"
+    "exportPlain" | "saveBackup" | "unnotedWords" | "otherDevices"
   > = {},
   /** What goes with the budget outside its store: the words, a saved rotation, the reminders. */
   beside?: {
@@ -56,6 +56,13 @@ export function localDataPortOf(
         ? await oldCache.unsent().catch(() => UNREADABLE_OLD_QUEUE)
         : 0;
       return (await controller().unsentCount()) + old;
+    },
+    keptAside: async () => {
+      const phase = controller().getPhase();
+      if (phase.phase !== "ready") return 0;
+      const { epoch } = phase.store.meta;
+      return phase.store.quarantined().filter((row) => row.epoch < epoch)
+        .length;
     },
     push: async () => {
       await controller().sync()?.syncNow();

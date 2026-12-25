@@ -81,6 +81,10 @@ export type LocalDataPort = {
   }>;
   /** The Pocket's 12 words are here and nobody noted them: removing them could close the budget for good. */
   unnotedWords?(): Promise<boolean>;
+  /** Rows under an older key kept aside in the open store: no relay has them any more. */
+  keptAside?(): Promise<number>;
+  /** Whether the Pocket has another device holding the budget; null: not known (offline). */
+  otherDevices?(): Promise<boolean | null>;
   /** Removes this phone's budget: the store, its key, the outbox. */
   wipe(): Promise<void>;
   /**
@@ -570,16 +574,25 @@ export type SignOutPlan =
       keptOn?: string;
       /** Its 12 words were never noted: shown first, or `SUPPRIMER`. */
       words?: true;
+      /** Rows only this phone still has, under an older key (`keptAside`). */
+      aside?: number;
+      /** Another device holds the budget too, or none; absent: not known. */
+      others?: boolean;
     }
   | { kind: "dataHome"; canBackUp: boolean };
 
 /**
  * Signing out would delete what exists nowhere else: unsent changes, the
- * data home's only copy, or 12 words nobody noted. Then only `SUPPRIMER` typed lets it (Global
+ * data home's only copy, rows kept aside, or 12 words nobody noted. Then only `SUPPRIMER` typed lets it (Global
  * Constraints: the outbox is never wiped without a typed confirmation).
  */
 export function needsTypedConfirmation(plan: SignOutPlan): boolean {
-  return plan.kind === "dataHome" || plan.unsent > 0 || plan.words === true;
+  return (
+    plan.kind === "dataHome" ||
+    plan.unsent > 0 ||
+    plan.words === true ||
+    (plan.aside ?? 0) > 0
+  );
 }
 
 /** `signOut` refused: what would be lost, for the dialog to ask again. */
@@ -614,9 +627,16 @@ export async function planSignOut(
     await port.push().catch(() => {});
     unsent = await port.unsent();
   }
+  const aside = await keptAsideIn(port);
+  const others =
+    mode.syncMode === "cloud" && options.canPush
+      ? await port.otherDevices?.().catch(() => null)
+      : null;
   return {
     kind: "cloud",
     unsent,
+    ...(aside > 0 ? { aside } : {}),
+    ...(typeof others === "boolean" ? { others } : {}),
     canExport: port.exportPlain !== undefined && !mode.locked,
     ...(mode.syncMode === "local" && mode.keptOn
       ? { keptOn: mode.keptOn }
@@ -626,6 +646,9 @@ export async function planSignOut(
       : {}),
   };
 }
+
+export const keptAsideIn = async (port: LocalDataPort): Promise<number> =>
+  (await port.keptAside?.()) ?? 0;
 
 /** Words that can't be read count as not noted: it asks, never drops them unsaid. */
 export const wordsUnnoted = async (port: LocalDataPort): Promise<boolean> =>

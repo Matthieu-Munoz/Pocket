@@ -30,7 +30,7 @@ import { deviceToday } from "@/data/today";
 import { Page, Para } from "@/keys/parts";
 import { NeedWordsError } from "@/safety/backup-save";
 import { TypedConfirmSheet } from "@/ui/account/AccountDialogs";
-import { ACCOUNT_COPY, unsentLost } from "@/ui/account/copy";
+import { ACCOUNT_COPY, asideLost, unsentLost } from "@/ui/account/copy";
 import { textFamily, textStyle } from "@/ui/fonts";
 import { Button } from "@/ui/system/Button";
 import { ConfirmDialog } from "@/ui/system/ConfirmDialog";
@@ -79,6 +79,7 @@ export function ElsewhereScreen() {
   /** What the deletion's sheet counts. */
   const [toDelete, setToDelete] = useState<Deletion>({
     unsent: 0,
+    aside: 0,
     words: false,
   });
   /** The last deletion removed nothing: said in its sheet. */
@@ -397,7 +398,7 @@ export function ElsewhereScreen() {
 
 /** What the deletion's sheet says: what would be lost for good, counted. */
 export function deletionBody(
-  { unsent, words }: Deletion,
+  { unsent, aside, words }: Deletion,
   /** Sync is on: the rest of the budget comes back. */
   back: boolean,
   failed = false,
@@ -406,6 +407,7 @@ export function deletionBody(
     ...(failed ? [ACCOUNT_COPY.deleteFailed] : []),
     C.deleteDataBody,
     ...(unsent > 0 ? [unsentLost(unsent, back)] : []),
+    ...(aside > 0 ? [asideLost(aside)] : []),
     ...(words ? [ACCOUNT_COPY.wordsUnnoted] : []),
   ];
 }

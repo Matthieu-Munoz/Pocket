@@ -40,6 +40,12 @@ export const ACCOUNT_COPY = {
   signOutTitle: `Se déconnecter${NNBSP}?`,
   signOutBody:
     "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur et sur tes autres appareils.",
+  /** Proposed (security round): the server lists no other device. */
+  signOutBodyAlone:
+    "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur.",
+  /** Proposed (security round): the devices aren't known (offline). */
+  signOutBodyUnsure:
+    "Ton budget sera effacé de cet appareil. Il reste chiffré sur le serveur, et sur tes autres appareils si tu en as.",
   dataHomeTitle: `Se déconnecter et effacer ton budget${NNBSP}?`,
   /** Its key missing, no backup can be made from it. */
   dataHomeLocked: "Ce téléphone en est la seule copie.",
@@ -95,6 +101,18 @@ export function unsentLost(n: number, back = false): string {
     ? `${what} Le reste de ton budget revient avec la synchronisation.`
     : what;
 }
+
+/** Proposed (security round, the web's words): rows under an older key, which no relay has any more. */
+export const asideLost = (n: number): string =>
+  n === 1
+    ? "1 élément gardé de côté n’existe plus qu’ici. Il sera effacé avec le reste."
+    : `${n} éléments gardés de côté n’existent plus qu’ici. Ils seront effacés avec le reste.`;
+
+/** Proposed (security round, the web's words): the account's deletion is asked, nothing can send them any more. */
+export const unsentGoes = (n: number): string =>
+  n === 1
+    ? "1 modification n’a pas été envoyée. Elle sera effacée avec le reste."
+    : `${n} modifications n’ont pas été envoyées. Elles seront effacées avec le reste.`;
 
 /**
  * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne

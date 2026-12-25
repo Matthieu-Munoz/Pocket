@@ -10,7 +10,12 @@ import {
   type OfferedRecord,
   ownsEpoch,
 } from "@pocket/shared";
-import { isConfirmWord, localDataPort, wordsUnnoted } from "@/data/auth";
+import {
+  isConfirmWord,
+  keptAsideIn,
+  localDataPort,
+  wordsUnnoted,
+} from "@/data/auth";
 import {
   HOME_LABEL_PREF,
   RESTORING_PREF,
@@ -47,6 +52,8 @@ export const loadMe = (): Promise<MeResponse> => keysApi.me();
 export type Deletion = {
   /** Unsent changes, those of the copies set aside included. */
   unsent: number;
+  /** Rows under an older key, which no relay has any more. */
+  aside: number;
   /** 12 words kept here that nobody noted. */
   words: boolean;
 };
@@ -191,7 +198,11 @@ export async function readMode(
 /** Counted now, for the deletion's sheet. */
 export async function deletionHere(): Promise<Deletion> {
   const port = localDataPort();
-  return { unsent: await port.unsent(), words: await wordsUnnoted(port) };
+  return {
+    unsent: await port.unsent(),
+    aside: await keptAsideIn(port),
+    words: await wordsUnnoted(port),
+  };
 }
 
 /** `deleteThisPhoneData` refused: what would be lost, for the sheet to ask with `SUPPRIMER`. */
@@ -557,7 +568,7 @@ export async function deleteThisPhoneData(confirm = ""): Promise<void> {
   const remove = async () => {
     if (!isConfirmWord(confirm)) {
       const deletion = await deletionHere();
-      if (deletion.unsent > 0 || deletion.words)
+      if (deletion.unsent > 0 || deletion.aside > 0 || deletion.words)
         throw new DeletionNeedsConfirmation(deletion);
     }
     await port.wipe();
