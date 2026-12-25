@@ -9,10 +9,14 @@ const COUNTER_MAX = 0xffff;
 
 type Parts = { millis: number; counter: number; deviceId: string };
 
+/** A counter in no known form counts as the highest: what is stamped after it stays above it. */
 function parse(hlc: Hlc): Parts {
+  const counter = hlc.slice(14, 18);
   return {
     millis: Number(hlc.slice(0, 13)),
-    counter: Number.parseInt(hlc.slice(14, 18), 16),
+    counter: /^[0-9a-f]{4}$/i.test(counter)
+      ? Number.parseInt(counter, 16)
+      : COUNTER_MAX,
     deviceId: hlc.slice(19),
   };
 }

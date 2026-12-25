@@ -64,6 +64,15 @@ describe("the hybrid logical clock", () => {
     expect(hlcReceive(last, `${T}-0009-${B}`, T)).toBe(`${T}-000a-${A}`);
   });
 
+  it("a counter in no known form reads as the highest: what follows is above it", () => {
+    const odd = `${T}-zzzz-${B}`;
+    const next = hlcReceive(hlcZero(A), odd, T - 10);
+    expect(next).toBe(`${T + 1}-0000-${A}`);
+    expect(compareHlc(next, odd)).toBeGreaterThan(0);
+    expect(hlcNow(odd, T - 10, A)).toBe(`${T + 1}-0000-${A}`);
+    expect(hlcReceive(hlcZero(A), `${T}-1zzz-${B}`, T - 10)).toBe(next);
+  });
+
   it("S1: hlcZero sorts below every real clock; ties go to the higher device id", () => {
     expect(hlcZero(A)).toBe(`0000000000000-0000-${A}`);
     expect(compareHlc(hlcZero(B), `0000000000001-0000-${A}`)).toBeLessThan(0);

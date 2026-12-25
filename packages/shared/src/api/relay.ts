@@ -92,6 +92,11 @@ export const sealedRecordWireSchema = z.object({
 });
 export type SealedRecordWire = z.infer<typeof sealedRecordWireSchema>;
 
+/** One sent up: its clock's counter is hexadecimal, as every client writes it. Pulls also read what is stored already. */
+const sealedRecordPushSchema = sealedRecordWireSchema.extend({
+  hlc: hlcWireSchema.regex(/^\d{13}-[0-9a-fA-F]{4}-/),
+});
+
 /** The relay's cursor: the Pocket's `last_seq` when a page was read. */
 export const seqSchema = z.int().min(0);
 
@@ -125,7 +130,7 @@ export type SyncPullResponse = z.infer<typeof syncPullResponseSchema>;
  * accidentally publish a fragment as a complete sealed row. */
 export const PART_BYTES = 512 * 1024;
 export const MAX_PARTS = 128;
-const uploadPartSchema = sealedRecordWireSchema.extend({
+const uploadPartSchema = sealedRecordPushSchema.extend({
   digest: base64urlSchema({ bytes: 32 }),
   index: z
     .int()
@@ -136,7 +141,7 @@ const uploadPartSchema = sealedRecordWireSchema.extend({
 export type UploadPart = z.infer<typeof uploadPartSchema>;
 export const syncPushRequestSchema = z
   .object({
-    records: z.array(sealedRecordWireSchema),
+    records: z.array(sealedRecordPushSchema),
     part: uploadPartSchema.optional(),
     receipt: receiptSchema,
     /** Of the key that sealed these rows: one push, one epoch. */

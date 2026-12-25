@@ -572,6 +572,32 @@ describe("sessions: GET session, logout, logout-all", () => {
 });
 
 describe("POST /api/me/delete", () => {
+  it("is for the Pocket the page names only", async () => {
+    const signed = await googleToken(tokenRequest({ sub: "delete-named" }));
+    const body = (await signed.json()) as SignInResponse;
+    const ask = (pocket: string) =>
+      meDelete(
+        post("/api/me/delete", undefined, {
+          Authorization: `Bearer ${body.token}`,
+          "X-Pocket-Id": pocket,
+        }),
+      );
+    const other = await ask("0193a5b2-7c00-7000-8000-00000000dead");
+    expect(other.status).toBe(409);
+    expect(other.headers.has("set-cookie")).toBe(false);
+    expect((await other.json()).error.code).toBe("wrong_pocket");
+    const [user] = await t.db
+      .select({ deletion: schema.users.deletionRequestedAt })
+      .from(schema.users)
+      .where(sql`${schema.users.id} = ${body.user.id}`);
+    expect(user?.deletion).toBeNull();
+    const [pocket] = await t.db
+      .select({ id: schema.pocketMembers.pocketId })
+      .from(schema.pocketMembers)
+      .where(sql`${schema.pocketMembers.userId} = ${body.user.id}`);
+    expect((await ask(pocket?.id as string)).status).toBe(200);
+  });
+
   it("rolls back the deletion request if session invalidation fails", async () => {
     const signIn = async () => {
       const result = await googleToken(

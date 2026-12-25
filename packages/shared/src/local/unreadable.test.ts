@@ -12,7 +12,7 @@ import { CRYPTO_VECTORS as V } from "../crypto/vectors";
 import type { Id, IsoDate } from "../domain/primitives";
 import { exampleWorld as W } from "../fixtures/example-world";
 import { PullSession } from "./pull";
-import { RECORD_VERSION } from "./records";
+import { hlcSchema, RECORD_VERSION } from "./records";
 import { newPass } from "./replication";
 import { sealSeed, seedCommit } from "./seed";
 import { LocalStore, MAX_CLOCK_AHEAD_MS, UNREAD_KEPT } from "./store";
@@ -140,6 +140,19 @@ describe("a relay row this key can't open", () => {
     expect(store.pending(10)).toEqual([]);
     expect(store.quarantineCount).toBe(1);
     expect(store.state.all("account")).toHaveLength(1);
+  });
+
+  it("leaves this device's clock well formed, whatever its own is like", async () => {
+    const { store, adapter, keys } = await setup();
+    const row = await sealedRow(env, p, keys, account(at(0)));
+    await store.applyPulled([row], 1);
+    const odd = at(240_000).replace("-0000-", "-zzzz-");
+    await store.applyPulled([closed(row, odd)], 2);
+    const again = await open(adapter, keys);
+    expect(hlcSchema.safeParse(again.meta.lastHlc).success).toBe(true);
+    expect(again.meta.lastHlc > odd).toBe(true);
+    await again.run(create);
+    expect(again.pending(10).some((r) => r.hlc > odd)).toBe(true);
   });
 
   it("with no version here is kept aside, up to a limit", async () => {

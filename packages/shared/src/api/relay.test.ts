@@ -99,6 +99,26 @@ describe("the HLC on the wire", () => {
 });
 
 describe("sync/changes", () => {
+  it("a push takes a hexadecimal counter only; what is stored is still read", () => {
+    const odd = { ...record, hlc: `1797000000000-zzzz-${DEVICE}` };
+    expect(syncPushRequestSchema.safeParse({ records: [record] }).success).toBe(
+      true,
+    );
+    expect(syncPushRequestSchema.safeParse({ records: [odd] }).success).toBe(
+      false,
+    );
+    const part = { digest: b64u(new Array(32).fill(1)), index: 0, count: 1 };
+    const inPart = (r: typeof record) =>
+      syncPushRequestSchema.safeParse({ records: [], part: { ...r, ...part } })
+        .success;
+    expect(inPart(record)).toBe(true);
+    expect(inPart(odd)).toBe(false);
+    expect(
+      syncPullResponseSchema.safeParse({ records: [odd], seq: 1, more: false })
+        .success,
+    ).toBe(true);
+  });
+
   it("a record is slot, epoch ≥ 1, hlc and blob", () => {
     expect(sealedRecordWireSchema.parse(record)).toEqual(record);
     expect(

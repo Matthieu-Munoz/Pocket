@@ -2,11 +2,12 @@
 // every device out and clears the cookie. The data goes 30 days later
 // (`purgeDeletedUsers`); signing back in before then cancels it.
 import { schema, sql } from "@pocket/db";
-import { clearedSessionCookie, withViewer } from "@/server/auth/request";
+import { clearedSessionCookie } from "@/server/auth/request";
 import { deleteUserSessions } from "@/server/auth/sessions";
 import { getDb } from "@/server/db";
+import { pocketRoute } from "@/server/relay/http";
 
-export const POST = withViewer(async (_request, viewer) => {
+export const POST = pocketRoute(async (_request, viewer) => {
   // If invalidation fails, the account must not enter the purge queue.
   await getDb().transaction(async (tx) => {
     await tx
