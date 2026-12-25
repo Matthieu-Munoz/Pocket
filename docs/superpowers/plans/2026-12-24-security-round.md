@@ -36,11 +36,11 @@ Each lane is reviewed by an agent that didn't write it, and fixed until the revi
 
 ## Outcome
 
-All seven lanes are merged into `security-round`. Each was reviewed by an agent that didn't write it, and again after each fix, until nothing important was left. The review's findings were then tried again on the merged code. Not pushed, merged into `main` or deployed: that waits for the owner's word.
+All seven lanes are merged into `security-round`. Each was reviewed by an agent that didn't write it, and again after each fix, until nothing important was left. The review's findings were then tried again on the merged code. The owner approved the release on 25 December 2026.
 
 - Migrations `0016` to `0018`, applied on a database at `0015` in a test. The released phone code still works against the new server.
 - New words, from a key change or _Changer mes mots_, replace the old ones at _C'est noté_ only.
-- Copy marked "proposed (security round)" in `docs/design/09-content.md` waits for the owner.
+- The new copy in `docs/design/09-content.md` was approved by the owner on 25 December 2026.
 
 ### Gate (25 December 2026, this Mac, clean worktree)
 
