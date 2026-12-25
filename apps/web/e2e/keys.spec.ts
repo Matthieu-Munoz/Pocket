@@ -63,7 +63,6 @@ async function shoot(page: Page, name: string) {
           page.locator("[data-pairing-code]"),
           page.locator("input"),
           page.getByRole("list", { name: "Tes 12 mots" }),
-          page.locator(".pocket-kit ol"),
         ],
         path: `${dir}/${name}-${width}-${scheme}.png`,
         fullPage: true,
@@ -402,6 +401,11 @@ test.describe("the 12 words", () => {
       ),
     ).toBeVisible();
     await expectAccessible(page, "the new words' kit");
+    // No saved image holds a Pocket's own words.
+    await page.locator(".pocket-kit ol").evaluate((list) => {
+      for (const cell of list.children)
+        if (cell.lastChild) cell.lastChild.nodeValue = "mot";
+    });
     await shoot(page, "new-words-kit");
     await page.evaluate(() => window.dispatchEvent(new Event("afterprint")));
     await page.getByRole("link", { name: "Retour" }).click();
