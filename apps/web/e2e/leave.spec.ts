@@ -792,6 +792,8 @@ for (const [reached, way] of [
     // A second tab of the same browser, open all along.
     const other = await page.context().newPage();
     await openSettings(other);
+    // A tab still loading as the session ends leaves for the sign-in page.
+    for (const tab of [page, other]) await tab.waitForLoadState("networkidle");
     const edited = way !== "a sync";
     if (edited)
       await page
