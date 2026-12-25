@@ -53,6 +53,14 @@ export async function startServer() {
     ): Promise<{ deviceId: Id; token: string }>;
   }>(`${WEB}server/relay/testing.ts`);
 
+  const { createSession } = await load<{
+    createSession(
+      db: unknown,
+      userId: Id,
+      client: string,
+    ): Promise<{ token: string }>;
+  }>(`${WEB}server/auth/sessions.ts`);
+
   const limits = await Promise.all([
     load<{ resetUserBuckets(): void }>(`${WEB}server/rate/user-bucket.ts`),
     load<{ resetRelayRate(): void }>(`${WEB}server/relay/rate.ts`),
@@ -119,6 +127,12 @@ export async function startServer() {
       createTestAccount(test.db, { client: "mobile" }) as Promise<
         Account & Session
       >,
+
+    /** The account signed in once more, on a phone not registered yet. */
+    async session(account: Account): Promise<Account & Session> {
+      const { token } = await createSession(test.db, account.userId, "mobile");
+      return { ...account, deviceId: null, token };
+    },
 
     /** Another device of the account, with its own session and client. */
     async device(account: Account, platform: "android" | "web", label: string) {

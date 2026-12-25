@@ -6,6 +6,9 @@ import { takeRelayDate } from "@/data/local-store";
 import { settle } from "@/ui/settle";
 import { SERVER_BEHIND } from "./error-note";
 
+/** Proposed (security round): the switch's line while the sync is paused (the notice under it says why). */
+export const SYNC_PAUSED = "Chiffrée de bout en bout · en pause";
+
 /** _Mots de récupération_' value while they don't open the Pocket's envelope. */
 export const WORDS_TO_CHECK = "À vérifier";
 

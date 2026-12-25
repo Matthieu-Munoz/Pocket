@@ -12,6 +12,12 @@ import { KeptUnreadError } from "./handover";
 
 const OLDER_KEY =
   "C’est une ancienne clé de ton budget. Ajoute cet appareil avec un autre, ou avec tes 12 mots les plus récents.";
+/** Proposed (security round, the web's words): /phrase, while a key change waits for its new words. */
+export const WORDS_TO_NOTE =
+  "Note ces nouveaux mots : ils remplaceront les anciens. D’ici là, garde les deux.";
+/** Proposed (security round, the web's words): /phrase, words that don't open the Pocket's envelope. */
+export const WORDS_MAY_BE_OLD =
+  "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.";
 const CHANGE_UNFINISHED =
   "Le changement de clé n’est pas terminé. Pocket réessaiera à la prochaine ouverture.";
 export const SERVER_BEHIND =

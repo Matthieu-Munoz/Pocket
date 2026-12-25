@@ -5,6 +5,7 @@
 // the screen opens again.
 
 import {
+  ApiError,
   KEYS_COPY as C,
   type DeviceRow,
   deviceRevoked,
@@ -135,7 +136,16 @@ export function DevicesScreen() {
             router.push("/phrase?after=back");
             return;
           }
-          if (label) haptic("reject");
+          // The device has gone; this Pocket takes no other key yet.
+          if (
+            label &&
+            !(error instanceof ApiError && error.code === "key_unconfirmed")
+          )
+            haptic("reject");
+          else if (label) {
+            haptic("confirm");
+            snackbar.show({ message: deviceRevoked(label, false) });
+          }
           setNote(keysErrorNote(error));
         },
       );
@@ -183,7 +193,7 @@ export function DevicesScreen() {
         }
         // Caught up first: everything goes under the new key.
         await syncLocalNow();
-        if ((await localController().unsentCount()) > 0) {
+        if (localController().getSyncStatus().outbox > 0) {
           haptic("reject");
           setNote(C.online);
           return;

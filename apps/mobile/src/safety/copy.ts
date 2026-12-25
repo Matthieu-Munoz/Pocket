@@ -41,4 +41,7 @@ export const SAFETY_COPY = {
   locked: "Pocket est verrouillé",
   unlock: "Déverrouiller",
   prompt: "Déverrouiller Pocket",
+  /** Proposed (security round, the phone only): the lock's setting can't be read. */
+  lockUnread:
+    "Pocket ne peut pas lire le réglage du verrouillage. Déverrouille-le avec ton empreinte ou le code du téléphone, ou déconnecte-toi.",
 } as const;

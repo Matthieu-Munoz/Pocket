@@ -130,7 +130,7 @@ const unsent: SignOutDialogView = {
   typed: true,
   backup: null,
   exportData: "Exporter mes données",
-  noteWords: null,
+  showWords: null,
 };
 const plain: SignOutDialogView = {
   ...unsent,
@@ -149,7 +149,7 @@ describe("SignOutDialog", () => {
         onConfirm={noop}
         onBackup={noop}
         onExport={noop}
-        onNoteWords={() => {}}
+        onShowWords={() => {}}
         onClose={noop}
       />,
     );
@@ -164,7 +164,7 @@ describe("SignOutDialog", () => {
         onConfirm={noop}
         onBackup={noop}
         onExport={noop}
-        onNoteWords={() => {}}
+        onShowWords={() => {}}
         onClose={noop}
       />,
     );

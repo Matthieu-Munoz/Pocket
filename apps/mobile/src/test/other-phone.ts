@@ -88,6 +88,13 @@ export async function otherPhone(
       const status = c.getSyncStatus();
       if (status.state !== "idle") throw new Error(`other: ${status.state}`);
     },
+    /** Shows its key, as a launch does. */
+    claim: async () => {
+      await api.devicesKey({
+        body: { epoch: (await held()).epoch, proof: await proof() },
+      });
+    },
+    offline: () => c.setOnline(false),
     add: async (name: string) => {
       await store().run(account(name));
     },

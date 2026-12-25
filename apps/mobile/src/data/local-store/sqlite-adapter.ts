@@ -81,6 +81,9 @@ export type AsideInfo = {
  * the previous settings. Only a Pocket id and epoch, never key material. */
 export const SWITCH_PREF = "pendingStoreSwitch";
 
+/** Set by `removeEverything` until its key has gone too: a launch in between removes it. */
+export const REMOVED_PREF = "budgetRemoved";
+
 /** A store replaced by the same records under another key. */
 export type StoreSwitch = {
   /** `SWITCH_PREF`'s value: the key that opens what is written here. */
@@ -107,6 +110,7 @@ export type SqliteAdapter = PersistenceAdapter & {
   /** A plain pref (the last known sync mode), or null. Kept by `wipe` and `moveAside`. */
   readPref(key: string): Promise<string | null>;
   writePref(key: string, value: string): Promise<void>;
+  removePref(key: string): Promise<void>;
   /** How many rows wait in the outbox (the sync status's count). */
   outboxCount(): Promise<number>;
   /** The clocks of the outbox's rows (which record versions wait): the unsent changes' export. */
@@ -142,8 +146,8 @@ export type SqliteAdapter = PersistenceAdapter & {
   /**
    * This phone's whole budget, in one transaction: the store (rows, outbox,
    * quarantine, snapshot, cursor, meta), every aside and its tables, and the
-   * prefs. Only after a sign-out or a typed confirmation (the controller's
-   * `wipe`).
+   * prefs, `REMOVED_PREF` left in their place. Only after a sign-out or a
+   * typed confirmation (the controller's `wipe`).
    */
   removeEverything(): Promise<void>;
   /**
@@ -533,6 +537,11 @@ export function createSqliteAdapter(
       });
     },
 
+    removePref: (key) =>
+      inTransaction(async () => {
+        await db.runAsync("DELETE FROM prefs WHERE key = ?", key);
+      }),
+
     writePref(key, value) {
       return inTransaction(async () => {
         await db.runAsync(
@@ -726,6 +735,11 @@ export function createSqliteAdapter(
         }
         await db.runAsync("DELETE FROM asides");
         await db.runAsync("DELETE FROM prefs");
+        await db.runAsync(
+          "INSERT INTO prefs (key, value) VALUES (?, ?)",
+          REMOVED_PREF,
+          "1",
+        );
         for (const table of TABLES) await db.runAsync(`DELETE FROM ${table}`);
       });
     },

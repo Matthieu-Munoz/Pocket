@@ -81,10 +81,7 @@ import {
   createMigrationProgress,
   migrationStateOf,
 } from "./migration-progress";
-import {
-  createPhraseVault,
-  type PhraseVault,
-} from "./phrase-vault";
+import { createPhraseVault, type PhraseVault } from "./phrase-vault";
 import { RotationRefusedError, rotateUnlessRefused } from "./rotation-refused";
 import { createRotationStore } from "./rotation-store";
 import {
@@ -366,7 +363,10 @@ export async function startWithHandover(
  */
 export async function phoneKeyIsStale(): Promise<boolean> {
   const kept = await currentKey();
-  if (!kept) return false;
+  if (!kept) {
+    behind.set(false);
+    return false;
+  }
   if ((await ensureClaimed()) !== "other") {
     behind.set(false);
     return false;

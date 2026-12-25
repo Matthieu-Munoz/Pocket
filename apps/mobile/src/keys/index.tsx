@@ -41,7 +41,7 @@ import {
   resumePhoneWords,
   takeWordsNotice,
 } from "./services";
-import { syncNotice, WORDS_TO_CHECK } from "./sync-notice";
+import { SYNC_PAUSED, syncNotice, WORDS_TO_CHECK } from "./sync-notice";
 import { WordsChangedElsewhereError } from "./words-change";
 import { wordsToNote } from "./words-to-note";
 
@@ -190,7 +190,9 @@ export function SyncSection(): ReactNode {
       <SettingsSection title={C.syncTitle}>
         <SyncSwitchRow
           on
-          meta={syncStatusMeta(status.state, status.outbox)}
+          meta={
+            paused ? SYNC_PAUSED : syncStatusMeta(status.state, status.outbox)
+          }
           note={aside}
           notice={notice}
         />

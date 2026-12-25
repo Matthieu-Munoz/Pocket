@@ -31,7 +31,11 @@ import {
   openRecord,
 } from "@pocket/shared";
 import type { DataKeyEntry, KeyStore } from "./key-store";
-import { type SqliteAdapter, SWITCH_PREF } from "./sqlite-adapter";
+import {
+  REMOVED_PREF,
+  type SqliteAdapter,
+  SWITCH_PREF,
+} from "./sqlite-adapter";
 
 export type OpenDeps = {
   adapter: SqliteAdapter;
@@ -108,6 +112,15 @@ export async function openLocal(deps: OpenDeps): Promise<LocalOpen> {
   let entry = await (deps.keyRead ?? deps.keys.read());
   const pending = await deps.adapter.readPref(SWITCH_PREF);
   let moved = false;
+  if (entry && (await deps.adapter.readPref(REMOVED_PREF))) {
+    // The budget was removed, the app closed before its key went: it goes
+    // now. Never the key of a store that holds something.
+    if (!(await deps.adapter.hasData())) {
+      await deps.keys.remove();
+      entry = null;
+    }
+    await deps.adapter.removePref(REMOVED_PREF);
+  }
   if (pending && (!entry || pending !== switchTarget(entry))) {
     // The store already moved to its next key, the app closed before that
     // key was kept: kept now.

@@ -40,7 +40,7 @@ import {
   openWithKey,
   switchTarget,
 } from "./open-local";
-import type { SqliteAdapter } from "./sqlite-adapter";
+import { REMOVED_PREF, type SqliteAdapter } from "./sqlite-adapter";
 import {
   createSyncRunner,
   type RelayApi,
@@ -98,6 +98,9 @@ export const HOME_LABEL_PREF = "homeLabel";
 
 /** A requested turn-off waiting for the server or recovery of our own rows. */
 export const SYNC_OFF_PENDING_PREF = "syncOffPending";
+
+/** `pocketPref`'s mark of a store started for a backup file, until its rows are in: the restore goes on (sync-mode/services.ts). */
+export const RESTORING_PREF = "restoring";
 
 /**
  * Local-only's marks belong to the copy they were set on, not to the
@@ -176,11 +179,12 @@ export type LocalController = {
   closeKeys(): () => void;
   /** Opens the store (once; again after `failed`). */
   open(): Promise<LocalPhase>;
-  /** Saves a new key (first run, pairing, the migration) and opens its store. */
+  /** Saves a new key (first run, pairing, the migration) and opens its store; `restoring`: for a backup file's rows (`RESTORING_PREF`). */
   startWithKey(
     entry: DataKeyEntry,
     initialMode?: "local",
     at?: number,
+    restoring?: boolean,
   ): Promise<LocalStore>;
   /**
    * A stopped copy (sync went off with another home) when the phone pairs
@@ -620,7 +624,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       return opening;
     },
 
-    startWithKey(entry, initialMode, at = generation) {
+    startWithKey(entry, initialMode, at = generation, restoring = false) {
       return serial(async () => {
         checkJob(at);
         adapter ??= await deps.adapter();
@@ -641,6 +645,12 @@ export function createLocalController(deps: ControllerDeps): LocalController {
         // Never use this path to turn cloud sync on.
         if (initialMode === "local")
           await adapter.writePref(syncModePref(entry.pocketId), initialMode);
+        const mark = markKey(RESTORING_PREF, entry.pocketId);
+        if (restoring || (await adapter.readPref(mark)))
+          await adapter.writePref(mark, restoring ? "1" : "");
+        // The budget removed before is no reason to remove this key.
+        if (await adapter.readPref(REMOVED_PREF))
+          await adapter.removePref(REMOVED_PREF);
         await deps.keys.save(entry);
         const closed = phase.phase === "ready";
         if (phase.phase === "ready") {
@@ -983,7 +993,9 @@ export function createLocalController(deps: ControllerDeps): LocalController {
     const forget = [
       syncModePref(entry.pocketId),
       firstEnvelopePref(entry.pocketId),
-      ...STORE_MARKS.map((name) => markKey(name, entry.pocketId)),
+      ...[...STORE_MARKS, RESTORING_PREF].map((name) =>
+        markKey(name, entry.pocketId),
+      ),
     ];
     if (await a.hasData()) {
       let own: SealedRow[] | null = null;
@@ -1106,6 +1118,7 @@ export function createLocalController(deps: ControllerDeps): LocalController {
       throw error;
     }
     await deps.keys.remove();
+    await a.removePref(REMOVED_PREF).catch(() => {});
     mode = "cloud";
     firstEnvelopes.clear();
     identity = null;

@@ -2,10 +2,14 @@
 // Sign-in, § Account: signing out and deleting, § Confirmation dialogs).
 import { ApiError, type Id, type User } from "@pocket/shared";
 import { describe, expect, it, vi } from "vitest";
+import { CleanupAfterWipeError } from "@/data/local-store/cleanup-error";
 import { NeedWordsError } from "@/safety/backup-save";
 import {
   accountRows,
   fileActionNote,
+  forgetDialog,
+  lockedSignOutDialog,
+  removalNote,
   sessionBannerFor,
   signInNote,
   signInWhileBusy,
@@ -123,7 +127,7 @@ describe("_Se déconnecter_'s dialog", () => {
       typed: false,
       backup: null,
       exportData: null,
-      noteWords: null,
+      showWords: null,
     });
   });
 
@@ -157,7 +161,7 @@ describe("_Se déconnecter_'s dialog", () => {
       ],
       typed: true,
       exportData: null,
-      noteWords: null,
+      showWords: null,
     });
   });
 
@@ -167,12 +171,12 @@ describe("_Se déconnecter_'s dialog", () => {
     ).toMatchObject({
       body: [
         expect.any(String),
-        "Tes 12 mots ne sont pas encore notés. Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
+        "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
       ],
       typed: true,
       confirmIsError: true,
       exportData: null,
-      noteWords: "Note tes 12 mots",
+      showWords: "Voir mes mots",
     });
   });
 
@@ -187,7 +191,7 @@ describe("_Se déconnecter_'s dialog", () => {
       typed: true,
       backup: "Enregistrer une sauvegarde",
       exportData: null,
-      noteWords: null,
+      showWords: null,
     });
     expect(signOutDialog({ kind: "dataHome", canBackUp: false })).toMatchObject(
       {
@@ -287,5 +291,71 @@ describe("The sign-out dialog's backup and export", () => {
 
   it("says nothing when the store can't write the file", async () => {
     expect(await fileActionNote("backup", undefined)).toBeNull();
+  });
+});
+
+describe("after the account's deletion", () => {
+  it("what exists nowhere else is told, with SUPPRIMER to type", () => {
+    expect(
+      forgetDialog({ kind: "cloud", unsent: 3, canExport: true, words: true }),
+    ).toMatchObject({
+      title: `Supprimer aussi les données de ce téléphone${NNBSP}?`,
+      body: [
+        "3 modifications n’ont pas été envoyées et ne pourront pas être reprises.",
+        "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+      ],
+      confirm: "Supprimer",
+      typed: true,
+      exportData: "Exporter mes données",
+      showWords: "Voir mes mots",
+    });
+    expect(
+      forgetDialog({ kind: "cloud", unsent: 1, canExport: true }).body,
+    ).toEqual([
+      "1 modification n’a pas été envoyée et ne pourra pas être reprise.",
+    ]);
+    expect(forgetDialog({ kind: "dataHome", canBackUp: true })).toMatchObject({
+      typed: true,
+      backup: "Enregistrer une sauvegarde",
+    });
+  });
+});
+
+describe("signing out from the lock", () => {
+  it("asks the same, and offers nothing that reads the budget", () => {
+    expect(
+      lockedSignOutDialog({
+        kind: "cloud",
+        unsent: 2,
+        canExport: true,
+        words: true,
+      }),
+    ).toMatchObject({
+      typed: true,
+      backup: null,
+      exportData: null,
+      showWords: null,
+    });
+    expect(
+      lockedSignOutDialog({ kind: "dataHome", canBackUp: true }),
+    ).toMatchObject({
+      typed: true,
+      backup: null,
+      body: ["Ce téléphone en est la seule copie."],
+    });
+  });
+});
+
+describe("what a removal that failed says", () => {
+  it("the server's words, what is left here, or nothing went", () => {
+    expect(removalNote(new ApiError(429, "rate_limited", "Attends."))).toBe(
+      "Attends.",
+    );
+    expect(removalNote(new CleanupAfterWipeError(new Error("disk")))).toBe(
+      "Ton budget n’a pas pu être entièrement effacé de ce téléphone. Reconnecte-toi, puis déconnecte-toi à nouveau.",
+    );
+    expect(removalNote(new Error("disk"))).toBe(
+      "Les données de ce téléphone n’ont pas pu être effacées. Réessaie.",
+    );
   });
 });

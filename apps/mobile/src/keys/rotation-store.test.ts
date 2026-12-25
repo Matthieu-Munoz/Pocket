@@ -112,8 +112,36 @@ describe("a rotation in progress on the phone", () => {
     ]);
     expect(await store.read()).toBeNull();
     expect(await store.aside()).toEqual([STATE]);
-    await store.takeBack({ state: STATE, aside: [] });
+    await store.takeBack({ state: STATE });
     expect(await store.read()).toEqual(STATE);
     expect(await store.aside()).toEqual([]);
+  });
+
+  it("one goes back under way: only that one leaves the list, those set aside meanwhile stay", async () => {
+    const store = createRotationStore(memory());
+    const other = { ...STATE, dataKey: new Uint8Array(32).fill(9) };
+    await store.setAside(STATE);
+    await store.setAside(other);
+    // The same one twice is kept once, as it is now.
+    await store.setAside({ ...other, step: "commit" });
+    expect(await store.aside()).toHaveLength(2);
+    await store.takeBack({ state: STATE });
+    expect(await store.aside()).toEqual([{ ...other, step: "commit" }]);
+  });
+
+  it("an item this version can't read goes to the list once, whatever stopped in between", async () => {
+    const secure = memory();
+    await secure.setItemAsync(ROTATION_ITEM, "another version's");
+    const { setItemAsync } = secure;
+    // Closed once the list is written, before the new state is.
+    secure.setItemAsync = async (k, v) => {
+      if (k === ROTATION_ITEM) throw new Error("closed");
+      await setItemAsync(k, v);
+    };
+    await expect(createRotationStore(secure).save(STATE)).rejects.toThrow();
+    secure.setItemAsync = setItemAsync;
+    await createRotationStore(secure).save(STATE);
+    const list = await secure.getItemAsync(ROTATION_ASIDE_ITEM);
+    expect(JSON.parse(list ?? "")).toEqual(["another version's"]);
   });
 });

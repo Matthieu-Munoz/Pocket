@@ -16,7 +16,7 @@ import { Button } from "../system/Button";
 import { haptic } from "../system/haptics";
 import { useSnackbar } from "../system/snackbar";
 import { SignOutDialog } from "./AccountDialogs";
-import { fileActionNote, signOutDialog } from "./account-model";
+import { fileActionNote, removalNote, signOutDialog } from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
 
 export function SignOutButton({
@@ -56,7 +56,10 @@ export function SignOutButton({
       router.replace("/sign-in");
     } catch (error) {
       if (error instanceof SignOutNeedsConfirmation) setPlan(error.plan);
-      else failed(error);
+      else {
+        haptic("reject");
+        snackbar.show({ message: removalNote(error) });
+      }
     }
   };
 
@@ -85,10 +88,6 @@ export function SignOutButton({
           onConfirm={(typed) => void signOut(typed)}
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
-          onNoteWords={() => {
-            setPlan(null);
-            router.push("/phrase?after=back");
-          }}
           onClose={() => setPlan(null)}
         />
       ) : null}

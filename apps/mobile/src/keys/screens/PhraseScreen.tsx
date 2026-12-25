@@ -18,6 +18,7 @@ import { stacksAt } from "@/ui/font-scale";
 import { Button } from "@/ui/system/Button";
 import { FadeTo } from "@/ui/system/FadeTo";
 import { useSnackbar } from "@/ui/system/snackbar";
+import { WORDS_MAY_BE_OLD, WORDS_TO_NOTE } from "../error-note";
 import { Page, Para, WordGrid } from "../parts";
 import { afterNoted, phraseAfter } from "../phrase-return";
 import {
@@ -64,9 +65,14 @@ export function PhraseScreen() {
   }>();
   const snackbar = useSnackbar();
   const stacked = stacksAt(useWindowDimensions().fontScale);
-  const [kept, setKept] = useState<{ pocketId: Id; words: string[] } | null>(
-    null,
-  );
+  const [kept, setKept] = useState<{
+    pocketId: Id;
+    words: string[];
+    /** They don't open the Pocket's envelope: shown, never noted nor printed. */
+    doubted: boolean;
+    /** A key change's: they open nothing until they are noted. */
+    waiting: boolean;
+  } | null>(null);
   /** Read, and this phone keeps none: no room for them either. */
   const [none, setNone] = useState(false);
   const [printing, setPrinting] = useState(false);
@@ -81,7 +87,12 @@ export function PhraseScreen() {
         const phrase = key ? await wordsShown(key.pocketId) : null;
         if (!live) return;
         if (key && phrase) {
-          setKept({ pocketId: key.pocketId, words: phrase.words });
+          setKept({
+            pocketId: key.pocketId,
+            words: phrase.words,
+            doubted: phrase.doubted === true,
+            waiting: phrase.waiting === true,
+          });
         } else setNone(true);
       })
       .catch(() => {
@@ -145,7 +156,7 @@ export function PhraseScreen() {
       heading={C.phraseTitle}
       focusHeading
       footer={
-        !first ? (
+        kept?.doubted ? null : !first ? (
           noted
         ) : stacked ? (
           <>
@@ -160,7 +171,13 @@ export function PhraseScreen() {
         )
       }
     >
-      <Para>{C.phraseIntro}</Para>
+      <Para>
+        {kept?.doubted
+          ? WORDS_MAY_BE_OLD
+          : kept?.waiting
+            ? WORDS_TO_NOTE
+            : C.phraseIntro}
+      </Para>
       {none ? null : (
         <InItsRoom shown={kept !== null}>
           <WordGrid words={kept?.words ?? BLANK} />
@@ -168,7 +185,7 @@ export function PhraseScreen() {
       )}
       <Para>{C.phraseWarning}</Para>
       <Para small>{C.phraseHint}</Para>
-      {none ? null : (
+      {none || kept?.doubted ? null : (
         <InItsRoom shown={kept !== null}>
           <Button
             variant="secondary"

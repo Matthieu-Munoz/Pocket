@@ -13,6 +13,7 @@
 // leave an open sheet's figures on screen, and tappable, above the lock. A
 // window added after them goes above them.
 import { size, space } from "@pocket/tokens";
+import { router } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import {
   type ReactNode,
@@ -32,6 +33,7 @@ import {
 } from "react-native";
 import { usePairingLockNote } from "@/keys/pairing-lock-note";
 import { RowDivider } from "@/keys/RowDivider";
+import { ACCOUNT_COPY } from "@/ui/account/copy";
 import { textStyle } from "@/ui/fonts";
 import { PocketMark } from "@/ui/pocket/PocketMark";
 import { SettingsSection } from "@/ui/settings/SettingsBlock";
@@ -42,6 +44,7 @@ import { RowMotion } from "@/ui/system/RowMotion";
 import { Switch } from "@/ui/system/Switch";
 import { useTheme } from "@/ui/theme";
 import { SAFETY_COPY as C } from "./copy";
+import { useLockedSignOut } from "./LockedSignOut";
 import {
   appLock,
   openSecuritySettings,
@@ -58,9 +61,12 @@ const MARK = 96;
 export function LockScreen({
   note = null,
   onUnlock,
+  signOut,
 }: {
   note?: string | null;
   onUnlock: () => void;
+  /** The lock's setting can't be read: the other way out. */
+  signOut?: { busy: boolean; start: () => void };
 }): ReactNode {
   const { pocket } = useTheme();
   return (
@@ -106,6 +112,18 @@ export function LockScreen({
         style={styles.unlock}
         testID="lock-unlock"
       />
+      {signOut ? (
+        <Button
+          variant="text"
+          tone="onBrand"
+          icon="logout"
+          label={ACCOUNT_COPY.signOut}
+          onPress={signOut.start}
+          loading={signOut.busy}
+          style={styles.unlock}
+          testID="lock-sign-out"
+        />
+      ) : null}
     </View>
   );
 }
@@ -123,6 +141,11 @@ export function LockGate({ children }: { children: ReactNode }): ReactNode {
   );
   const locked = state === "locked";
   const note = usePairingLockNote();
+  const unread = locked && appLock.unread();
+  const signOut = useLockedSignOut(() => {
+    router.replace("/sign-in");
+    void appLock.signedOut();
+  });
 
   useEffect(() => {
     const sub = AppState.addEventListener("change", (next) =>
@@ -163,9 +186,14 @@ export function LockGate({ children }: { children: ReactNode }): ReactNode {
           navigationBarTranslucent
           onRequestClose={() => BackHandler.exitApp()}
         >
-          <LockScreen note={note} onUnlock={() => void appLock.unlock()} />
+          <LockScreen
+            note={unread ? (signOut.note ?? C.lockUnread) : note}
+            onUnlock={() => void appLock.unlock()}
+            signOut={unread ? signOut : undefined}
+          />
         </Modal>
       ) : null}
+      {unread ? signOut.dialog : null}
     </View>
   );
 }

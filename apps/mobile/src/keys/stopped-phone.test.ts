@@ -23,7 +23,7 @@ async function stopped(options: { over?: boolean; late?: boolean } = {}) {
   if (options.over) await other.startOver();
   await other.add("Ailleurs");
   await other.turnOn();
-  const again = await phone.launch();
+  const again = await phone.launchApp();
   await again.c.open();
   // Opened late: the launch's own read says it was stopped.
   if (!options.late) await again.mode.followMode();
@@ -56,7 +56,7 @@ async function inBudget(
   await app.sync();
   await other.sync();
   expect(other.names()).toEqual([...names, "Après"].sort());
-  const next = await phone.launch();
+  const next = await phone.launchApp();
   await next.c.open();
   expect(next.names()).toEqual([...names, "Après"].sort());
 }
@@ -74,7 +74,12 @@ describe.each([
 
   it("its old copy deleted first", async () => {
     const { phone, app, other } = await stopped();
-    await app.mode.deleteThisPhoneData();
+    // Its edit counts, a copy set aside's too: SUPPRIMER first.
+    await expect(app.mode.deleteThisPhoneData()).rejects.toMatchObject({
+      deletion: { unsent: 1 },
+    });
+    expect(app.names()).toEqual(["Livret", "Écrit ici"]);
+    await app.mode.deleteThisPhoneData("SUPPRIMER");
     await join(app, other);
     await inBudget(phone, app, other, ["Ailleurs", "Livret"]);
   });
@@ -122,10 +127,10 @@ describe.each([
     for (let n = 0; ; n++) {
       server.calm();
       const kept = await app.c.unsentCount();
-      if (deleted) await app.mode.deleteThisPhoneData();
+      if (deleted) await app.mode.deleteThisPhoneData("SUPPRIMER");
       app.killIn(n);
       const done = await app.until(join(app, other).then(() => "done"));
-      app = await phone.launch();
+      app = await phone.launchApp();
       const { phase } = await app.c.open();
       if (phase === "ready") {
         const route = await app.mode.followMode();
@@ -151,7 +156,7 @@ describe.each([
       await app.add("Écrit ici");
       await other.turnOff();
       await other.turnOn();
-      app = await phone.launch();
+      app = await phone.launchApp();
       await app.c.open();
       await app.mode.followMode();
     }

@@ -122,20 +122,21 @@ export function SignOutDialog({
   onConfirm,
   onBackup,
   onExport,
-  onNoteWords,
+  onShowWords,
   onClose,
 }: {
   dialog: SignOutDialogView;
   onConfirm: (typed: string) => void;
   onBackup: () => void;
   onExport: () => void;
-  onNoteWords: () => void;
+  /** _Voir mes mots_: from Réglages only. */
+  onShowWords?: () => void;
   onClose: () => void;
 }) {
   const [typed, setTyped] = useState("");
   const links: SheetLink[] = [
-    ...(dialog.noteWords
-      ? [{ label: dialog.noteWords, onPress: onNoteWords }]
+    ...(dialog.showWords && onShowWords
+      ? [{ label: dialog.showWords, onPress: onShowWords }]
       : []),
     ...(dialog.backup ? [{ label: dialog.backup, onPress: onBackup }] : []),
     ...(dialog.exportData
@@ -197,15 +198,19 @@ export function DeleteAccountDialog({
 
 /** After the deletion request: _Garder_ (the default, dismissing keeps) or _Supprimer_. */
 export function KeepDataDialog({
+  failed,
   onRemove,
   onKeep,
 }: {
+  /** The last try removed nothing: said, _Supprimer_ tries again. */
+  failed: boolean;
   onRemove: () => void;
   onKeep: () => void;
 }) {
   return (
     <ConfirmDialog
       title={C.keepDataTitle}
+      body={failed ? C.deleteFailed : undefined}
       confirm={C.remove}
       destructive
       cancel={C.keep}

@@ -10,9 +10,10 @@ import {
   type OfferedRecord,
   ownsEpoch,
 } from "@pocket/shared";
-import { localDataPort } from "@/data/auth";
+import { isConfirmWord, localDataPort, wordsUnnoted } from "@/data/auth";
 import {
   HOME_LABEL_PREF,
+  RESTORING_PREF,
   SYNC_OFF_PENDING_PREF,
   SYNC_STOPPED_PREF,
 } from "@/data/local-store/controller";
@@ -41,6 +42,14 @@ export { exportPlainNow, exportUnsentNow } from "./export-plain";
 
 /** `GET me`: the Pocket's mode, its home and its devices. */
 export const loadMe = (): Promise<MeResponse> => keysApi.me();
+
+/** What deleting this phone's data would take that exists nowhere else, or may not. */
+export type Deletion = {
+  /** Unsent changes, those of the copies set aside included. */
+  unsent: number;
+  /** 12 words kept here that nobody noted. */
+  words: boolean;
+};
 
 export type ModeRead = {
   me: MeResponse;
@@ -179,6 +188,20 @@ export async function readMode(
   };
 }
 
+/** Counted now, for the deletion's sheet. */
+export async function deletionHere(): Promise<Deletion> {
+  const port = localDataPort();
+  return { unsent: await port.unsent(), words: await wordsUnnoted(port) };
+}
+
+/** `deleteThisPhoneData` refused: what would be lost, for the sheet to ask with `SUPPRIMER`. */
+export class DeletionNeedsConfirmation extends Error {
+  constructor(readonly deletion: Deletion) {
+    super("SUPPRIMER needed to delete this phone's data");
+    this.name = "DeletionNeedsConfirmation";
+  }
+}
+
 /**
  * Marks this phone's copy stopped (first), then keeps `local`: its runner
  * leaves the relay alone. `here`: sync turned off from this phone (its
@@ -213,6 +236,14 @@ export async function followMode(): Promise<string | null> {
   if (changing) return null;
   const c = localController();
   const check = guardStore(++watchVersion);
+  // A restore the app was closed in goes on: its file is asked for again.
+  if (
+    c.getPhase().phase === "ready" &&
+    (await c.pocketPref(RESTORING_PREF)) !== null
+  ) {
+    if (newCopyHere()) return "/restore";
+    await c.setPocketPref(RESTORING_PREF, null);
+  }
   try {
     const { me, screen, label } = await readMode(check);
     check(me.pocket.id);
@@ -356,7 +387,8 @@ async function sentAndCaughtUp(): Promise<boolean> {
   await c.sync()?.syncNow();
   const { state } = c.getSyncStatus();
   if (state !== "idle") return false;
-  if ((await c.unsentCount()) > 0) return false;
+  // The open copy's: one set aside never goes up, whatever the mode.
+  if (c.getSyncStatus().outbox > 0) return false;
   const pulled = phase.store.meta.lastPulledAt;
   if (pulled === null) return false;
   const now = Date.now() + phase.store.meta.clockOffsetMs;
@@ -513,7 +545,23 @@ export function discardUnsent(): Promise<number> {
   return localController().discardUnsent("SUPPRIMER");
 }
 
-/** _Supprimer les données de cet appareil_ (typed): the store, its key, the prefs. */
-export function deleteThisPhoneData(): Promise<void> {
-  return localDataPort().wipe();
+/**
+ * _Supprimer les données de cet appareil_, and _Ajouter cet appareil_ on a
+ * stopped phone: the store, the copies set aside, the key, the prefs.
+ * Counted again now: with something that exists nowhere else, only
+ * `SUPPRIMER` typed (`confirm`) lets it; `DeletionNeedsConfirmation`
+ * otherwise, nothing removed.
+ */
+export async function deleteThisPhoneData(confirm = ""): Promise<void> {
+  const port = localDataPort();
+  const remove = async () => {
+    if (!isConfirmWord(confirm)) {
+      const deletion = await deletionHere();
+      if (deletion.unsent > 0 || deletion.words)
+        throw new DeletionNeedsConfirmation(deletion);
+    }
+    await port.wipe();
+  };
+  if (port.withWritesPaused) await port.withWritesPaused(remove);
+  else await remove();
 }

@@ -10,7 +10,12 @@ const WORDS = Array.from({ length: 12 }, (_, i) => `mot${i + 1}`);
 
 const seen = vi.hoisted(() => ({
   params: {} as { first?: string; after?: string },
-  kept: null as { words: string[]; noted: boolean } | null,
+  kept: null as {
+    words: string[];
+    noted: boolean;
+    doubted?: boolean;
+    waiting?: boolean;
+  } | null,
   /** The vault answers when this does. */
   read: null as Promise<void> | null,
   /** The window's flag, as the screen asks for it; `secured` when it is on. */
@@ -24,6 +29,7 @@ const seen = vi.hoisted(() => ({
   grid: null as readonly string[] | null,
   buttons: new Map<string, { onPress: () => void; disabled?: boolean }>(),
   page: {} as Record<string, unknown>,
+  paras: [] as string[],
 }));
 
 vi.mock("react-native-reanimated", () =>
@@ -85,7 +91,10 @@ vi.mock("../parts", () => ({
       </>
     );
   },
-  Para: () => null,
+  Para: ({ children }: { children: string }) => {
+    seen.paras.push(children);
+    return null;
+  },
   WordGrid: ({ words }: { words: readonly string[] }) => {
     useEffect(() => {
       seen.grid = words;
@@ -139,6 +148,36 @@ beforeEach(() => {
   seen.markFails = false;
   seen.grid = null;
   seen.buttons.clear();
+  seen.paras = [];
+});
+
+describe("words that aren't the Pocket's, or not yet", () => {
+  it("a key change's: said in place of the intro; noted or printed as ever", async () => {
+    seen.kept = { words: WORDS, noted: false, waiting: true };
+    const root = await open();
+    expect(seen.paras).toContain(
+      "Note ces nouveaux mots\u00a0: ils remplaceront les anciens. D’ici là, garde les deux.",
+    );
+    expect(seen.buttons.size).toBe(2);
+    await root.unmount();
+  });
+
+  it("words to check: shown, never printed nor noted", async () => {
+    seen.kept = { words: WORDS, noted: true, doubted: true };
+    let answer = () => {};
+    seen.read = new Promise((done) => {
+      answer = done;
+    });
+    const root = await open();
+    seen.buttons.clear();
+    await live(() => answer());
+    expect(seen.grid).toEqual(WORDS);
+    expect(seen.paras.filter((p) => p.startsWith("Ces mots"))).toContain(
+      "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.",
+    );
+    expect(seen.buttons.size).toBe(0);
+    await root.unmount();
+  });
 });
 
 describe("the 12 words on one screen", () => {

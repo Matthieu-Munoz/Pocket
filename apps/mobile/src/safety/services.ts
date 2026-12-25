@@ -13,6 +13,7 @@ import * as DocumentPicker from "expo-document-picker";
 import { Directory, File } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 import { pickExportFolder } from "@/data/export-device";
+import { RESTORING_PREF } from "@/data/local-store/controller";
 import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import {
@@ -136,7 +137,7 @@ export function restoreFromFile(
         };
       },
       startWithKey: (entry, initialMode) =>
-        localController().startWithKey(entry, initialMode, job.at),
+        localController().startWithKey(entry, initialMode, job.at, true),
       // Only with the account's sync off (restore.ts).
       makeHome: async (dataKey) =>
         job.api.pocketHome({
@@ -147,5 +148,11 @@ export function restoreFromFile(
     bytes,
     words,
     onProgress,
-  );
+  ).then(async () => {
+    // Its rows are in: nothing is left to go on with.
+    if (localController().getPhase().phase === "ready")
+      await localController()
+        .setPocketPref(RESTORING_PREF, null)
+        .catch(() => {});
+  });
 }

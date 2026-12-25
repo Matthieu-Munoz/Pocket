@@ -189,19 +189,22 @@ export function createAuth(deps: AuthDeps) {
       : null;
   }
 
+  const erase = (key: string) =>
+    deps.vault.delete(key).catch(() => deps.vault.set(key, ""));
+
+  /**
+   * The user first: without it, the next launch finds nobody signed in and
+   * takes a token left behind away (`restore`).
+   */
   async function forgetSession() {
     token = null;
     await saving;
-    const erase = (key: string) =>
-      deps.vault.delete(key).catch(() => deps.vault.set(key, ""));
-    const results = await Promise.allSettled([
-      erase(TOKEN_KEY),
-      erase(USER_KEY),
-    ]);
-    const failure = results.find((r) => r.status === "rejected");
-    if (failure) {
+    const failures: unknown[] = [];
+    for (const key of [USER_KEY, TOKEN_KEY])
+      await erase(key).catch((error) => failures.push(error));
+    if (failures.length > 0) {
       expire();
-      throw failure.reason;
+      throw failures[0];
     }
     ownerUnreadable = false;
   }
@@ -230,16 +233,22 @@ export function createAuth(deps: AuthDeps) {
     restoring ??= (async () => {
       let stored: string | null = null;
       let user: User | null = null;
+      let forgotten = false;
       try {
         stored = await deps.vault.get(TOKEN_KEY).catch(() => null);
-        user = parseUser(await deps.vault.get(USER_KEY));
+        const raw = await deps.vault.get(USER_KEY);
+        user = parseUser(raw);
+        forgotten = !raw;
       } catch {
         ownerUnreadable = true;
       }
       if (state.status !== "loading") return;
       token = user ? stored : null;
       if (!user) set({ status: "signedOut" });
-      else if (stored) set({ status: "signedIn", user });
+      // A sign-out the app was closed in: it ends here.
+      if (forgotten && stored) await erase(TOKEN_KEY).catch(() => {});
+      if (!user) return;
+      if (stored) set({ status: "signedIn", user });
       else set({ status: "expired", user });
     })();
     return restoring;
@@ -485,15 +494,28 @@ export function createAuth(deps: AuthDeps) {
       set({ status: "expired", user });
     },
 
-    /** _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. */
+    /**
+     * _Supprimer aussi les données de ce téléphone ?_ › _Supprimer_. What
+     * exists nowhere else (`needsTypedConfirmation`) goes only with
+     * `SUPPRIMER` typed: `SignOutNeedsConfirmation` otherwise.
+     */
     async forgetThisPhone(options: { confirm?: string } = {}): Promise<void> {
       const local = deps.local();
-      // The account can still come back within its 30 days: its words too.
-      if (!isConfirmWord(options.confirm ?? "") && (await wordsUnnoted(local)))
-        throw new WordsNeedNoting();
+      const remove = async () => {
+        if (!isConfirmWord(options.confirm ?? "")) {
+          const plan = await planSignOut(local, { canPush: false });
+          // The account can still come back within its 30 days: its words too.
+          if (plan.kind === "cloud" && (await wordsUnnoted(local)))
+            plan.words = true;
+          if (needsTypedConfirmation(plan))
+            throw new SignOutNeedsConfirmation(plan);
+        }
+        await local.wipe();
+      };
       const reopen = local.closeKeys?.();
       try {
-        await local.wipe();
+        if (local.withWritesPaused) await local.withWritesPaused(remove);
+        else await remove();
         await forgetSession();
         await local.forgetDevice?.().catch(() => {});
       } finally {
@@ -560,14 +582,6 @@ export function needsTypedConfirmation(plan: SignOutPlan): boolean {
   return plan.kind === "dataHome" || plan.unsent > 0 || plan.words === true;
 }
 
-/** `forgetThisPhone` refused: 12 words nobody noted would go with the budget. */
-export class WordsNeedNoting extends Error {
-  constructor() {
-    super("the 12 words first, or SUPPRIMER");
-    this.name = "WordsNeedNoting";
-  }
-}
-
 /** `signOut` refused: what would be lost, for the dialog to ask again. */
 export class SignOutNeedsConfirmation extends Error {
   readonly plan: SignOutPlan;
@@ -614,7 +628,7 @@ export async function planSignOut(
 }
 
 /** Words that can't be read count as not noted: it asks, never drops them unsaid. */
-const wordsUnnoted = async (port: LocalDataPort): Promise<boolean> =>
+export const wordsUnnoted = async (port: LocalDataPort): Promise<boolean> =>
   (await port.unnotedWords?.().catch(() => true)) ?? false;
 
 const BASE64URL =

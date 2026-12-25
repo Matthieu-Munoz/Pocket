@@ -15,11 +15,12 @@ import { secureWindow } from "./secure-device";
 export const LOCK_ITEM = "pocket.lock.v1";
 const OPTIONS = { requireAuthentication: false };
 
-function readEnabled(): boolean {
+/** `unread`: the keystore can't say. Pocket is then locked, with a way out (lock-model.ts). */
+function readEnabled(): boolean | "unread" {
   try {
     return SecureStore.getItem(LOCK_ITEM, OPTIONS) === "on";
   } catch {
-    return false;
+    return "unread";
   }
 }
 

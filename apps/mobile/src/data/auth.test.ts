@@ -30,7 +30,6 @@ const {
   revokedRoute,
   SignOutNeedsConfirmation,
   UNBOUND_LOCAL_DATA,
-  WordsNeedNoting,
 } = await import("./auth");
 type LocalDataPort = import("./auth").LocalDataPort;
 type AuthDeps = import("./auth").AuthDeps;
@@ -703,12 +702,44 @@ describe("Deleting the account", () => {
     });
     await auth.restore();
     await auth.deleteAccount();
-    await expect(auth.forgetThisPhone()).rejects.toBeInstanceOf(
-      WordsNeedNoting,
-    );
+    await expect(auth.forgetThisPhone()).rejects.toMatchObject({
+      plan: { words: true },
+    });
     expect(wipe).not.toHaveBeenCalled();
     await auth.forgetThisPhone({ confirm: "SUPPRIMER" });
     expect(wipe).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["unsent changes", { unsent: async () => 2 }, { unsent: 2 }],
+    [
+      "the only copy of the budget",
+      { mode: async () => ({ syncMode: "local" as const, dataHome: true }) },
+      { kind: "dataHome" },
+    ],
+  ])(
+    "with %s: nothing goes until SUPPRIMER is typed",
+    async (_what, here, plan) => {
+      const wipe = vi.fn(async () => {});
+      const { auth } = setup({
+        stored: STORED_OWNER,
+        local: port({ wipe, ...here }),
+      });
+      await auth.restore();
+      await auth.deleteAccount();
+      await expect(auth.forgetThisPhone()).rejects.toMatchObject({ plan });
+      expect(wipe).not.toHaveBeenCalled();
+      await auth.forgetThisPhone({ confirm: "SUPPRIMER" });
+      expect(wipe).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("closed between the user and the token: signed out at the next launch, the token gone", async () => {
+    const { auth, store } = setup({ stored: { "pocket.session-token": "t" } });
+    await auth.restore();
+    expect(auth.getState()).toEqual({ status: "signedOut" });
+    expect(await auth.getToken()).toBeNull();
+    expect(store.items.size).toBe(0);
   });
 
   it("leaves the session alone when the server refuses", async () => {

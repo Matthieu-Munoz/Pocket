@@ -27,6 +27,8 @@ import { keysErrorNote } from "./error-note";
 
 /** Time to read a dialog that opened by itself before _Ajouter_ can be tapped. */
 export const APPROVE_AFTER_MS = 1_500;
+/** The dialog's own window comes after its first frame: the touch filter is asked for it again. */
+export const COVERS_AGAIN_MS = [100, 500];
 
 export function ApproveDialog({
   label,
@@ -48,11 +50,18 @@ export function ApproveDialog({
     return () => clearTimeout(timer);
   }, [ready]);
   // While it shows, no other app draws over Pocket, nor passes a touch on.
-  // Again once _Ajouter_ is active: the dialog's window is surely there.
+  // Again once the dialog's window is there, which the first call can't see,
+  // and once _Ajouter_ is active.
   // biome-ignore lint/correctness/useExhaustiveDependencies: asked again when it is active
   useEffect(() => {
     void setCoversRefused(true);
-    return () => void setCoversRefused(false);
+    const again = COVERS_AGAIN_MS.map((ms) =>
+      setTimeout(() => void setCoversRefused(true), ms),
+    );
+    return () => {
+      for (const timer of again) clearTimeout(timer);
+      void setCoversRefused(false);
+    };
   }, [ready]);
   return (
     <ConfirmDialog

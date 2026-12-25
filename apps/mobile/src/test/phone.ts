@@ -1,6 +1,6 @@
 // This phone in Node: the app's own keys, session, store and sync mode over
 // a SecureStore and a SQLite file that outlive a launch, and the server of
-// `server.ts`. `launch` starts the app afresh on them; `killAt` stops it in
+// `server.ts`. `launchApp` starts the app afresh on them; `killAt` stops it in
 // the middle of what it writes or sends, as Android does: nothing it asked
 // for afterwards happens, and nothing answers it.
 import { DatabaseSync } from "node:sqlite";
@@ -114,7 +114,7 @@ export function createPhone(server: Server, account: Account & Session) {
     raw,
 
     /** The app started: `at` more steps and it stops (each write or request has one before and one after). */
-    async launch(options: { killAt?: number } = {}) {
+    async launchApp(options: { killAt?: number } = {}) {
       life.dead = true;
       if (raw.isTransaction) raw.exec("ROLLBACK");
       let died = () => {};
@@ -182,7 +182,7 @@ export function createPhone(server: Server, account: Account & Session) {
 export async function firstPhone(server: Server) {
   const account = await server.account();
   const phone = createPhone(server, account);
-  const app = await phone.launch();
+  const app = await phone.launchApp();
   await app.c.open();
   await app.keys.phoneFirstRunRoute();
   await app.keys.startFirstRun("synced");
@@ -196,4 +196,4 @@ export async function firstPhone(server: Server) {
 }
 
 export type Phone = ReturnType<typeof createPhone>;
-export type App = Awaited<ReturnType<Phone["launch"]>>;
+export type App = Awaited<ReturnType<Phone["launchApp"]>>;

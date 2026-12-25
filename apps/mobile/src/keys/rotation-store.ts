@@ -108,7 +108,8 @@ export function createRotationStore(secure: SecureStoreLike) {
     const raw = await secure.getItemAsync(ROTATION_ITEM, OPTIONS);
     if (raw === null || (await read()) !== null) return;
     const { states, kept } = await readAside();
-    await writeAside(states, [...kept, raw]);
+    // Once: the item may already be there, the app closed before the next write.
+    if (!kept.includes(raw)) await writeAside(states, [...kept, raw]);
   }
 
   return {
@@ -134,11 +135,18 @@ export function createRotationStore(secure: SecureStoreLike) {
         await write(null);
       }),
     /** One of the list goes on (`recognisedRotation`): under way first, then off the list. */
-    takeBack: (found: { state: RotationState; aside: RotationState[] }) =>
+    takeBack: (found: { state: RotationState }) =>
       serial(async () => {
         if ((await read()) !== null) return;
         await write(found.state);
-        await writeAside(found.aside, (await readAside()).kept);
+        // This one alone leaves the list, read again: nothing set aside since
+        // it was looked for goes with it.
+        const { states, kept } = await readAside();
+        const key = bytesToBase64url(found.state.dataKey);
+        await writeAside(
+          states.filter((s) => bytesToBase64url(s.dataKey) !== key),
+          kept,
+        );
       }),
   };
 }

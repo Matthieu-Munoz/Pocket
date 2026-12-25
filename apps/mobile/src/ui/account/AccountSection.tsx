@@ -19,8 +19,8 @@ import {
   SignOutNeedsConfirmation,
   type SignOutPlan,
   useSession,
-  WordsNeedNoting,
 } from "@/data/auth";
+import { CleanupAfterWipeError } from "@/data/local-store/cleanup-error";
 import { textStyle } from "../fonts";
 import { useOnline } from "../plan/useOnline";
 import { SettingsRow, SettingsSection } from "../settings/SettingsBlock";
@@ -36,8 +36,9 @@ import {
 } from "./AccountDialogs";
 import {
   accountRows,
-  FORGET_WORDS_DIALOG,
   fileActionNote,
+  forgetDialog,
+  removalNote,
   signOutDialog,
 } from "./account-model";
 import { ACCOUNT_COPY as C } from "./copy";
@@ -45,8 +46,8 @@ import { ACCOUNT_COPY as C } from "./copy";
 type Stage =
   | { step: "signOut"; plan: SignOutPlan; everywhere: boolean }
   | { step: "delete" }
-  | { step: "keepData" }
-  | { step: "words" }
+  | { step: "keepData"; failed: boolean }
+  | { step: "forget"; plan: SignOutPlan }
   | null;
 
 function toSignIn() {
@@ -100,8 +101,11 @@ export function AccountSection() {
       // Changes came in since the dialog opened: ask again, with SUPPRIMER.
       if (error instanceof SignOutNeedsConfirmation)
         setStage({ step: "signOut", plan: error.plan, everywhere });
-      // Everywhere and the server refused: nothing was removed, say why.
-      else failed(error);
+      // Everywhere and the server refused, or something here didn't go.
+      else {
+        haptic("reject");
+        snackbar.show({ message: removalNote(error) });
+      }
     }
   };
 
@@ -120,7 +124,7 @@ export function AccountSection() {
     try {
       await auth.deleteAccount();
       haptic("confirm");
-      setStage({ step: "keepData" });
+      setStage({ step: "keepData", failed: false });
     } catch (error) {
       failed(error);
     }
@@ -133,12 +137,19 @@ export function AccountSection() {
       haptic("confirm");
       toSignIn();
     } catch (error) {
-      if (error instanceof WordsNeedNoting) setStage({ step: "words" });
-      else failed(error);
+      if (error instanceof SignOutNeedsConfirmation)
+        setStage({ step: "forget", plan: error.plan });
+      else {
+        haptic("reject");
+        // Something of it went: signing in and out again removes the rest.
+        if (error instanceof CleanupAfterWipeError)
+          snackbar.show({ message: removalNote(error) });
+        else setStage({ step: "keepData", failed: true });
+      }
     }
   };
 
-  const noteWords = () => {
+  const showWords = () => {
     setStage(null);
     router.push("/phrase?after=back");
   };
@@ -215,17 +226,17 @@ export function AccountSection() {
           onConfirm={(typed) => void signOut(stage.everywhere, typed)}
           onBackup={() => void fileAction("backup")}
           onExport={() => void fileAction("export")}
-          onNoteWords={noteWords}
+          onShowWords={showWords}
           onClose={() => setStage(null)}
         />
       ) : null}
-      {stage?.step === "words" ? (
+      {stage?.step === "forget" ? (
         <SignOutDialog
-          dialog={FORGET_WORDS_DIALOG}
+          dialog={forgetDialog(stage.plan)}
           onConfirm={(typed) => void forgetThisPhone(typed)}
-          onBackup={() => {}}
-          onExport={() => {}}
-          onNoteWords={noteWords}
+          onBackup={() => void fileAction("backup")}
+          onExport={() => void fileAction("export")}
+          onShowWords={showWords}
           onClose={() => setStage(null)}
         />
       ) : null}
@@ -237,6 +248,7 @@ export function AccountSection() {
       ) : null}
       {stage?.step === "keepData" ? (
         <KeepDataDialog
+          failed={stage.failed}
           onRemove={() => void forgetThisPhone()}
           onKeep={() => setStage(null)}
         />

@@ -62,10 +62,16 @@ export const ACCOUNT_COPY = {
   remove: "Supprimer",
   keepDataTitle: `Supprimer aussi les données de ce téléphone${NNBSP}?`,
   keep: "Garder",
-  /** Proposed (security round): 12 words nobody noted, before they go; the button is Home's slip title. */
+  /** Proposed (security round, the web's words): 12 words nobody noted, before they go. */
   wordsUnnoted:
-    "Tes 12 mots ne sont pas encore notés. Sans ces mots, personne ne pourra récupérer tes données, même pas nous.",
-  noteWords: "Note tes 12 mots",
+    "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+  showWords: "Voir mes mots",
+  /** Proposed (security round): the budget went, something of it is still here. */
+  signOutIncomplete:
+    "Ton budget n’a pas pu être entièrement effacé de ce téléphone. Reconnecte-toi, puis déconnecte-toi à nouveau.",
+  /** Proposed (security round): nothing went. */
+  deleteFailed:
+    "Les données de ce téléphone n’ont pas pu être effacées. Réessaie.",
 } as const;
 
 /**
@@ -74,6 +80,21 @@ export const ACCOUNT_COPY = {
  */
 export const signOutBodyKept = (label: string): string =>
   `Ton budget sera effacé de cet appareil. Il reste sur ${label}.`;
+
+/**
+ * Proposed (security round, the web's words): changes that go with this
+ * phone's copy, nothing can send them any more. `back`: the Pocket is synced,
+ * the rest comes back.
+ */
+export function unsentLost(n: number, back = false): string {
+  const what =
+    n === 1
+      ? "1 modification n’a pas été envoyée et ne pourra pas être reprise."
+      : `${n} modifications n’ont pas été envoyées et ne pourront pas être reprises.`;
+  return back
+    ? `${what} Le reste de ton budget revient avec la synchronisation.`
+    : what;
+}
 
 /**
  * _3 modifications ne sont pas encore envoyées. Reconnecte-toi en ligne

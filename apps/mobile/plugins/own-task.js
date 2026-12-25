@@ -1,7 +1,4 @@
-// Pocket's activities belong to no named task (`taskAffinity=""`): another
-// app can't have its own activity shown in Pocket's place in the recents, or
-// come back with it. The launcher and the links open Pocket as before
-// (MainActivity is `singleTask`).
+// Pocket's activities have no named task (`taskAffinity=""`).
 const { AndroidConfig, withAndroidManifest } = require("expo/config-plugins");
 
 function setOwnTask(manifest) {

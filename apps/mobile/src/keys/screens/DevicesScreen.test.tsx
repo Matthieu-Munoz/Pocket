@@ -1,5 +1,6 @@
 // _Appareils_ (devices.md; G-18): two devices of one name each say the day
 // they were added, as on the web, so the one to remove can be told.
+import { ApiError } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
@@ -77,7 +78,7 @@ vi.mock("@/data/local-store", () => ({ syncLocalNow: async () => {} }));
 vi.mock("@/data/local-store/device", () => ({
   localController: () => ({
     pocketPref: async () => world.kept,
-    unsentCount: async () => world.unsent,
+    getSyncStatus: () => ({ outbox: world.unsent }),
     setPocketPref: async (_: string, value: string | null) => {
       world.kept = value;
     },
@@ -336,6 +337,17 @@ describe("Retirer cet appareil: felt once per outcome", () => {
     };
     await (await revoke(true)).unmount();
     expect(said.haptics).toEqual(["reject"]);
+  });
+
+  it("lost, in a Pocket whose key isn't confirmed: the device goes, and it says the key can't change yet", async () => {
+    world.rotate = async () => {
+      throw new ApiError(409, "key_unconfirmed", "Réessaie plus tard.");
+    };
+    await (await revoke(true)).unmount();
+    expect(world.revoked).toBe(1);
+    expect(said.haptics).toEqual(["confirm"]);
+    expect(world.sentTo).toEqual([]);
+    expect(said.notes.at(-1)).toBe("Réessaie plus tard.");
   });
 
   it("lost, this phone's own key no longer the Pocket's: the device goes, no key is changed, the phone pairs", async () => {

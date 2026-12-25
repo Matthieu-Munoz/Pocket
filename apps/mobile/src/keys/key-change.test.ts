@@ -17,7 +17,7 @@ const commits = (name: string, body: string) =>
 
 /** What a launch does with the saved change, as `useKeysRedirect`: whether the phone would pair, then the change itself. */
 async function launched(phone: Phone) {
-  const app = await phone.launch();
+  const app = await phone.launchApp();
   await app.c.open();
   const saved = await app.keys.settleRotation();
   expect(await app.keys.phoneKeyIsStale()).toBe(false);
@@ -105,7 +105,7 @@ it("a Pocket whose key isn't confirmed: no words are made, and it says why", asy
   const saved = await app.keys.rotations.read();
   if (!saved) throw new Error("not kept");
   await app.keys.rotations.save({ ...saved, newWords: words });
-  const next = await phone.launch();
+  const next = await phone.launchApp();
   await next.c.open();
   expect(await next.keys.changeWaitsForWords()).toBe(false);
   expect(await next.keys.wordsShown(account.pocketId)).toBeNull();

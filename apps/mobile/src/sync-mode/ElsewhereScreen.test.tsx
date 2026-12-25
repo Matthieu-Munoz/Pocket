@@ -52,8 +52,9 @@ vi.mock("@/ui/account/AccountDialogs", () => ({
   TypedConfirmSheet: () => null,
 }));
 vi.mock("./services", () => ({}));
+vi.mock("@/data/auth", () => ({ CONFIRM_WORD: "SUPPRIMER" }));
 
-const { DeleteChangesButton, DeleteDataButton } = await import(
+const { DeleteChangesButton, DeleteDataButton, deletionBody } = await import(
   "./ElsewhereScreen"
 );
 
@@ -79,5 +80,28 @@ describe("the data home's destructive text buttons", () => {
     expect(
       tree.text("Supprimer les données de cet appareil").style.color,
     ).not.toBe(colors.light.error);
+  });
+});
+
+describe("the deletion's sheet", () => {
+  const FIRST =
+    "Exporte-les d’abord si tu veux les garder. Ça ne peut pas être annulé.";
+  it("counts what would be lost, and says what comes back", () => {
+    expect(deletionBody({ unsent: 0, words: false }, true)).toEqual([FIRST]);
+    expect(deletionBody({ unsent: 3, words: false }, true)).toEqual([
+      FIRST,
+      "3 modifications n’ont pas été envoyées et ne pourront pas être reprises. Le reste de ton budget revient avec la synchronisation.",
+    ]);
+    expect(deletionBody({ unsent: 1, words: true }, false)).toEqual([
+      FIRST,
+      "1 modification n’a pas été envoyée et ne pourra pas être reprise.",
+      "Tes 12 mots ne sont pas encore notés. Sans eux ni un autre appareil, ton budget ne pourra plus être ouvert.",
+    ]);
+  });
+
+  it("a deletion that removed nothing says so first", () => {
+    expect(deletionBody({ unsent: 0, words: false }, true, true)[0]).toBe(
+      "Les données de ce téléphone n’ont pas pu être effacées. Réessaie.",
+    );
   });
 });
