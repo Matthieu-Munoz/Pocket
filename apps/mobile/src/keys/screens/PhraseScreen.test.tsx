@@ -207,7 +207,7 @@ describe("words that aren't the Pocket's, or not yet", () => {
   const UNSURE =
     "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.";
   const UNCHANGED =
-    "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Pocket réessaiera\u00a0: garde aussi les nouveaux.";
+    "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.";
 
   it("a key change's, noted: the page stays until it is through, saying which words count", async () => {
     seen.kept = { words: WORDS, noted: false, waiting: true };
@@ -275,7 +275,7 @@ describe("words that aren't the Pocket's, or not yet", () => {
     };
     await press("C’est noté");
     expect(seen.said).toBe(
-      "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Réessaie.",
+      "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux. Réessaie.",
     );
     expect(seen.grid).toEqual(WORDS);
     seen.done = [];

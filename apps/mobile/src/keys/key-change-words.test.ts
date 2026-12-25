@@ -23,7 +23,7 @@ beforeEach(() => {
 });
 
 const UNCHANGED =
-  "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget. Pocket réessaiera\u00a0: garde aussi les nouveaux.";
+  "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.";
 const UNSURE =
   "Pocket ne sait pas encore si tes mots ont changé. Garde les anciens et les nouveaux.";
 const REPLACED = "Tes nouveaux mots remplacent les anciens.";

@@ -21,13 +21,12 @@ export const WORDS_TO_NOTE =
 /** Proposed (security round, the web's words): /phrase, words that don't open the Pocket's envelope. */
 export const WORDS_MAY_BE_OLD =
   "Ces mots n’ouvrent peut-être plus ton budget. Change-les dans Réglages.";
-/** … a key change's: it goes on by itself. */
-const WORDS_LATER = "Pocket réessaiera\u00a0: garde aussi les nouveaux.";
 /** Proposed (security round, the web's words): another device's key change took the place of the one that made them. */
 export const WORDS_NOT_TAKEN =
   "Ces mots ne remplacent pas les anciens\u00a0: un autre appareil change aussi la clé. Garde les anciens, et les mots que l’autre appareil te montre.";
+/** True at every moment: the change may still go through under the sentence. */
 const WORDS_AS_BEFORE =
-  "Tes mots n’ont pas changé\u00a0: les anciens ouvrent toujours ton budget.";
+  "Tes nouveaux mots n’ont pas encore remplacé les anciens. Garde les deux.";
 /** Proposed (security round, the web's words): they turned out to be in place, or went up at a later opening. */
 export const WORDS_REPLACED = "Tes nouveaux mots remplacent les anciens.";
 const CHANGE_UNFINISHED =
@@ -69,11 +68,9 @@ export function newWordsNote(error: unknown): string {
  */
 export function waitingNote(pending: WordsPending, error?: unknown): string {
   if (pending === "unsure") return WORDS_UNSURE;
-  const why =
-    error instanceof ApiError && error.code === "key_unconfirmed"
-      ? error.message
-      : WORDS_LATER;
-  return `${WORDS_AS_BEFORE} ${why}`;
+  return error instanceof ApiError && error.code === "key_unconfirmed"
+    ? `${WORDS_AS_BEFORE} ${error.message}`
+    : WORDS_AS_BEFORE;
 }
 
 /** Why a key change stopped; `saved`: it goes on by itself at the next opening. */
