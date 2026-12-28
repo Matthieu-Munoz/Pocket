@@ -306,6 +306,52 @@ test("Plus tard keeps the app open for the session only", async ({ page }) => {
   await expect(page).toHaveURL(/\/setup\/start-day$/);
 });
 
+/** By the app's own links, so nothing is loaded anew. */
+async function playedAgain(page: Page) {
+  await page.getByRole("link", { name: "Réglages" }).first().click();
+  await page.getByRole("link", { name: /^Découvrir Pocket/ }).click();
+  await page.getByRole("link", { name: /^Refaire le tour/ }).click();
+  await expect(page).toHaveURL(/\/tour#refaire$/);
+  await expect(says(page, FIRST)).toBeVisible();
+  await expect(button(page, "Retour")).toBeVisible();
+}
+
+test("after Plus tard, Refaire le tour is a replay from its first gesture", async ({
+  page,
+}) => {
+  await opened(page);
+  await taps(page);
+  await button(page, "Plus tard").click();
+  await expect(page).toHaveURL(/:\d+\/$/);
+  await playedAgain(page);
+  await taps(page);
+  await expect(button(page, "Plus tard")).toHaveCount(0);
+  await button(page, "Terminer").click();
+  await expect(page).toHaveURL(/\/decouvrir$/);
+});
+
+test.describe("setup begun, then left", () => {
+  // Its first step is saved: a Pocket of its own.
+  test.use({ pocket: "test" });
+  for (const way of ["skipped", "reloaded at its end"])
+    test(`the tour ${way}, then played again: a replay`, async ({ page }) => {
+      await opened(page);
+      if (way === "skipped") await button(page, "Passer").click();
+      else {
+        await taps(page);
+        await page.reload();
+      }
+      await expect(page).toHaveURL(/\/setup\/start-day$/);
+      await next(page).click();
+      await expect(page).toHaveURL(/\/setup\/accounts$/);
+      await page.getByText("Terminer plus tard").click();
+      await expect(page).toHaveURL(/:\d+\/$/);
+      await playedAgain(page);
+      await button(page, "Passer").click();
+      await expect(page).toHaveURL(/\/decouvrir$/);
+    });
+});
+
 test("every gesture passes axe, at a phone's width and with large text", async ({
   page,
 }) => {
@@ -450,6 +496,22 @@ test.describe("a Pocket already in use", () => {
     await button(page, "Terminer").click();
     await expect(page).toHaveURL(/\/decouvrir$/);
     await expect(upcoming).toHaveAccessibleName(/déjà essayé/);
+
+    // Again without a reload, after a whole tour and after a half-made one:
+    // the page Next kept is a new tour each time it is shown.
+    await page.getByRole("link", { name: /^Refaire le tour/ }).click();
+    await expect(says(page, FIRST)).toBeVisible();
+    await expect(button(page, /^Glisser le salaire/)).toBeVisible();
+    await button(page, /^Glisser le salaire/).click();
+    await next(page).click();
+    await button(page, /^Prévoir Loyer/).click();
+    await button(page, "Passer").click();
+    await expect(page).toHaveURL(/\/decouvrir$/);
+    await page.getByRole("link", { name: /^Refaire le tour/ }).click();
+    await expect(says(page, FIRST)).toBeVisible();
+    await taps(page);
+    await button(page, "Terminer").click();
+    await expect(page).toHaveURL(/\/decouvrir$/);
   });
 
   test("Découvrir opens the real places, the purchase test over it", async ({

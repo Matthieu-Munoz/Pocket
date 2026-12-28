@@ -12,7 +12,7 @@ import {
   type TourState,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { FIRST_SETUP_STEP } from "@/app/setup/first-run";
 import { previousEntryUrl } from "@/ui/close/app-screen";
 import {
@@ -50,11 +50,28 @@ const modeOf = (state: LocalState): TourMode => {
 const keep = (tour: TourState) =>
   changeDiscovery((r) => discoveryTried(discoveryTour(r), ...triesMade(tour)));
 
+const Blank = () => <main id="contenu" className="min-h-dvh bg-surface" />;
+
 /**
- * `/tour` on this browser: whose tour it is, decided once the budget has
- * been read, and what each way out of it writes, on this device only.
+ * `/tour`: a new visit each time it is shown. Next keeps the page it left
+ * mounted and hidden (`cacheComponents`), where only the effects stop: the
+ * visit goes with them, its mode and its gestures, and the next one reads
+ * the address it is opened from.
  */
 export function TourRoute() {
+  const [shown, setShown] = useState(false);
+  useLayoutEffect(() => {
+    setShown(true);
+    return () => setShown(false);
+  }, []);
+  return shown ? <TourVisit /> : <Blank />;
+}
+
+/**
+ * One visit: whose tour it is, decided once the budget has been read, and
+ * what each way out of it writes, on this device only.
+ */
+function TourVisit() {
   const state = useLoadedState();
   const pulled = useFirstPullDone();
   const router = useRouter();
@@ -68,8 +85,7 @@ export function TourRoute() {
     if (mode === "setup") router.replace(SETUP);
   }, [mode, router]);
 
-  if (mode === null || mode === "setup")
-    return <main id="contenu" className="min-h-dvh bg-surface" />;
+  if (mode === null || mode === "setup") return <Blank />;
   const replay = mode === "replay";
   const leave = () => {
     const from = previousEntryUrl();
