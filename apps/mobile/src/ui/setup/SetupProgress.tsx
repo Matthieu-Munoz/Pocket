@@ -1,5 +1,6 @@
-// Setup progress (pocket-components § Setup progress): _Étape 3 sur 6_ in
-// labelMedium above six equal 6dp segments, `space.1` apart: done in ink,
+// Setup progress (pocket-components § Setup progress), now turning sync off's
+// alone (setup's own is in StepBar): _Étape 1 sur 3_ in labelMedium above
+// equal 6dp segments, `space.1` apart: done in ink,
 // the current one on the highlighter (the screen's one highlight), skipped
 // ones dashed in pencil, the rest `surfaceContainerHigh`. Not a focus stop:
 // the step title's label carries the progress, except with `spoken`.
@@ -28,14 +29,11 @@ const COLOR = {
 
 function Segment({
   backgroundColor,
-  was = backgroundColor,
   ...outline
 }: {
   backgroundColor: string;
-  /** Its color on the step before, read once. */
-  was?: string;
 } & Pick<ViewStyle, "borderStyle" | "borderWidth" | "borderColor">) {
-  const tint = useSharedValue(was);
+  const tint = useSharedValue(backgroundColor);
   useLayoutEffect(() => {
     tint.value = withSpring(backgroundColor, COLOR);
   }, [backgroundColor, tint]);
@@ -43,18 +41,11 @@ function Segment({
   return <Animated.View style={[styles.segment, outline, paint]} />;
 }
 
-/** Where a step stands in the progress, its number and the skipped ones. */
-export type ProgressMark = {
-  current: number;
-  skipped: readonly number[];
-};
-
 export function SetupProgress({
   label,
   current,
   total,
   skipped,
-  from = null,
   spoken = false,
 }: {
   label: string;
@@ -63,16 +54,14 @@ export function SetupProgress({
   total: number;
   /** 1-based steps passed with _Passer_. */
   skipped: readonly number[];
-  /** The step this one takes the place of: the highlighter comes from there. */
-  from?: ProgressMark | null;
   /** One stop saying `label`, where no title carries the step (turning sync off). */
   spoken?: boolean;
 }) {
   const { colors, pocket } = useTheme();
-  const fill = (n: number, at: ProgressMark) =>
-    n === at.current
+  const fill = (n: number) =>
+    n === current
       ? pocket.highlight
-      : n < at.current && !at.skipped.includes(n)
+      : n < current && !skipped.includes(n)
         ? pocket.ink
         : colors.surfaceContainerHigh;
   return (
@@ -97,8 +86,7 @@ export function SetupProgress({
           return (
             <Segment
               key={n}
-              backgroundColor={fill(n, { current, skipped })}
-              was={from ? fill(n, from) : undefined}
+              backgroundColor={fill(n)}
               {...(dashed
                 ? {
                     borderColor: pocket.pencilLine,

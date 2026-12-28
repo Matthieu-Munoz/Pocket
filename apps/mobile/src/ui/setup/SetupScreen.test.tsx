@@ -10,7 +10,10 @@ import { live, mount } from "@/test/live-render";
 
 const seen = vi.hoisted(() => ({
   went: [] as unknown[][],
-  onBack: undefined as (() => void) | undefined,
+  /** The bar's buttons, by what they say. */
+  bar: new Map<string, () => void>(),
+  stored: [] as unknown[],
+  restart: false,
   hardware: null as (() => boolean) | null,
   data: null as unknown,
 }));
@@ -50,22 +53,37 @@ vi.mock("expo-router", () => {
 vi.mock("@/data/local-store", () => ({ useLocalStore: () => null }));
 vi.mock("@/data/today", () => ({ deviceToday: () => "2026-12-10" }));
 vi.mock("../plan/pocket-store", () => ({
-  localApi: { setupPatch: async () => {} },
+  localApi: {
+    setupPatch: async (p: { body: unknown }) => void seen.stored.push(p.body),
+  },
   usePocketData: () => ({ data: seen.data, failed: false }),
-  useStoreView: () => false,
+  useStoreView: () => seen.restart,
 }));
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
-vi.mock("../system/IconButton", () => ({ IconButton: nothing }));
+vi.mock("../system/IconButton", async () => {
+  const { useEffect } = await import("react");
+  return {
+    IconButton: (p: { label: string; onPress: () => void }) => {
+      useEffect(() => {
+        seen.bar.set(p.label, p.onPress);
+        return () => void seen.bar.delete(p.label);
+      });
+      return null;
+    },
+  };
+});
 vi.mock("../system/StoreGate", () => ({ StoreFailed: nothing }));
 vi.mock("../system/BottomBar", () => ({ BottomBar: nothing }));
 vi.mock("../system/Button", () => ({ Button: nothing }));
 vi.mock("../system/FormError", () => ({ FormError: nothing }));
 vi.mock("../system/haptics", () => ({ haptic: nothing }));
 vi.mock("../system/Screen", () => ({
-  Screen: (p: { onBack?: () => void; children?: ReactNode }) => {
-    seen.onBack = p.onBack;
-    return p.children;
-  },
+  Screen: (p: { header?: ReactNode; children?: ReactNode }) => (
+    <>
+      {p.header}
+      {p.children}
+    </>
+  ),
   ScreenScrollView: (p: { children: ReactNode }) => p.children,
 }));
 vi.mock("../theme", async () => {
@@ -74,35 +92,64 @@ vi.mock("../theme", async () => {
 });
 vi.mock("./steps/AccountsStep", () => ({ AccountsStep: nothing }));
 vi.mock("./steps/BeginStep", () => ({ BeginStep: nothing }));
-vi.mock("./steps/GroupsStep", () => ({ GroupsStep: nothing }));
 vi.mock("./steps/LinesStep", () => ({ LinesStep: nothing }));
-vi.mock("./steps/PotsStep", () => ({ PotsStep: nothing }));
 vi.mock("./steps/StartDayStep", () => ({ StartDayStep: nothing }));
 
 const { SetupScreen } = await import("./SetupScreen");
 
-beforeEach(() => {
+const settings = (setupStep: string | null, setupDoneAt: string | null) => {
   const data = applyQueue(bootstrapFixture(), emptyQueue());
   seen.data = {
     ...data,
-    settings: { ...data.settings, setupStep: "pots", setupDoneAt: null },
+    settings: { ...data.settings, setupStep, setupDoneAt },
   };
+};
+
+beforeEach(() => {
+  settings("lines", null);
   seen.went = [];
+  seen.stored = [];
+  seen.restart = false;
 });
 
 it("back, the bar's or the phone's, puts the step before in this screen", async () => {
-  const root = await mount(<SetupScreen param="pots" />);
-  await live(() => seen.onBack?.());
+  const root = await mount(<SetupScreen param="lines" />);
+  await live(() => seen.bar.get("Étape précédente")?.());
   expect(seen.went).toEqual([["setParams", { step: "accounts" }]]);
   await live(() => seen.hardware?.());
   expect(seen.went.slice(1)).toEqual([["setParams", { step: "accounts" }]]);
   await root.unmount();
 });
 
-it("on the first step, the phone's back leaves setup", async () => {
+it("on the first step, the phone's back leaves setup, as Terminer plus tard does", async () => {
+  settings("start-day", null);
   const root = await mount(<SetupScreen param="start-day" />);
-  expect(seen.onBack).toBeUndefined();
+  expect([...seen.bar.keys()]).toEqual(["Terminer plus tard"]);
   await live(() => seen.hardware?.());
   expect(seen.went).toEqual([["replace", "/"]]);
+  // Launch stops opening it.
+  expect(seen.stored).toEqual([{ step: null }]);
+  await root.unmount();
+});
+
+it("a setup stopped at Poches or Groupes shows the plan, under its link too", async () => {
+  for (const old of ["pots", "groups"]) {
+    settings(old, null);
+    seen.went = [];
+    const root = await mount(<SetupScreen param={old} />);
+    expect(seen.went).toEqual([]);
+    await live(() => seen.bar.get("Étape précédente")?.());
+    expect(seen.went).toEqual([["setParams", { step: "accounts" }]]);
+    await root.unmount();
+  }
+});
+
+it("the restart has only the way back", async () => {
+  settings(null, "2026-12-07T10:00:00.000Z");
+  seen.restart = true;
+  const root = await mount(<SetupScreen param="already" />);
+  expect([...seen.bar.keys()]).toEqual(["Retour"]);
+  await live(() => seen.bar.get("Retour")?.());
+  expect(seen.went).toEqual([["back"]]);
   await root.unmount();
 });

@@ -106,9 +106,9 @@ vi.mock("../../plan/useOnline", () => ({
 vi.mock("../frame", () => ({
   useSetup: () => ({ today: seen.today, restart: seen.restart }),
   useSetupNav: () => ({
-    busy: null,
+    busy: false,
     errorBox: null,
-    advance: (_kind: string, save: () => Promise<unknown>) => {
+    advance: (save: () => Promise<unknown>) => {
       seen.retry = save;
       seen.saved = save().then(() => {
         seen.left += 1;
@@ -118,12 +118,14 @@ vi.mock("../frame", () => ({
   StepLayout: (p: {
     help?: string | null;
     children: ReactNode;
+    before?: ReactNode;
     bottom: ReactNode;
   }) => {
     seen.help = p.help;
     return (
       <>
         {p.children}
+        {p.before}
         {p.bottom}
       </>
     );

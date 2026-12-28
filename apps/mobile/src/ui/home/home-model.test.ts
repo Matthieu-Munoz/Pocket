@@ -183,7 +183,8 @@ describe("setupPrompt (home.md § States: Empty, before setup)", () => {
     };
     expect(setupPrompt(settings)).toEqual({
       label: "Reprendre les premiers pas",
-      target: "/setup/groups",
+      // An old step opens the plan's (onboarding round, decision 10).
+      target: "/setup/lines",
     });
   });
 });

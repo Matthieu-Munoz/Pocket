@@ -59,6 +59,11 @@ export type FieldFrameProps = FieldState & {
   optional?: boolean;
   /** No visible label (the search pill): the input carries it. */
   hideLabel?: boolean;
+  /**
+   * The amount at the end of a row that shows its name (onboarding design
+   * § Setup): a short box, the label said only, an error's icon under it.
+   */
+  inRow?: boolean;
   supportingText?: string | null;
   errorText?: string | null;
   /** `polite` by default; `assertive` only where an error must interrupt. */
@@ -79,17 +84,25 @@ export type FieldFrameProps = FieldState & {
 export const InlineFields = createContext(false);
 /** An inline row's label share, beside its value. */
 const INLINE_LABEL = "32%";
+/** The locked in-row box: 130 × 46, 12 to its text. */
+const IN_ROW = {
+  width: 130,
+  height: size.spendingBar,
+  inset: space[4] - space[3],
+};
+
 export function FieldFrame({
   label,
   optional = false,
   hideLabel = false,
+  inRow = false,
   supportingText,
   errorText,
   errorLiveRegion = "polite",
   shape = "field",
   leading,
   trailing,
-  minHeight = size.textField,
+  minHeight = inRow ? IN_ROW.height : size.textField,
   alignTop = false,
   boxStyle,
   focused,
@@ -100,7 +113,8 @@ export function FieldFrame({
   const theme = useTheme();
   const inline = useContext(InlineFields);
   // From 130 % an inline row's label sits over its value (as FieldRow).
-  const stacked = stacksAt(useWindowDimensions().fontScale);
+  const { fontScale } = useWindowDimensions();
+  const stacked = stacksAt(fontScale);
   const look = fieldLook({ focused, error, disabled });
   const c = fieldColors(look, theme);
   const radius = shape === "pill" ? corner.full : corner.medium;
@@ -129,11 +143,12 @@ export function FieldFrame({
   useEffect(() => {
     labelColor.value = withSpring(c.label, FIELD_SPRING);
   }, [c.label, labelColor]);
+  const inset = inRow ? IN_ROW.inset : 0;
   const boxAnimated = useAnimatedStyle(() => ({
     borderColor: borderColor.value,
     borderWidth: borderWidth.value,
     // The text stays still while the border thickens.
-    paddingHorizontal: fieldPadding(borderWidth.value),
+    paddingHorizontal: fieldPadding(borderWidth.value) - inset,
   }));
   const labelAnimated = useAnimatedStyle(() => ({ color: labelColor.value }));
 
@@ -197,8 +212,12 @@ export function FieldFrame({
     );
   }
   return (
-    <View style={styles.root}>
-      {hideLabel ? null : (
+    <View
+      style={
+        inRow ? { width: IN_ROW.width * Math.max(1, fontScale) } : styles.root
+      }
+    >
+      {hideLabel || inRow ? null : (
         // The control says the label: no stop of its own. `no` alone left
         // the Text focusable, a TalkBack stop (MP-P3).
         <Animated.Text
@@ -244,7 +263,7 @@ export function FieldFrame({
           {leading}
           <View style={styles.content}>{children(c)}</View>
           {trailing}
-          <Fade shown={error && !disabled}>
+          <Fade shown={error && !disabled && !inRow}>
             <Icon name="error" size={size.icon} color={theme.colors.error} />
           </Fade>
         </Animated.View>

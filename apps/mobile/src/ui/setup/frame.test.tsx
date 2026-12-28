@@ -11,9 +11,9 @@ import {
   type SetupContextValue,
   SetupProvider,
   StepButtons,
+  stepTitleStyle,
   useSetupNav,
 } from "./frame";
-import { SETUP_PHASE_STEPS } from "./steps";
 
 vi.mock(
   "react-native",
@@ -48,7 +48,6 @@ vi.mock("../system/Button", () => ({
 }));
 vi.mock("../system/haptics", () => ({ haptic: vi.fn() }));
 vi.mock("../theme", () => ({ useTheme: vi.fn() }));
-vi.mock("./SetupProgress", () => ({ SetupProgress: () => null }));
 
 let nav!: ReturnType<typeof useSetupNav>;
 function Frame() {
@@ -70,10 +69,8 @@ function valueAt(step: SetupContextValue["step"]): SetupContextValue {
       accounts: data.accounts,
     },
     restart: false,
-    skipped: [],
     help: "",
     step,
-    steps: SETUP_PHASE_STEPS,
   };
 }
 
@@ -82,7 +79,7 @@ it("Continuer stays enabled with something missing; a press says what", async ()
   const go = vi.fn();
   const buttons = (missing: string | null) => (
     <SetupProvider value={valueAt("accounts")}>
-      <StepButtons busy={null} missing={missing} onContinue={go} />
+      <StepButtons busy={false} missing={missing} onContinue={go} />
     </SetupProvider>
   );
   const tree = await mount(buttons("Ajouter un compte"));
@@ -110,12 +107,12 @@ it("Commencer and Réessayer share one save and confirm only after success", asy
     .fn()
     .mockRejectedValueOnce(new Error("offline"))
     .mockResolvedValue(true);
-  await nav.advance("continue", save);
+  await nav.advance(save);
   // A refused save says so (motion round, M8); it never confirms.
   expect(vi.mocked(haptic).mock.calls).toEqual([["reject"]]);
   expect(router.replace).not.toHaveBeenCalled();
   nav.errorBox.props.onRetry();
-  await nav.advance("continue", save);
+  await nav.advance(save);
   expect(save).toHaveBeenCalledTimes(2);
   expect(vi.mocked(haptic).mock.calls).toEqual([["reject"], ["confirm"]]);
   expect(router.replace).toHaveBeenCalledExactlyOnceWith("/");
@@ -128,7 +125,36 @@ it("the next step opens in the same screen, which slides it in", async () => {
       <Frame />
     </SetupProvider>,
   );
-  await nav.advance("continue");
-  expect(router.setParams).toHaveBeenCalledExactlyOnceWith({ step: "pots" });
+  await nav.advance();
+  expect(router.setParams).toHaveBeenCalledExactlyOnceWith({ step: "lines" });
   expect(router.replace).not.toHaveBeenCalled();
+});
+
+it("a write that stays on the step says its failure, and Réessayer runs it again", async () => {
+  vi.mocked(router.setParams).mockClear();
+  vi.mocked(haptic).mockClear();
+  render(
+    <SetupProvider value={valueAt("lines")}>
+      <Frame />
+    </SetupProvider>,
+  );
+  const work = vi.fn().mockRejectedValueOnce(new Error("no"));
+  await nav.attempt(work);
+  expect(vi.mocked(haptic).mock.calls).toEqual([["reject"]]);
+  nav.errorBox.props.onRetry();
+  await Promise.resolve();
+  expect(work).toHaveBeenCalledTimes(2);
+  expect(router.setParams).not.toHaveBeenCalled();
+});
+
+// The locked prototype: 25/31, and 22/27 on a phone of 360 or less.
+it("the title is headlineSmall's cut at the prototype's sizes", () => {
+  const at = (width: number) => {
+    const { fontFamily, fontSize, lineHeight } = stepTitleStyle(width);
+    return [fontFamily, fontSize, lineHeight];
+  };
+  expect(at(412)).toEqual(["PocketDisplay-Round", 25, 31]);
+  expect(at(361)).toEqual(["PocketDisplay-Round", 25, 31]);
+  expect(at(360)).toEqual(["PocketDisplay-Round", 22, 27]);
+  expect(at(320)).toEqual(["PocketDisplay-Round", 22, 27]);
 });

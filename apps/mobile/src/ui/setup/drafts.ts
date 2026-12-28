@@ -1,19 +1,19 @@
 // Mirrors apps/web/src/app/setup/setup-draft.ts.
-// What was changed on a step and not saved yet (setup.md § States): step 4's
-// groups wait for _Continuer_, step 6's corrections for _Commencer_. Kept in
-// memory for as long as the store is open, so Back, another step or _Fermer_
-// loses nothing; never written to the disk.
+// What was changed on a step and not saved yet (setup.md § States): step 2's
+// accounts wait for _Continuer_, the last step's corrections for _Commencer_.
+// Kept in memory for as long as the store is open, so Back, another step or
+// _Terminer plus tard_ loses nothing; never written to the disk.
 import { useCallback, useState } from "react";
 import { useLocalStore } from "@/data/local-store";
+import type { AccountsDraft } from "./account-drafts";
 import type { BeginDraft } from "./begin";
-import type { GroupItem } from "./steps";
 
 type SetupDrafts = {
-  groups: readonly GroupItem[] | null;
+  accounts: AccountsDraft | null;
   begin: BeginDraft | null;
 };
 
-const none = (): SetupDrafts => ({ groups: null, begin: null });
+const none = (): SetupDrafts => ({ accounts: null, begin: null });
 
 /** By the open store: another Pocket's setup never sees these. */
 const kept = new WeakMap<object, SetupDrafts>();

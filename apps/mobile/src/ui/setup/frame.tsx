@@ -1,18 +1,20 @@
 // Setup's shared frame on Android (setup.md § Android layout): what every
 // step reads (`useSetup`), how a step moves on (`useSetupNav`: _Continuer_
 // saves the step then stores the next one; the last step's _Commencer_ is
-// its own command, which finishes setup, then opens Home), and the layout: the progress, the title
-// (the heading, carrying the progress in its label), one sentence of help,
-// the message of a failed save at the top with _Réessayer_, the step's
-// content, and the buttons at the bottom in thumb reach. The steps change in
-// one screen (`Steps`), each beside the other.
-import type {
-  IsoDate,
-  MonthKey,
-  MonthStartRule,
-  PlanContext,
+// its own command, which finishes setup, then opens Home), and the layout:
+// the title (the heading, carrying the progress in its label), one sentence
+// of help, the message of a failed save at the top with _Réessayer_, the
+// step's content, and the button at the bottom in thumb reach. The steps
+// change in one screen (`Steps`), each beside the other, under the bar that
+// stays (`StepBar`).
+import {
+  flowStepLabel,
+  type IsoDate,
+  type MonthKey,
+  type MonthStartRule,
+  type PlanContext,
 } from "@pocket/shared";
-import { motion, space } from "@pocket/tokens";
+import { lock, motion, size, space } from "@pocket/tokens";
 import { router } from "expo-router";
 import {
   createContext,
@@ -24,14 +26,15 @@ import {
   useState,
 } from "react";
 import {
-  AccessibilityInfo,
   type HostInstance,
   StyleSheet,
   Text,
+  type TextStyle,
+  useWindowDimensions,
   View,
 } from "react-native";
 import type { LocalData } from "@/data/view";
-import { textStyle } from "../fonts";
+import { objectTextStyle, textStyle } from "../fonts";
 import { focusOn } from "../objects/focus";
 import { localApi as api } from "../plan/pocket-store";
 import { writeErrorMessage } from "../plan/useOnline";
@@ -46,18 +49,15 @@ import { SharedAxis } from "../system/SharedAxis";
 import { useTheme } from "../theme";
 import { SETUP_COPY as C, titleLabel } from "./copy";
 import { SETUP_DONE_TARGET } from "./route";
-import { type ProgressMark, SetupProgress } from "./SetupProgress";
 import {
   nextStep,
+  SETUP_PHASE_STEPS,
   type SetupPhaseStep,
   STEP_TITLES,
-  skippedAnnouncement,
-  stepLabel,
 } from "./steps";
 
 export type SetupContextValue = {
   step: SetupPhaseStep;
-  steps: readonly SetupPhaseStep[];
   data: LocalData;
   today: IsoDate;
   /** The stored rules, or the 5th step 1 offers before it is saved. */
@@ -68,8 +68,6 @@ export type SetupContextValue = {
   help: string;
   /** The last step opened to start the month again: no progress, its own button. */
   restart: boolean;
-  /** 1-based steps passed with _Passer_. */
-  skipped: number[];
 };
 
 const SetupContext = createContext<SetupContextValue | null>(null);
@@ -81,15 +79,14 @@ export function useSetup(): SetupContextValue {
   return value;
 }
 
-/** Where the step before this one stood; null on the first one shown. */
-const CameFrom = createContext<ProgressMark | null>(null);
+/** Whether this step took the place of another. */
+const Changed = createContext(false);
 
 /**
  * The steps, one at a time (06-motion § Transitions, shared axis X): the next
- * one comes from the right, the previous one from the left, its progress
- * going on from where the last step left it. Only the first one shown
- * arrives. `value` goes in with the step, so the one that leaves keeps its
- * own title.
+ * one comes from the right, the previous one from the left. Only the first
+ * one shown arrives. `value` goes in with the step, so the one that leaves
+ * keeps its own title.
  */
 export function Steps({
   value,
@@ -98,23 +95,20 @@ export function Steps({
   value: SetupContextValue;
   children: ReactNode;
 }) {
-  const { step, steps, skipped } = value;
-  const current = steps.indexOf(step) + 1;
-  const last = useRef<ProgressMark | null>(null);
-  const from = last.current?.current === current ? null : last.current;
-  useEffect(() => {
-    last.current = { current, skipped };
-  });
+  const at = SETUP_PHASE_STEPS.indexOf(value.step);
+  const [first] = useState(at);
+  const [moved, setMoved] = useState(false);
+  if (at !== first && !moved) setMoved(true);
   return (
     <Arrival>
       <SharedAxis
-        at={current}
+        at={at}
         direction={(a, b) => (b > a ? 1 : -1)}
         style={styles.steps}
       >
-        <CameFrom value={from}>
+        <Changed value={moved}>
           <SetupProvider value={value}>{children}</SetupProvider>
-        </CameFrom>
+        </Changed>
       </SharedAxis>
     </Arrival>
   );
@@ -123,16 +117,12 @@ export function Steps({
 /**
  * TalkBack goes to the new step's title: what it was on left with the step
  * before. Once it has faded in, as Android gives no focus to what is still
- * transparent. The last step says the skipped ones (setup.md § Accessibility)
- * in that title, `passed`: an announcement of its own would be cut off by the
- * focus. On the first step shown no focus moves, so there it is announced.
+ * transparent. On the first step shown no focus moves.
  */
-function useStepFocus(changed: boolean, passed: string | null) {
+function useStepFocus() {
   const title = useRef<HostInstance | null>(null);
+  const changed = use(Changed);
   const [came] = useState(changed);
-  useEffect(() => {
-    if (!came && passed) AccessibilityInfo.announceForAccessibility(passed);
-  }, [came, passed]);
   useEffect(() => {
     if (!came) return;
     const timer = setTimeout(
@@ -158,57 +148,59 @@ export function leaveSetup(to: string) {
   } else router.replace(href);
 }
 
-export type Busy = "continue" | "skip" | null;
-
 /**
- * _Continuer_ / _Passer_ / _Commencer_: commands on the local store, offline
+ * _Continuer_ / _Commencer_: commands on the local store, offline
  * too (local-first plan, Task RMP1). A failed save keeps the step and
  * its values, its message at the top with _Réessayer_ (R13). `save` may
  * return false to stay (a field to fix). `done` runs once the next step is
  * stored too, before it opens: what a retry of `save` needs is let go there,
- * not in `save`.
+ * not in `save`. `attempt`: a press's writes that stay on the step.
  */
 export function useSetupNav() {
-  const { step, steps } = useSetup();
-  const [busy, setBusy] = useState<Busy>(null);
+  const { step } = useSetup();
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<() => void>(() => {});
   // Retry holds an earlier render’s callback. Guard the write synchronously.
   const advancing = useRef(false);
 
+  const attempt = useCallback(async (work: () => Promise<unknown>) => {
+    if (advancing.current) return;
+    advancing.current = true;
+    last.current = () => void attempt(work);
+    setError(null);
+    try {
+      await work();
+    } catch (failure) {
+      haptic("reject");
+      setError(writeErrorMessage(failure));
+    } finally {
+      advancing.current = false;
+    }
+  }, []);
+
   const advance = useCallback(
-    async (
-      kind: "continue" | "skip",
-      save?: () => Promise<unknown>,
-      done?: () => void,
-    ) => {
-      if (advancing.current) return;
-      advancing.current = true;
-      last.current = () => void advance(kind, save, done);
-      setBusy(kind);
-      setError(null);
-      try {
-        if (save && (await save()) === false) return;
-        const next = nextStep(step, steps);
-        if (next) {
-          await api.setupPatch({ body: { step: next } });
-          done?.();
-          // The same screen on its next step, which slides in.
-          router.setParams({ step: next });
-        } else {
-          // The last step's own command finished setup (`month.begin`).
-          haptic("confirm");
-          leaveSetup(SETUP_DONE_TARGET);
+    (save?: () => Promise<unknown>, done?: () => void) =>
+      attempt(async () => {
+        setBusy(true);
+        try {
+          if (save && (await save()) === false) return;
+          const next = nextStep(step);
+          if (next) {
+            await api.setupPatch({ body: { step: next } });
+            done?.();
+            // The same screen on its next step, which slides in.
+            router.setParams({ step: next });
+          } else {
+            // The last step's own command finished setup (`month.begin`).
+            haptic("confirm");
+            leaveSetup(SETUP_DONE_TARGET);
+          }
+        } finally {
+          setBusy(false);
         }
-      } catch (failure) {
-        haptic("reject");
-        setError(writeErrorMessage(failure));
-      } finally {
-        advancing.current = false;
-        setBusy(null);
-      }
-    },
-    [step, steps],
+      }),
+    [step, attempt],
   );
 
   const errorBox = (
@@ -219,34 +211,44 @@ export function useSetupNav() {
       onRetry={() => last.current()}
     />
   );
-  return { busy, advance, errorBox };
+  return { busy, advance, attempt, errorBox };
 }
 
-/** The step's scrolling body and its fixed bottom (buttons, step 5's margin). */
+/** A step's title on a phone this narrow is smaller. */
+const NARROW = 360;
+
+/** The locked title, 25/31 (22/27 on a narrow phone), in `headlineSmall`'s cut. */
+export function stepTitleStyle(width: number): TextStyle {
+  const role = textStyle("headlineSmall");
+  const [font, line] = width <= NARROW ? [-2, -5] : [1, -1];
+  return {
+    ...role,
+    fontSize: role.fontSize + font,
+    lineHeight: role.lineHeight + line,
+  };
+}
+
+/** The step's scrolling body and its fixed bottom. */
 export function StepLayout({
   help: ownHelp,
   errorBox,
+  before,
   bottom,
   children,
 }: {
-  /** In place of the step's help (step 6 with nothing to come); null: none. */
+  /** In place of the step's help (the last step with nothing to come); null: none. */
   help?: string | null;
   errorBox: ReactNode;
+  /** The figure pinned over the button, under a rule. */
+  before?: ReactNode;
   bottom: ReactNode;
   children: ReactNode;
 }) {
-  const { colors } = useTheme();
-  const { step, steps, help, skipped, restart } = useSetup();
-  const index = steps.indexOf(step) + 1;
-  const progress = stepLabel(step, steps);
+  const { colors, pocket } = useTheme();
+  const { width } = useWindowDimensions();
+  const { step, help, restart } = useSetup();
   const sentence = ownHelp === undefined ? help : ownHelp;
-  const from = use(CameFrom);
-  const passed =
-    nextStep(step, steps) === null && skipped.length > 0
-      ? skippedAnnouncement(skipped.flatMap((n) => steps[n - 1] ?? []))
-      : null;
-  const title = useStepFocus(from !== null, passed);
-  const spoken = titleLabel(progress, STEP_TITLES[step]);
+  const title = useStepFocus();
   return (
     <>
       <ScreenScrollView
@@ -254,38 +256,20 @@ export function StepLayout({
         contentContainerStyle={styles.content}
       >
         <Arrive index={0} style={styles.head}>
-          {restart ? null : (
-            <SetupProgress
-              label={progress}
-              current={index}
-              total={steps.length}
-              skipped={skipped}
-              from={from}
-            />
-          )}
           <Text
             ref={title}
             accessibilityRole="header"
             accessibilityLabel={
               restart
                 ? STEP_TITLES[step]
-                : [spoken, passed].filter(Boolean).join(" ")
+                : titleLabel(flowStepLabel(step), STEP_TITLES[step])
             }
-            style={[
-              textStyle("headlineMedium"),
-              restart ? null : styles.title,
-              { color: colors.onSurface },
-            ]}
+            style={[stepTitleStyle(width), { color: colors.onSurface }]}
           >
             {STEP_TITLES[step]}
           </Text>
           <Reveal open={sentence !== null} gap={styles.head.gap}>
-            <Text
-              style={[
-                textStyle("bodyMedium"),
-                { color: colors.onSurfaceVariant },
-              ]}
-            >
+            <Text style={[styles.help, { color: pocket.pencil }]}>
               {sentence}
             </Text>
           </Reveal>
@@ -295,7 +279,8 @@ export function StepLayout({
           {children}
         </Arrive>
       </ScreenScrollView>
-      <BottomBar divider gap={BAR_GAP}>
+      <BottomBar divider={before !== undefined} gap={BAR_GAP}>
+        {before}
         {bottom}
       </BottomBar>
     </>
@@ -303,27 +288,24 @@ export function StepLayout({
 }
 
 /**
- * _Passer_ (where the step may be empty) beside _Continuer_ / _Commencer_.
- * With something `missing`, _Continuer_ stays enabled and a press says what,
- * above the buttons (patterns § The save button).
+ * _Continuer_ / _Commencer_: going back and leaving are in the bar. With
+ * something `missing` it stays enabled and a press says what, above it
+ * (patterns § The save button).
  */
 export function StepButtons({
   busy,
   onContinue,
-  onSkip,
   missing = null,
   label,
 }: {
-  busy: Busy;
+  busy: boolean;
   onContinue: () => void;
-  onSkip?: () => void;
   /** What the step still needs. */
   missing?: string | null;
   /** In place of _Continuer_ / _Commencer_ (the restart). */
   label?: string;
 }) {
-  const { step, steps } = useSetup();
-  const last = nextStep(step, steps) === null;
+  const { step } = useSetup();
   const [told, setTold] = useState(false);
   const go = () => {
     if (missing === null) return onContinue();
@@ -334,22 +316,11 @@ export function StepButtons({
     <>
       <FormError gap={BAR_GAP} message={told ? missing : null} icon="error" />
       <View style={styles.buttons}>
-        {onSkip ? (
-          <Button
-            variant="text"
-            flush="start"
-            label={C.skip}
-            loading={busy === "skip"}
-            disabled={busy === "continue"}
-            onPress={onSkip}
-          />
-        ) : null}
-        <View style={styles.spacer} />
         <Button
           variant="primary"
-          label={label ?? (last ? C.start : C.continue)}
-          loading={busy === "continue"}
-          disabled={busy === "skip"}
+          foot
+          label={label ?? (nextStep(step) === null ? C.start : C.continue)}
+          loading={busy}
           onPress={go}
         />
       </View>
@@ -362,15 +333,28 @@ const BAR_GAP = space[3];
 
 const styles = StyleSheet.create({
   steps: { flex: 1 },
-  head: { gap: space[2] },
+  // The title and its help sit 4 inside the rows, the help 14 over them.
+  head: {
+    gap: space[1],
+    marginTop: space["1half"],
+    marginHorizontal: space[1],
+  },
+  help: {
+    ...objectTextStyle("labelLoose"),
+    lineHeight: lock.lineHeight.figureUnder,
+  },
   content: {
     paddingHorizontal: space[4],
-    paddingTop: space[2],
-    paddingBottom: space[8],
+    paddingBottom: space[5],
     gap: space[2],
   },
-  title: { marginTop: space[6] },
-  body: { marginTop: space[4], gap: space[4] },
-  buttons: { flexDirection: "row", alignItems: "center" },
-  spacer: { flex: 1 },
+  body: { marginTop: space["1half"], gap: space[4] },
+  // The locked foot is 84 high, its button in the middle of what its
+  // padding (10 and 18) leaves: 14 over it, 22 under with its base.
+  buttons: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    paddingTop: space.half,
+    paddingBottom: size.pressDepth,
+  },
 });

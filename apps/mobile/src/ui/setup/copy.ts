@@ -1,14 +1,15 @@
 // Setup copy, word for word from docs/design/09-content.md and
 // docs/design/screens/setup.md § Copy (never invent a string: add it there
-// first). Step titles and names are in steps.ts, as on the web.
-import { type AccountKind, FIRST_MONTH_COPY } from "@pocket/shared";
-import type { SetupPhaseStep } from "./steps";
+// first). Step titles and help are in steps.ts, as on the web; the words of
+// steps 2 and 3 are SETUP_FLOW_COPY's, shared.
+import type { AccountKind } from "@pocket/shared";
 
 export const SETUP_COPY = {
   continue: "Continuer",
-  skip: "Passer",
   start: "Commencer",
-  close: "Fermer",
+  previous: "Étape précédente",
+  later: "Terminer plus tard",
+  back: "Retour",
   save: "Enregistrer",
   saveAndAdd: "Enregistrer et ajouter",
   // Step 1
@@ -27,73 +28,37 @@ export const SETUP_COPY = {
   defaultAccount: "Compte par défaut",
   noAccount: "Ajouter un compte",
   // Step 3
-  createPot: "Créer une poche",
-  editPot: "Modifier la poche",
+  newLine: "Nouvelle ligne",
+  // Comptes' own pot form
   inAccount: "Dans le compte",
   target: "Objectif",
   month: "Mois",
   icon: "Icône",
   noSavingsAccount: "Ajoute d’abord un compte épargne pour créer une poche.",
-  // Step 4
-  newGroup: "Nouveau groupe",
-  noGroup: "Coche ceux qui te servent.",
-  // Step 5
-  addLine: "Ajouter une ligne",
-  newLine: "Nouvelle ligne",
-  noIncome: "Aucun revenu prévu.",
-  margin: "Marge prévue pour un mois complet",
 } as const;
 
-/** Each step's one sentence of help (setup.md § Steps); step 6 with nothing to come has its own. */
-export const STEP_HELP: Record<SetupPhaseStep, string> = {
-  "start-day": "Le jour où ta paie arrive, en général.",
-  accounts:
-    "Le solde affiché par ta banque maintenant. Rien à noter de ce qui s’est passé avant.",
-  pots: "Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne.",
-  groups: "Coche ceux qui te servent. Tu pourras en ajouter d’autres.",
-  lines:
-    "Ce que tu prévois pour un mois complet : paie, loyer, courses… Rien à noter de ce qui s’est passé avant aujourd’hui.",
-  already: FIRST_MONTH_COPY.help,
-};
-
-/** Account types (09-content § Accounts) and their add chips (setup.md § Step 2). */
+/** Account types (09-content § Accounts) and step 2's choices (setup.md § Step 2). */
 export const ACCOUNT_KIND_LOOK: Record<
   AccountKind,
-  { label: string; chip: string; icon: string }
+  { label: string; pick: string; icon: string }
 > = {
   current: {
     label: "Compte courant",
-    chip: "Compte courant",
+    pick: "Compte courant",
     icon: "account_balance",
   },
-  savings: { label: "Compte épargne", chip: "Compte épargne", icon: "savings" },
+  savings: { label: "Compte épargne", pick: "Compte épargne", icon: "savings" },
   mealVoucher: {
     label: "Carte titres-restaurant",
-    chip: "Titres-restaurant",
+    pick: "Titres-restaurant",
     icon: "restaurant",
   },
-  cash: { label: "Espèces", chip: "Espèces", icon: "payments" },
-  loan: { label: "Prêt", chip: "Prêt", icon: "account_balance" },
+  cash: { label: "Espèces", pick: "Espèces", icon: "payments" },
+  loan: { label: "Prêt", pick: "Prêt", icon: "request_quote" },
 };
 
-export const ACCOUNT_KIND_ORDER: readonly AccountKind[] = [
-  "current",
-  "savings",
-  "mealVoucher",
-  "cash",
-  "loan",
-];
-
-/** _Utilisé par 2 lignes_: why step 4's group can't be unchecked (audit S10). */
-export const usedByLines = (n: number) =>
-  n === 1 ? "Utilisé par 1 ligne" : `Utilisé par ${n} lignes`;
-
-/** _Modifier le solde de Livret A_ (09-content § Controls). */
-export const editBalanceOf = (account: string) =>
-  `Modifier le solde de ${account}`;
-
 /**
- * _Étape 5 sur 6, Ton plan._ (setup.md § Accessibility); a title that ends
+ * _Étape 3 sur 4, Ton plan._ (setup.md § Accessibility); a title that ends
  * with its own mark (_Quand commence ton mois ?_) gets no period (MF-1).
  */
 export const titleLabel = (progress: string, title: string) =>

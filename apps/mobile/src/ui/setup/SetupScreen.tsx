@@ -1,10 +1,9 @@
 // Premiers pas on Android (setup.md § Android layout): one step per screen,
 // `/setup/[step]`, read from the local store and written by commands, offline
-// too (local-first plan, Task RMP1). The top
-// app bar has `arrow_back` to the previous step from step 2 and `close` to
-// leave setup; the system back does the same (step 1: leaves). A step takes
-// the place of another in this one screen (`Steps`). An
-// unknown step goes to the resume step; a finished setup goes Home. Until the store is open the screen is blank; a store that
+// too (local-first plan, Task RMP1). The bar (`StepBar`) goes to the
+// previous step from step 2 and leaves setup; the system back does the same
+// (step 1: leaves). A step takes the place of another in this one screen
+// (`Steps`), under the bar. An unknown step goes to the resume step; a finished setup goes Home. Until the store is open the screen is blank; a store that
 // couldn't open says so, with _Réessayer_.
 import {
   budgetMonthOf,
@@ -22,23 +21,20 @@ import {
   usePocketData,
   useStoreView,
 } from "../plan/pocket-store";
-import { IconButton } from "../system/IconButton";
 import { Screen } from "../system/Screen";
 import { StoreFailed } from "../system/StoreGate";
-import { SETUP_COPY as C, STEP_HELP } from "./copy";
 import { leaveSetup, type SetupContextValue, Steps } from "./frame";
 import { closeTarget, rulesForSetup, setupStateOf, stepGuard } from "./route";
+import { StepBar } from "./StepBar";
 import {
   previousStep,
   SETUP_PHASE_STEPS,
   type SetupPhaseStep,
-  skippedSteps,
+  STEP_HELP,
 } from "./steps";
 import { AccountsStep } from "./steps/AccountsStep";
 import { BeginStep } from "./steps/BeginStep";
-import { GroupsStep } from "./steps/GroupsStep";
 import { LinesStep } from "./steps/LinesStep";
-import { PotsStep } from "./steps/PotsStep";
 import { StartDayStep } from "./steps/StartDayStep";
 
 export function SetupScreen({ param }: { param: string | undefined }) {
@@ -48,7 +44,6 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     () => rulesForSetup(data?.rules ?? [], today),
     [data?.rules, today],
   );
-  const steps = SETUP_PHASE_STEPS;
   const state = data ? setupStateOf(data.settings) : null;
   // The last step opened again, for a month set up before it existed. Once a
   // restart is in (this one, or another device's synced), it goes Home.
@@ -57,9 +52,11 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     [today],
   );
   const restart = useStoreView(build) === true;
-  const guard = state ? stepGuard(param, state, steps, restart) : null;
+  const guard = state
+    ? stepGuard(param, state, SETUP_PHASE_STEPS, restart)
+    : null;
   const step = guard && "show" in guard ? guard.show : null;
-  const previous = step && !restart ? previousStep(step, steps) : null;
+  const previous = step && !restart ? previousStep(step) : null;
 
   const redirect = guard && "redirect" in guard ? guard.redirect : null;
   useEffect(() => {
@@ -91,18 +88,19 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     return () => sub.remove();
   });
 
-  const skippedNow = step && data && !restart ? skippedSteps(step, data) : [];
-
-  const closeButton = (
-    <IconButton icon="close" label={C.close} onPress={close} />
+  const bar = (
+    <StepBar
+      step={step}
+      restart={restart}
+      onBack={previous || restart ? back : undefined}
+      onClose={close}
+    />
   );
 
   if (!data || !state) {
-    return (
-      <Screen actions={closeButton}>{failed ? <StoreFailed /> : null}</Screen>
-    );
+    return <Screen header={bar}>{failed ? <StoreFailed /> : null}</Screen>;
   }
-  if (!step) return <Screen actions={closeButton} />;
+  if (!step) return <Screen header={bar} />;
 
   const ctx: PlanContext = {
     ...buildPlanContext(
@@ -120,7 +118,6 @@ export function SetupScreen({ param }: { param: string | undefined }) {
   };
   const value: SetupContextValue = {
     step,
-    steps,
     data,
     today,
     rules,
@@ -128,13 +125,9 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     ctx,
     help: STEP_HELP[step],
     restart,
-    skipped: skippedNow.map((s) => steps.indexOf(s) + 1),
   };
   return (
-    <Screen
-      onBack={previous || restart ? back : undefined}
-      actions={restart ? undefined : closeButton}
-    >
+    <Screen header={bar}>
       <Steps value={value}>
         <StepContent step={step} />
       </Steps>
@@ -148,10 +141,6 @@ function StepContent({ step }: { step: SetupPhaseStep }) {
       return <StartDayStep />;
     case "accounts":
       return <AccountsStep />;
-    case "pots":
-      return <PotsStep />;
-    case "groups":
-      return <GroupsStep />;
     case "lines":
       return <LinesStep />;
     case "already":

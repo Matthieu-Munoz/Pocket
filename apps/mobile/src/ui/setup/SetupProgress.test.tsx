@@ -1,5 +1,5 @@
-// Setup's progress is no TalkBack stop: each step's title says _Étape 3 sur
-// 6_. Turning sync off has no such title (its title is the app bar's), so
+// The progress is no TalkBack stop where a title says the step. Turning sync
+// off has no such title (its title is the app bar's), so
 // there the progress speaks itself (the emulator walk: _Étape 1 sur 3_ was
 // never said).
 import { describe, expect, it, vi } from "vitest";
@@ -72,7 +72,7 @@ const root = (spoken?: boolean) =>
   ).nodes[0];
 
 describe("SetupProgress under TalkBack", () => {
-  it("setup: hidden, the step's title says it", () => {
+  it("hidden, where a title says it", () => {
     expect(root()?.props.importantForAccessibility).toBe("no-hide-descendants");
   });
 

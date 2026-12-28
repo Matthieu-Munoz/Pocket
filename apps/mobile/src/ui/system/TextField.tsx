@@ -77,6 +77,8 @@ export type TextFieldProps = {
   shape?: "field" | "pill";
   /** @internal */
   hideLabel?: boolean;
+  /** @internal At the end of a row that shows its name (`FieldFrame`). */
+  inRow?: boolean;
   /** @internal */
   multiline?: boolean;
   /** @internal */
@@ -115,6 +117,7 @@ export function TextField({
   suffix,
   shape,
   hideLabel,
+  inRow = false,
   multiline = false,
   minHeight,
   inputProps,
@@ -150,6 +153,7 @@ export function TextField({
       label={label}
       optional={optional}
       hideLabel={hideLabel}
+      inRow={inRow}
       supportingText={supportingText}
       errorText={errorText}
       errorLiveRegion={errorLiveRegion}
@@ -217,6 +221,7 @@ export function TextField({
               { color: c.text },
               inputStyle,
               suffix ? styles.beforeSuffix : null,
+              inRow && styles.inputInRow,
             ]}
           />
         );
@@ -227,7 +232,10 @@ export function TextField({
         // metrics in the old density's pixels, the figure off the €'s
         // baseline; an input that had focus takes it back.
         return (
-          <View key={scale} style={styles.suffixRow}>
+          <View
+            key={scale}
+            style={[styles.suffixRow, inRow && styles.suffixInRow]}
+          >
             {field}
             {suffix}
           </View>
@@ -252,5 +260,8 @@ const styles = StyleSheet.create({
     alignItems: "baseline",
     gap: space[2],
   },
+  // The row is the touch target: a press anywhere at its end focuses it.
+  inputInRow: { minHeight: 0, paddingVertical: space[2] },
+  suffixInRow: { gap: space[1] },
   beforeSuffix: { flexGrow: 1, flexShrink: 1, flexBasis: 0, minWidth: 0 },
 });

@@ -85,7 +85,7 @@ export function BeginStep() {
   const { colors } = useTheme();
   const { today, restart } = useSetup();
   const snackbar = useSnackbar();
-  const { busy, advance, errorBox } = useSetupNav();
+  const { busy: saving, advance, errorBox } = useSetupNav();
   // Kept while in setup (Back, then this step again).
   const [kept, setKept] = useSetupDraft("begin", !restart);
   const draft = kept ?? emptyDraft;
@@ -116,7 +116,6 @@ export function BeginStep() {
     },
     [setKept],
   );
-  const saving = busy !== null;
   if (!view) return null;
   const { step, body, result } = view;
   const failed = (error: unknown) =>
@@ -149,25 +148,21 @@ export function BeginStep() {
             : F.nothingLeft
       }
       errorBox={errorBox}
+      before={
+        <ResultStrip {...beginStrip(result.left)} kind="real" size="display" />
+      }
       bottom={
-        <>
-          <ResultStrip
-            {...beginStrip(result.left)}
-            kind="real"
-            size="display"
-          />
-          <StepButtons
-            busy={busy}
-            label={restart ? F.restart : undefined}
-            onContinue={() =>
-              void advance("continue", async () => {
-                await api.monthBegin({ body: latest.current?.body ?? body });
-                setKept(() => null);
-                if (restart) sayRestarted();
-              })
-            }
-          />
-        </>
+        <StepButtons
+          busy={saving}
+          label={restart ? F.restart : undefined}
+          onContinue={() =>
+            void advance(async () => {
+              await api.monthBegin({ body: latest.current?.body ?? body });
+              setKept(() => null);
+              if (restart) sayRestarted();
+            })
+          }
+        />
       }
     >
       <View style={styles.list}>
