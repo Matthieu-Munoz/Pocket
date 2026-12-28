@@ -179,8 +179,10 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
+    // Dragged, the reading goes with the finger; tapped, the day stays.
+    const dragged = state.current.index !== null;
     read(event, "end");
-    if (state.current.index !== null) tried("day");
+    if (dragged || state.current.index !== null) tried("day");
   };
   const cancel = (event: PointerEvent<HTMLDivElement>) => {
     if (pointer.current === event.pointerId || event.pointerType === "mouse")
