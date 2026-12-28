@@ -963,9 +963,274 @@ function example(c) {
       return finance(c);
     case "swipe":
       return swipeExample(c, false);
+    case "tourPay":
+    case "tourColour":
+    case "tourStep":
+    case "tourEmpty":
+    case "usualBar":
+      return onboarding(c);
     default:
       return statusExample(c);
   }
+}
+// The first-run tour and setup's plan, on their example month.
+function onboarding(c) {
+  const {
+    show,
+    q,
+    all,
+    motion,
+    settle,
+    depart,
+    fade,
+    script,
+    after,
+    on,
+    spec,
+  } = c;
+  const { id } = spec;
+  const euros = (v) => money(v * 100).replace(",00", "");
+  const pocket = (value, label = "Reste à dépenser") =>
+    '<div class="tourPocket"><small>' +
+    label +
+    '</small><b class="num"><i></i><span>' +
+    euros(value) +
+    "</span></b></div>";
+  const line = (name, icon, amount, color, width = 0) =>
+    '<button class="tourLine" style="--c:' +
+    color +
+    '"><i style="width:' +
+    width +
+    '%"></i>' +
+    I(icon, 20) +
+    "<span>" +
+    name +
+    '</span><em class="num">' +
+    euros(amount) +
+    "</em></button>";
+  // The figure steps to its value; the clock is the shared one.
+  let shown = 0,
+    count = 0;
+  const figure = (to) => {
+    const seq = ++count,
+      from = shown,
+      node = q(".tourPocket span");
+    const put = (v) => {
+      shown = v;
+      node.textContent = euros(v);
+    };
+    if (reduced) return put(to);
+    for (let k = 1; k <= 8; k++)
+      after(k * 40, () => {
+        if (seq === count)
+          put(Math.round(from + (to - from) * (1 - (1 - k / 8) ** 3)));
+      });
+  };
+
+  if (id === "tourPay") {
+    show(
+      '<div class="tourMouth"><button class="tourSlip">' +
+        I("payments", 20) +
+        '<span>Salaire</span><b class="num">2 000 €</b></button></div>' +
+        pocket(0, "Dans ta poche"),
+      "tour",
+    );
+    const slip = q(".tourSlip"),
+      dry = q(".tourPocket b i");
+    dry.style.scale = "0 1";
+    q(".tourPocket").classList.add("dry");
+    let start = null,
+      y = 0,
+      dragged = false,
+      gone = false;
+    const into = () => {
+      if (gone) return;
+      gone = true;
+      const done = () => {
+        slip.style.visibility = "hidden";
+        q(".tourPocket").classList.remove("dry");
+        settle(dry, { scale: "1 1" });
+        figure(2000);
+      };
+      if (reduced) return done();
+      motion(
+        slip,
+        [{ translate: "0 " + y + "px" }, { translate: "0 130px" }],
+        "exit",
+        0,
+        spec.durationMs,
+      ).finished.then(done, () => {});
+    };
+    slip.onpointerdown = (e) => {
+      start = e.clientY;
+      dragged = false;
+      slip.setPointerCapture(e.pointerId);
+    };
+    slip.onpointermove = (e) => {
+      if (start === null) return;
+      y = Math.max(-6, Math.min(110, e.clientY - start));
+      dragged ||= Math.abs(y) > 5;
+      slip.style.translate = "0 " + y + "px";
+    };
+    const release = (e) => {
+      if (start === null) return;
+      start = null;
+      if (dragged && y > 38 && e.type === "pointerup") into();
+      else if (dragged) settle(slip, { translate: "0 0px" });
+      if (!gone) y = 0;
+    };
+    slip.onpointerup = slip.onpointercancel = release;
+    slip.onclick = () => {
+      if (!dragged) into();
+      dragged = false;
+    };
+    return script(".tourSlip", 1500);
+  }
+
+  if (id === "tourColour" || id === "tourStep") {
+    const step = id === "tourStep";
+    const lines = step
+      ? [
+          ["Loyer", "home", 780, "#ccd3e6"],
+          ["Courses", "shopping_cart", 320, "#b9e6d0"],
+          ["Sorties", "local_bar", 100, "#ffd3b0"],
+        ]
+      : [
+          ["Courses", "shopping_cart", 320, "#b9e6d0"],
+          ["Sorties", "local_bar", 100, "#ffd3b0"],
+        ];
+    show(
+      (step ? '<b class="tourSay">Colorie ce qui est prévu.</b>' : "") +
+        pocket(step ? 600 : 1020) +
+        '<div class="tourLines">' +
+        lines.map((l) => line(...l, step ? 100 : 0)).join("") +
+        "</div>" +
+        (step ? btn("Continuer", "chip tourNext") : ""),
+      "tour",
+    );
+    shown = step ? 600 : 1020;
+    if (step) {
+      let second = false;
+      q(".tourNext").onclick = () => {
+        second = !second;
+        const say = q(".tourSay"),
+          rent = q(".tourLine");
+        say.textContent = second
+          ? "Tu achètes quelque chose ? Note-le."
+          : "Colorie ce qui est prévu.";
+        q(".tourNext").textContent = second ? "Retour" : "Continuer";
+        if (!reduced) fade(say);
+        rent.disabled = second;
+        if (second && !reduced)
+          depart(rent, { translate: "0 -6px" })?.finished.then(
+            () => (rent.style.visibility = "hidden"),
+            () => {},
+          );
+        else {
+          rent.getAnimations().forEach((a) => a.cancel());
+          rent.style.visibility = second ? "hidden" : "visible";
+        }
+      };
+      return script(".tourNext", 1300, ".tourNext", 900);
+    }
+    let left = 1020;
+    all(".tourLine").forEach((b, i) => {
+      const amount = lines[i][2],
+        ink = $("i", b);
+      let from = null,
+        part = 0,
+        dragged = false,
+        full = false;
+      const fill = () => {
+        if (full) return;
+        full = true;
+        left -= amount;
+        settle(ink, { width: "100%" });
+        figure(left);
+      };
+      b.onpointerdown = (e) => {
+        if (full) return;
+        from = e.clientX;
+        dragged = false;
+        b.setPointerCapture(e.pointerId);
+      };
+      b.onpointermove = (e) => {
+        if (from === null) return;
+        dragged ||= Math.abs(e.clientX - from) > 5;
+        if (!dragged) return;
+        const r = b.getBoundingClientRect();
+        part = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+        ink.style.width = part * 100 + "%";
+        count++;
+        shown = Math.round(left - amount * part);
+        q(".tourPocket span").textContent = euros(shown);
+      };
+      b.onpointerup = b.onpointercancel = (e) => {
+        if (from === null) return;
+        from = null;
+        if (!dragged) return;
+        if (part > 1 / 3 && e.type === "pointerup") return fill();
+        settle(ink, { width: "0%" });
+        figure(left);
+      };
+      b.onclick = () => {
+        if (!dragged) fill();
+        dragged = false;
+      };
+    });
+    return script(
+      () => all(".tourLine")[0].click(),
+      900,
+      () => all(".tourLine")[1].click(),
+      1100,
+    );
+  }
+
+  if (id === "tourEmpty") {
+    show(pocket(600, "Dans ta poche") + btn("À toi", "chip tourNext"), "tour");
+    shown = 600;
+    let empty = false;
+    q(".tourNext").onclick = () => {
+      empty = !empty;
+      q(".tourNext").textContent = empty ? "Revoir" : "À toi";
+      q(".tourPocket").classList.toggle("dry", empty);
+      settle(q(".tourPocket b i"), { scale: empty ? "0 1" : "1 1" });
+      figure(empty ? 0 : 600);
+    };
+    return script(".tourNext", 1500);
+  }
+
+  show(
+    '<div class="tourLines">' +
+      line("Loyer", "home", 780, "#ccd3e6", 100) +
+      "</div>" +
+      '<div class="row">' +
+      btn(I("shopping_cart", 20) + "Courses", "chip tourAdd") +
+      btn(I("local_bar", 20) + "Sorties", "chip tourAdd") +
+      "</div>",
+    "tour",
+  );
+  const usual = [
+    ["Courses", "shopping_cart", 320, "#b9e6d0"],
+    ["Sorties", "local_bar", 100, "#ffd3b0"],
+  ];
+  all(".tourAdd").forEach((b, i) => {
+    b.onclick = () => {
+      b.remove();
+      q(".tourLines").insertAdjacentHTML("beforeend", line(...usual[i]));
+      const bar = q(".tourLines").lastElementChild;
+      settle($("i", bar), {
+        width: Math.max(12, (100 * usual[i][2]) / 780) + "%",
+      });
+      bar.focus({ preventScroll: true });
+    };
+  });
+  return script(
+    () => all(".tourAdd")[0]?.click(),
+    900,
+    () => all(".tourAdd")[0]?.click(),
+    1100,
+  );
 }
 function amountPad(c, go, initial = "") {
   const { show, q, all, script, enter, motion, valid } = c;

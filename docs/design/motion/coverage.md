@@ -5,10 +5,10 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-382 approved interactions across 18 areas. 73 registered components.
+387 approved interactions across 18 areas. 73 registered components.
 
-- web — 0 verified, 57 partial, 1 missing, 281 unverified.
-- android — 0 verified, 53 partial, 6 missing, 298 unverified.
+- web — 0 verified, 57 partial, 6 missing, 281 unverified.
+- android — 0 verified, 53 partial, 11 missing, 298 unverified.
 
 ## Outside the backlog
 
@@ -55,7 +55,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Premiers pas
 
-[setup.step.continue-to-the-next-setup-step](#interaction-setup.step.continue-to-the-next-setup-step) · [setup.step.skip-an-optional-step](#interaction-setup.step.skip-an-optional-step) · [setup.step.return-to-a-previous-step](#interaction-setup.step.return-to-a-previous-step) · [setup.dialog.finish-later-or-close-setup](#interaction-setup.dialog.finish-later-or-close-setup) · [setup.radio.pick-a-start-day-or-un-autre-jour](#interaction-setup.radio.pick-a-start-day-or-un-autre-jour) · [setup.segment.choose-an-account-or-loan-type](#interaction-setup.segment.choose-an-account-or-loan-type) · [setup.field.name-the-account-and-enter-todays-balance](#interaction-setup.field.name-the-account-and-enter-todays-balance) · [setup.select.choose-a-default-account](#interaction-setup.select.choose-a-default-account) · [setup.insert.add-an-account-card-cash-balance-or-loan](#interaction-setup.insert.add-an-account-card-cash-balance-or-loan) · [setup.sheet.edit-an-existing-setup-row](#interaction-setup.sheet.edit-an-existing-setup-row) · [setup.insert.create-a-savings-pocket](#interaction-setup.insert.create-a-savings-pocket) · [setup.select.choose-pocket-target-month-or-parent-account](#interaction-setup.select.choose-pocket-target-month-or-parent-account) · [setup.check.select-suggested-budget-groups](#interaction-setup.check.select-suggested-budget-groups) · [setup.picker.set-a-group-icon-and-color](#interaction-setup.picker.set-a-group-icon-and-color) · [setup.insert.create-a-custom-group](#interaction-setup.insert.create-a-custom-group) · [setup.insert.add-a-planned-line-or-save-and-add-another](#interaction-setup.insert.add-a-planned-line-or-save-and-add-another) · [setup.expand.review-the-groups-and-their-lines](#interaction-setup.expand.review-the-groups-and-their-lines) · [setup.check.include-upcoming-bills-and-savings](#interaction-setup.check.include-upcoming-bills-and-savings) · [setup.check.mark-income-already-received-for-next-month](#interaction-setup.check.mark-income-already-received-for-next-month) · [setup.amount.correct-an-opening-balance-or-a-one-month-amount](#interaction-setup.amount.correct-an-opening-balance-or-a-one-month-amount) · [setup.finish.commencer](#interaction-setup.finish.commencer) · [setup.progress.follow-the-step](#interaction-setup.progress.follow-the-step) · [setup.step.missing](#interaction-setup.step.missing) · [setup.item.save](#interaction-setup.item.save)
+[setup.step.continue-to-the-next-setup-step](#interaction-setup.step.continue-to-the-next-setup-step) · [setup.step.skip-an-optional-step](#interaction-setup.step.skip-an-optional-step) · [setup.step.return-to-a-previous-step](#interaction-setup.step.return-to-a-previous-step) · [setup.dialog.finish-later-or-close-setup](#interaction-setup.dialog.finish-later-or-close-setup) · [setup.radio.pick-a-start-day-or-un-autre-jour](#interaction-setup.radio.pick-a-start-day-or-un-autre-jour) · [setup.segment.choose-an-account-or-loan-type](#interaction-setup.segment.choose-an-account-or-loan-type) · [setup.field.name-the-account-and-enter-todays-balance](#interaction-setup.field.name-the-account-and-enter-todays-balance) · [setup.select.choose-a-default-account](#interaction-setup.select.choose-a-default-account) · [setup.insert.add-an-account-card-cash-balance-or-loan](#interaction-setup.insert.add-an-account-card-cash-balance-or-loan) · [setup.sheet.edit-an-existing-setup-row](#interaction-setup.sheet.edit-an-existing-setup-row) · [setup.insert.create-a-savings-pocket](#interaction-setup.insert.create-a-savings-pocket) · [setup.select.choose-pocket-target-month-or-parent-account](#interaction-setup.select.choose-pocket-target-month-or-parent-account) · [setup.check.select-suggested-budget-groups](#interaction-setup.check.select-suggested-budget-groups) · [setup.picker.set-a-group-icon-and-color](#interaction-setup.picker.set-a-group-icon-and-color) · [setup.insert.create-a-custom-group](#interaction-setup.insert.create-a-custom-group) · [setup.insert.add-a-planned-line-or-save-and-add-another](#interaction-setup.insert.add-a-planned-line-or-save-and-add-another) · [setup.expand.review-the-groups-and-their-lines](#interaction-setup.expand.review-the-groups-and-their-lines) · [setup.check.include-upcoming-bills-and-savings](#interaction-setup.check.include-upcoming-bills-and-savings) · [setup.check.mark-income-already-received-for-next-month](#interaction-setup.check.mark-income-already-received-for-next-month) · [setup.amount.correct-an-opening-balance-or-a-one-month-amount](#interaction-setup.amount.correct-an-opening-balance-or-a-one-month-amount) · [setup.finish.commencer](#interaction-setup.finish.commencer) · [setup.progress.follow-the-step](#interaction-setup.progress.follow-the-step) · [setup.step.missing](#interaction-setup.step.missing) · [setup.item.save](#interaction-setup.item.save) · [setup.tour.put-the-pay-in-the-pocket](#interaction-setup.tour.put-the-pay-in-the-pocket) · [setup.tour.colour-a-planned-line](#interaction-setup.tour.colour-a-planned-line) · [setup.tour.go-to-another-gesture](#interaction-setup.tour.go-to-another-gesture) · [setup.tour.empty-the-example](#interaction-setup.tour.empty-the-example) · [setup.plan.add-a-usual-line](#interaction-setup.plan.add-a-usual-line)
 
 ### Accueil
 
@@ -7390,6 +7390,141 @@ After the close is saved, the last slip drops in (close.step), then the stroke, 
 - Interruption — Annuler or Rouvrir takes the stroke away at once, still.
 - Tests — [close.spec.ts](<../../../apps/web/e2e/close.spec.ts>) · [CloseScreen.test.tsx](<../../../apps/mobile/src/ui/close/CloseScreen.test.tsx>)
 - Gap — Approved on 18 December 2026 (D14). Web built: the leftover's slip falls in whole before the closed month replaces the page (D15; close-screen.tsx CloseRoute holds the open month while closing), then the stroke draws in (data-shut new). e2e close.spec.ts checks the fall (over 250 ms) and the stroke state. With reduced motion nothing falls and nothing is held: the closed month replaces the page at once (D14 XV2; the hold starts from the close event, never from render; close.spec's keyboard close checks the front slip is never animated). Unverified on web until reviewed; Android missing (xv-android). Reduced-motion visual review and device review still owed.
+
+<a id="sample-tourPay"></a>
+
+## The pay slides in
+
+[Play tourPay](../motion-library.html#sample-tourPay) · approved · exit · In the mouth → Under the finger → In the pocket
+
+Approved by the owner on 28 December 2026, on web and Android.
+
+<a id="interaction-setup.tour.put-the-pay-in-the-pocket"></a>
+
+### setup.tour.put-the-pay-in-the-pocket
+
+[Drag or tap the example pay](../motion-library.html#interaction-setup.tour.put-the-pay-in-the-pocket) · [Premiers pas](../screens/setup.md) · own · MouthSlip, HeroAmount
+
+The pocket holds 2 000 € and Continuer appears
+
+The slip follows the finger. Let go past 38 px, or tapped, it slides behind the pocket's edge and the figure counts up in the yellow stroke. Let go before, it goes back up.
+
+- web — custom · missing · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · missing · [MouthSlip.tsx](<../../../apps/mobile/src/ui/objects/MouthSlip.tsx>) · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — The slip is gone and the final figure shows at once.
+- Access — The slip is a button that names its amount: a tap, a double tap with TalkBack and Enter all put it in. Speak the new sentence once.
+- Android feedback — SEGMENT_TICK
+- Interruption — A cancelled drag puts the slip back. Leaving the gesture stops the count at its final value.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
+- Gap — Being built in the onboarding round.
+
+<a id="sample-tourColour"></a>
+
+## Colour a line in
+
+[Play tourColour](../motion-library.html#sample-tourColour) · approved · standard-spatial-default · Outline → Under the finger → Full
+
+Approved by the owner on 28 December 2026, on web and Android.
+
+<a id="interaction-setup.tour.colour-a-planned-line"></a>
+
+### setup.tour.colour-a-planned-line
+
+[Draw across a line or tap it](../motion-library.html#interaction-setup.tour.colour-a-planned-line) · [Premiers pas](../screens/setup.md) · own · SpendingBar, HeroAmount
+
+The line is planned and the figure falls by its amount
+
+The marker is exactly under the finger and the figure falls with it. Past a third, or tapped, the marker finishes alone. Before, it goes back.
+
+- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — The line is full and the figure final at once. A drag still follows the finger.
+- Access — Each line is a button that names its amount. Once full it says what is left, once.
+- Android feedback — SEGMENT_TICK
+- Interruption — A cancelled drag empties the line and restores the figure.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
+- Gap — Being built in the onboarding round.
+
+<a id="sample-tourStep"></a>
+
+## From one gesture to the next
+
+[Play tourStep](../motion-library.html#sample-tourStep) · approved · effects-default · Gesture 2 → Gesture 3
+
+Approved by the owner on 28 December 2026, on web and Android.
+
+<a id="interaction-setup.tour.go-to-another-gesture"></a>
+
+### setup.tour.go-to-another-gesture
+
+[Continue or go back one gesture](../motion-library.html#interaction-setup.tour.go-to-another-gesture) · [Premiers pas](../screens/setup.md) · own · SpendingBar
+
+The next gesture shows on the same pocket
+
+The pocket never moves. The sentence fades in, and what the next gesture doesn't need leaves upwards.
+
+- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — The next gesture shows at once, with nothing that fades or travels.
+- Access — Focus moves to the sentence when a keyboard or TalkBack drives. The sentence is spoken once.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Gap — Being built in the onboarding round.
+
+<a id="sample-tourEmpty"></a>
+
+## The example empties
+
+[Play tourEmpty](../motion-library.html#sample-tourEmpty) · approved · standard-spatial-default · The example → Empty
+
+Approved by the owner on 28 December 2026, on web and Android.
+
+<a id="interaction-setup.tour.empty-the-example"></a>
+
+### setup.tour.empty-the-example
+
+[Reach À toi](../motion-library.html#interaction-setup.tour.empty-the-example) · [Premiers pas](../screens/setup.md) · own · HeroAmount
+
+The example is gone and setup is offered
+
+The figure falls to 0 and the yellow stroke dries from the right: the pocket is theirs to fill.
+
+- web — custom · missing · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · missing · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — The pocket is empty at once.
+- Access — Speak À toi and its detail. Don't speak the falling figure.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
+- Gap — Being built in the onboarding round.
+
+<a id="sample-usualBar"></a>
+
+## A usual line becomes a bar
+
+[Play usualBar](../motion-library.html#sample-usualBar) · approved · standard-spatial-default · A button → A bar
+
+Approved by the owner on 28 December 2026, on web and Android.
+
+<a id="interaction-setup.plan.add-a-usual-line"></a>
+
+### setup.plan.add-a-usual-line
+
+[Save a usual line's short sheet](../motion-library.html#interaction-setup.plan.add-a-usual-line) · [Premiers pas](../screens/setup.md) · own · SpendingBar
+
+The line joins the plan and the margin follows
+
+Its button leaves the choices and its bar draws from the left, as long as its amount beside the others.
+
+- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- Reduced — The bar shows at its final length at once.
+- Access — Focus returns to the new line. The margin is spoken once, politely.
+- Android feedback — none
+- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
+- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Gap — Being built in the onboarding round.
 
 <a id="sample-quickFlow"></a>
 

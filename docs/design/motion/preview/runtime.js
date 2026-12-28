@@ -409,7 +409,7 @@ function makeWidget(host, spec) {
       host,
       synthetic: () => synthetic,
     };
-    run = spec.group.index === 10 ? flow(ctx) : example(ctx);
+    run = spec.flow ? flow(ctx) : example(ctx);
     if (typeof run !== "function") throw Error("Missing replay " + spec.id);
     // Keep press handlers local. Replacing the demo also retires its events.
     const lift = (b, down) => {

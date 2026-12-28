@@ -264,7 +264,7 @@ Each card links to its design section and playable examples. [All interactions, 
 | [EmptyState](components/pocket-components.md#empty-state) | [Arrival](#screen-arrival), [state layers](#touch-reactions) on its action | [Empty state](motion-library.html#sample-empty) |
 | [EntryOptions](components/pocket-components.md#entry-options) | [Selected segment](#touch-reactions), [chip select](#touch-reactions), [bottom sheet](#containers) | [Filter chips](motion-library.html#sample-chip) |
 | [GroupHeader](components/pocket-components.md#group-header) | [Group expand / collapse](#other-changes), [two-state icon](#touch-reactions) | [Disclosure](motion-library.html#sample-expand) |
-| [HeroAmount](components/pocket-components.md#hero-amount) | [Signature](#the-signature-moment-the-number-settles), [arrival](#screen-arrival) highlighter, sync cross-fade | [Balance settling](motion-library.html#sample-balance), [Quick Add](motion-library.html#sample-quickFlow), [Upcoming payment](motion-library.html#sample-paymentFlow) |
+| [HeroAmount](components/pocket-components.md#hero-amount) | [Signature](#the-signature-moment-the-number-settles), [arrival](#screen-arrival) highlighter, sync cross-fade | [Balance settling](motion-library.html#sample-balance), [The pay slides in](motion-library.html#sample-tourPay), [Colour a line in](motion-library.html#sample-tourColour), [The example empties](motion-library.html#sample-tourEmpty), [Quick Add](motion-library.html#sample-quickFlow), [Upcoming payment](motion-library.html#sample-paymentFlow) |
 | [HomeBanner](components/pocket-components.md#home-banner) | [Home banner](#containers) | [Priority banner](motion-library.html#sample-banner) |
 | [HomeScreen](screens/home.md) | [Arrival](#screen-arrival), [signature](#the-signature-moment-the-number-settles), [top-level header](#transitions-between-screens) | [Screen arrival](motion-library.html#sample-arrival), [Account pages](motion-library.html#sample-pager), [Balance settling](motion-library.html#sample-balance) |
 | [HomeWeb](screens/home.md) | [Arrival](#screen-arrival), [signature](#the-signature-moment-the-number-settles), [between destinations](#transitions-between-screens) | [Screen arrival](motion-library.html#sample-arrival), [Account pages](motion-library.html#sample-pager), [Balance settling](motion-library.html#sample-balance) |
@@ -309,9 +309,9 @@ Each card links to its design section and playable examples. [All interactions, 
 | [HomePages](screens/home.md#accounts-in-the-pocket) | Only the account strip pages. Keep the budget and lists fixed. | [Account pages](motion-library.html#sample-pager), [Bottom sheet](motion-library.html#sample-sheet) |
 | [PocketPager](components/pocket-objects.md#pocket-with-pages) | Shared by every screen that shows it | [Pocket pages](motion-library.html#sample-pocketPages), [Read a budget month](motion-library.html#sample-readMonth), [The pocket closes](motion-library.html#sample-pocketClose) |
 | [FigureButton](components/pocket-objects.md#figure-button) | [Signature](#the-signature-moment-the-number-settles) | [Pressing an object](motion-library.html#sample-objectPress) |
-| [MouthSlip](components/pocket-objects.md#slip) | The one slip a pocket's own figures ask for; what waits to be done is SlipStack's | [Slip into the pocket](motion-library.html#sample-slip) |
+| [MouthSlip](components/pocket-objects.md#slip) | The one slip a pocket's own figures ask for; what waits to be done is SlipStack's | [Slip into the pocket](motion-library.html#sample-slip), [The pay slides in](motion-library.html#sample-tourPay) |
 | [SlipStack](components/pocket-objects.md#slip) | Shared by every screen that shows it | [Plan after saving](motion-library.html#sample-planSave), [Slip into the pocket](motion-library.html#sample-slip) |
-| [SpendingBar](components/pocket-objects.md#spending-bar) | Shared by every screen that shows it | [Budget progress](motion-library.html#sample-bar), [Open a spending line](motion-library.html#sample-lineOpen), [Read a budget month](motion-library.html#sample-readMonth) |
+| [SpendingBar](components/pocket-objects.md#spending-bar) | Shared by every screen that shows it | [Budget progress](motion-library.html#sample-bar), [Open a spending line](motion-library.html#sample-lineOpen), [Read a budget month](motion-library.html#sample-readMonth), [Colour a line in](motion-library.html#sample-tourColour), [From one gesture to the next](motion-library.html#sample-tourStep), [A usual line becomes a bar](motion-library.html#sample-usualBar) |
 | [Ticket](components/pocket-objects.md#ticket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress), [Disclosure](motion-library.html#sample-expand) |
 | [FilledPocket](components/pocket-objects.md#filled-pocket) | Shared by every screen that shows it | [Pressing an object](motion-library.html#sample-objectPress), [A pot’s later level](motion-library.html#sample-laterLevel) |
 | [AddSecondAction](components/pocket-objects.md#second-action) | A tap still opens Add | [Add's shortcuts](motion-library.html#sample-holdAdd) |
@@ -1010,6 +1010,46 @@ Once saved, the front slip goes down behind the pocket and the next one takes it
 Once the last answer is saved, the yellow stroke of + is drawn across the pocket's top, from the left, after the last slip has dropped in. Approved by the owner on 18 December 2026 (D14.9), from the Clôture and Point de la semaine lock. Haptics belong to the qualifying action only.
 
 **Reduced motion** — The stroke is drawn at once. **Android feedback** — CONFIRM.
+
+### The pay slides in
+
+[tourPay](motion-library.html#sample-tourPay) · approved · exit · [Uses](motion/coverage.md#sample-tourPay)
+
+The slip follows the finger. Let go past 38 px, or tapped, it slides behind the pocket's edge and the figure counts up in the yellow stroke. Let go before, it goes back up. Approved by the owner on 28 December 2026, on web and Android.
+
+**Reduced motion** — The slip is gone and the final figure shows at once. **Android feedback** — SEGMENT_TICK.
+
+### Colour a line in
+
+[tourColour](motion-library.html#sample-tourColour) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-tourColour)
+
+The marker is exactly under the finger and the figure falls with it. Past a third, or tapped, the marker finishes alone. Before, it goes back. Approved by the owner on 28 December 2026, on web and Android.
+
+**Reduced motion** — The line is full and the figure final at once. A drag still follows the finger. **Android feedback** — SEGMENT_TICK.
+
+### From one gesture to the next
+
+[tourStep](motion-library.html#sample-tourStep) · approved · effects-default · [Uses](motion/coverage.md#sample-tourStep)
+
+The pocket never moves. The sentence fades in, and what the next gesture doesn't need leaves upwards. Approved by the owner on 28 December 2026, on web and Android.
+
+**Reduced motion** — The next gesture shows at once, with nothing that fades or travels. **Android feedback** — none.
+
+### The example empties
+
+[tourEmpty](motion-library.html#sample-tourEmpty) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-tourEmpty)
+
+The figure falls to 0 and the yellow stroke dries from the right: the pocket is theirs to fill. Approved by the owner on 28 December 2026, on web and Android.
+
+**Reduced motion** — The pocket is empty at once. **Android feedback** — none.
+
+### A usual line becomes a bar
+
+[usualBar](motion-library.html#sample-usualBar) · approved · standard-spatial-default · [Uses](motion/coverage.md#sample-usualBar)
+
+Its button leaves the choices and its bar draws from the left, as long as its amount beside the others. Approved by the owner on 28 December 2026, on web and Android.
+
+**Reduced motion** — The bar shows at its final length at once. **Android feedback** — none.
 
 ### Quick Add
 

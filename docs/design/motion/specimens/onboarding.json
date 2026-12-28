@@ -1,0 +1,81 @@
+{
+  "order": 10,
+  "title": "Tour & first plan",
+  "icon": "payments",
+  "items": [
+    {
+      "id": "tourPay",
+      "title": "The pay slides in",
+      "trigger": "Drag the slip down, or tap it",
+      "scope": "",
+      "status": "approved",
+      "curve": "exit",
+      "durationMs": 190,
+      "proposal": "The slip follows the finger. Let go past 38 px, or tapped, it slides behind the pocket's edge and the figure counts up in the yellow stroke. Let go before, it goes back up.",
+      "states": ["In the mouth", "Under the finger", "In the pocket"],
+      "components": ["MouthSlip", "HeroAmount"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "The slip is gone and the final figure shows at once.",
+      "note": "Approved by the owner on 28 December 2026, on web and Android."
+    },
+    {
+      "id": "tourColour",
+      "title": "Colour a line in",
+      "trigger": "Draw across the line, or tap it",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "durationMs": 300,
+      "proposal": "The marker is exactly under the finger and the figure falls with it. Past a third, or tapped, the marker finishes alone. Before, it goes back.",
+      "states": ["Outline", "Under the finger", "Full"],
+      "components": ["SpendingBar", "HeroAmount"],
+      "haptic": "SEGMENT_TICK",
+      "reduced": "The line is full and the figure final at once. A drag still follows the finger.",
+      "note": "Approved by the owner on 28 December 2026, on web and Android."
+    },
+    {
+      "id": "tourStep",
+      "title": "From one gesture to the next",
+      "trigger": "Continue, or go back",
+      "scope": "",
+      "status": "approved",
+      "curve": "fade",
+      "proposal": "The pocket never moves. The sentence fades in, and what the next gesture doesn't need leaves upwards.",
+      "states": ["Gesture 2", "Gesture 3"],
+      "components": ["SpendingBar"],
+      "haptic": "none",
+      "reduced": "The next gesture shows at once, with nothing that fades or travels.",
+      "note": "Approved by the owner on 28 December 2026, on web and Android."
+    },
+    {
+      "id": "tourEmpty",
+      "title": "The example empties",
+      "trigger": "Reach the end of the tour",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "durationMs": 320,
+      "proposal": "The figure falls to 0 and the yellow stroke dries from the right: the pocket is theirs to fill.",
+      "states": ["The example", "Empty"],
+      "components": ["HeroAmount"],
+      "haptic": "none",
+      "reduced": "The pocket is empty at once.",
+      "note": "Approved by the owner on 28 December 2026, on web and Android."
+    },
+    {
+      "id": "usualBar",
+      "title": "A usual line becomes a bar",
+      "trigger": "Add a usual line in setup",
+      "scope": "",
+      "status": "approved",
+      "curve": "standard",
+      "durationMs": 300,
+      "proposal": "Its button leaves the choices and its bar draws from the left, as long as its amount beside the others.",
+      "states": ["A button", "A bar"],
+      "components": ["SpendingBar"],
+      "haptic": "none",
+      "reduced": "The bar shows at its final length at once.",
+      "note": "Approved by the owner on 28 December 2026, on web and Android."
+    }
+  ]
+}

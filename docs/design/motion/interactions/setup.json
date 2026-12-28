@@ -338,5 +338,82 @@
       "web": "unverified",
       "android": "unverified"
     }
+  },
+  {
+    "id": "setup.tour.put-the-pay-in-the-pocket",
+    "preview": "tourPay",
+    "action": "Drag or tap the example pay",
+    "outcome": "The pocket holds 2 000 € and Continuer appears",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "access": "The slip is a button that names its amount: a tap, a double tap with TalkBack and Enter all put it in. Speak the new sentence once.",
+    "interrupt": "A cancelled drag puts the slip back. Leaving the gesture stops the count at its final value.",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "gap": "Being built in the onboarding round."
+  },
+  {
+    "id": "setup.tour.colour-a-planned-line",
+    "preview": "tourColour",
+    "action": "Draw across a line or tap it",
+    "outcome": "The line is planned and the figure falls by its amount",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "access": "Each line is a button that names its amount. Once full it says what is left, once.",
+    "interrupt": "A cancelled drag empties the line and restores the figure.",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "gap": "Being built in the onboarding round."
+  },
+  {
+    "id": "setup.tour.go-to-another-gesture",
+    "preview": "tourStep",
+    "action": "Continue or go back one gesture",
+    "outcome": "The next gesture shows on the same pocket",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "access": "Focus moves to the sentence when a keyboard or TalkBack drives. The sentence is spoken once.",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "gap": "Being built in the onboarding round."
+  },
+  {
+    "id": "setup.tour.empty-the-example",
+    "preview": "tourEmpty",
+    "action": "Reach À toi",
+    "outcome": "The example is gone and setup is offered",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "access": "Speak À toi and its detail. Don't speak the falling figure.",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "gap": "Being built in the onboarding round."
+  },
+  {
+    "id": "setup.plan.add-a-usual-line",
+    "preview": "usualBar",
+    "action": "Save a usual line's short sheet",
+    "outcome": "The line joins the plan and the margin follows",
+    "web": "custom",
+    "android": "custom",
+    "origin": "own",
+    "access": "Focus returns to the new line. The margin is spoken once, politely.",
+    "implementation": {
+      "web": "missing",
+      "android": "missing"
+    },
+    "gap": "Being built in the onboarding round."
   }
 ]

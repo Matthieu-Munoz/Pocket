@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { CommandInput } from "../../commands/types";
 import type { Id, IsoDate, MonthKey } from "../../domain/primitives";
-import { SETUP_STEPS } from "../../domain/settings";
+import { SETUP_STEPS, type SetupStep } from "../../domain/settings";
 import { TestStore } from "../../views/testing";
 import { isGroupIcon } from "../group-icons";
-import { flowStep, flowStepLabel, SETUP_FLOW } from "./setup-flow";
+import {
+  firstRunScreen,
+  flowStep,
+  flowStepLabel,
+  SETUP_FLOW,
+  setupSlip,
+} from "./setup-flow";
 import {
   newUsualIds,
   STARTER_GROUPS,
@@ -69,6 +75,31 @@ describe("the four steps", () => {
       "Étape 3 sur 4",
       "Étape 4 sur 4",
     ]);
+  });
+});
+
+describe("what a launch opens", () => {
+  const at = (step: SetupStep | null, doneAt: string | null = null) => ({
+    step,
+    doneAt,
+  });
+  it("the tour, then setup, until step 1 is saved", () => {
+    expect(firstRunScreen(at("start-day"), { tour: false })).toBe("tour");
+    expect(firstRunScreen(at("start-day"), { tour: true })).toBe("setup");
+  });
+  it("nothing for a setup begun or done", () => {
+    for (const step of SETUP_STEPS.slice(1))
+      expect(firstRunScreen(at(step), { tour: false })).toBeNull();
+    const done = at("start-day", "2026-12-10T10:00:00.000Z");
+    expect(firstRunScreen(done, { tour: false })).toBeNull();
+    expect(firstRunScreen(at(null), { tour: false })).toBeNull();
+  });
+  it("Home's slip says where setup is", () => {
+    expect(setupSlip(false).button).toBe("Commencer");
+    expect(setupSlip(true)).toMatchObject({
+      button: "Reprendre",
+      spoken: "Reprendre les premiers pas",
+    });
   });
 });
 

@@ -1,7 +1,9 @@
 // Setup's four steps (onboarding design § Setup). The stored names stay, so
 // an older app still finds a step it knows; `pots` and `groups`, no longer
 // shown, reopen at the plan.
+import type { SetupState } from "../../api/setup";
 import type { SetupStep } from "../../domain/settings";
+import type { DiscoveryRecord } from "./discovery";
 
 export const SETUP_FLOW = [
   "start-day",
@@ -15,6 +17,27 @@ export type SetupFlowStep = (typeof SETUP_FLOW)[number];
 export function flowStep(step: SetupStep): SetupFlowStep {
   return step === "pots" || step === "groups" ? "lines" : step;
 }
+
+/**
+ * What a launch opens (onboarding design § Who sees what): the tour, then
+ * setup, for a Pocket whose first step isn't saved; nothing once it is. The
+ * tour is per device and never comes back alone.
+ */
+export function firstRunScreen(
+  setup: SetupState,
+  record: Pick<DiscoveryRecord, "tour">,
+): "tour" | "setup" | null {
+  if (setup.doneAt !== null || setup.step !== SETUP_FLOW[0]) return null;
+  return record.tour ? "setup" : "tour";
+}
+
+/** Home before setup is done: one slip on a dry pocket. `begun`: step 1 is saved. */
+export const setupSlip = (begun: boolean) => ({
+  title: "Prépare ton premier mois",
+  detail: "Quatre étapes, à ton rythme.",
+  button: begun ? "Reprendre" : "Commencer",
+  spoken: begun ? "Reprendre les premiers pas" : "Commencer les premiers pas",
+});
 
 /** _Étape 3 sur 4_. */
 export const flowStepLabel = (step: SetupFlowStep): string =>
