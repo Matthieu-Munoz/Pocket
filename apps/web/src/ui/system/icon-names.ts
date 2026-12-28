@@ -141,6 +141,10 @@ export const ICON_NAMES = [
   "inventory_2",
   "print",
   "shield",
+  // The onboarding round: Découvrir Pocket's rows and _Refaire le tour_
+  "calendar_month",
+  "replay",
+  "key",
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
