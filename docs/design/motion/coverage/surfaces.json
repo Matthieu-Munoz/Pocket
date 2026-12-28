@@ -6671,7 +6671,7 @@
     "digest": "3d2df1f2ade1c52c188d8475f4ec4d10aa3754201c85e05dbb42153624e3e047"
   },
   "apps/web/src/ui/settings/settings-screen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.select.change-the-default-payment-account",
@@ -6679,10 +6679,10 @@
       "controls.row.wait-for-its-value",
       "controls.dependent.open"
     ],
-    "reason": "The start day dialog's code comes as Reglages shows; the dialog, the rows and their motion are unchanged.",
-    "evidence": "Security round, lane sec-web, second pass, 25 Dec 2026: vitest of keys, local, sync-mode and settings pass, with the gate and settings wiring tests in Chromium; E2E keys, tabs, unlock, settings, first-load and nine more specs pass on the production build in Chromium (236). No frame probe, WebKit, screen reader or Android device run.",
+    "reason": "One more row, a link, and an anchor on Mes données: nothing moves differently.",
+    "evidence": "settings-screen.test. No moving capture.",
     "area": "settings",
-    "digest": "f464043af5ebcc07c61051cd248df37c03f10838da6085d7ad1ec945fd882137"
+    "digest": "990a3a53dacfd88fec45e55b67645f7ff0b1fa4697a2db75b8fc7c5822adb2a4"
   },
   "apps/web/src/ui/settings/start-day-dialog.tsx": {
     "decision": "extend",
@@ -8339,5 +8339,38 @@
     "evidence": "live-plan.test.tsx; not opened on the emulator this round",
     "area": "safety",
     "digest": "3d00b70207aecb9cb19df81640a949405b68a43b5de07188063715bdd2090b07"
+  },
+  "apps/web/src/app/(app)/decouvrir/page.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.arrival.open-a-new-destination",
+      "controls.skeleton.give-way"
+    ],
+    "reason": "A list of links in ink or pencil: it shows at once and nothing moves on it but the shared state layer and the purchase sheet it opens, unchanged.",
+    "evidence": "discover-screen.test. Captures in the lane's report.",
+    "area": "settings",
+    "digest": "a64103b3d8a763cceaf535556e77432ae76fc0fe50c780998eb0be91137fd661"
+  },
+  "apps/web/src/ui/discover/discover-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.arrival.open-a-new-destination",
+      "controls.skeleton.give-way"
+    ],
+    "reason": "A list of links in ink or pencil: it shows at once and nothing moves on it but the shared state layer and the purchase sheet it opens, unchanged.",
+    "evidence": "discover-screen.test. Captures in the lane's report.",
+    "area": "settings",
+    "digest": "cfe3cc55a1079ab7818521d751f3b2a9d3a59363514ed83224faef045bb583f6"
+  },
+  "apps/web/src/ui/discover/discover.css": {
+    "decision": "reuse",
+    "ids": [
+      "controls.arrival.open-a-new-destination",
+      "controls.skeleton.give-way"
+    ],
+    "reason": "A list of links in ink or pencil: it shows at once and nothing moves on it but the shared state layer and the purchase sheet it opens, unchanged.",
+    "evidence": "discover-screen.test. Captures in the lane's report.",
+    "area": "settings",
+    "digest": "f96e7e8dbe71b7ff947efa1196cb4f3d13c88e442b4ed7e8969e0f64f717cb2e"
   }
 }

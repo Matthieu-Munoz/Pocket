@@ -330,3 +330,15 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
     expect(text(html)).toContain("Pocket 0.1.0");
   });
 });
+
+it("opens Découvrir Pocket, whatever the store does (onboarding design)", () => {
+  for (const html of [
+    render(),
+    inApp(<SettingsScreen data={null} version="0.1.0" />),
+  ]) {
+    expect(html).toMatch(/href="\/decouvrir"[^>]*>.*Découvrir Pocket/);
+    expect(html).toContain("Le tour, et tout ce que Pocket sait faire");
+  }
+  // Where _Exporter_ lands from there.
+  expect(render()).toContain('id="donnees"');
+});
