@@ -2,27 +2,7 @@
 // section, and whether it was already tried. Each app maps a key to its place.
 import type { LocalState } from "../../local/types";
 import { type DiscoveryRecord, isGesture, monthChanged } from "./discovery";
-
-export const FEATURE_KEYS = [
-  "lines",
-  "month",
-  "subscriptions",
-  "yearly",
-  "project",
-  "expense",
-  "test",
-  "tags",
-  "search",
-  "day",
-  "upcoming",
-  "reports",
-  "checkIn",
-  "close",
-  "words",
-  "devices",
-  "export",
-] as const;
-export type FeatureKey = (typeof FEATURE_KEYS)[number];
+import type { FeatureKey } from "./feature-keys";
 
 export type Feature = {
   key: FeatureKey;
