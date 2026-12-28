@@ -776,7 +776,10 @@ const styles = StyleSheet.create({
   ruled: { borderTopWidth: size.hairline },
   stacked: { flexWrap: "wrap", paddingBottom: space[2] },
   name: {
-    flex: 1,
+    // Said in full: a bare `flex: 1` isn't given back when `alone` goes.
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
     minWidth: 0,
     minHeight: size.touchTarget,
     flexDirection: "row",

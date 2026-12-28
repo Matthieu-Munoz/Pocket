@@ -22,6 +22,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
 import { scheduleOnRN } from "react-native-worklets";
+import { KeepsEdges } from "../../../modules/pocket-edges";
 import { EXIT, springFor } from "../motion";
 import { Dashes } from "../objects/Dashes";
 import { RingPressable } from "../system/RingPressable";
@@ -74,20 +75,22 @@ export function PlanLines({
     transform: [{ translateY: motion.offset.arrive * (1 - come.value) }],
   }));
   return (
-    <Animated.View style={[styles.lines, arriving]}>
-      {TOUR_LINES.map((line) => (
-        <Leaving
-          key={line.key}
-          gone={leaving && !TOUR_SPENDING.includes(line.key)}
-        >
-          <PlanLine
-            line={line}
-            full={planned.includes(line.key)}
-            onStroke={onStroke}
-            onRelease={onRelease}
-          />
-        </Leaving>
-      ))}
+    <Animated.View style={arriving}>
+      <KeepsEdges style={styles.lines}>
+        {TOUR_LINES.map((line) => (
+          <Leaving
+            key={line.key}
+            gone={leaving && !TOUR_SPENDING.includes(line.key)}
+          >
+            <PlanLine
+              line={line}
+              full={planned.includes(line.key)}
+              onStroke={onStroke}
+              onRelease={onRelease}
+            />
+          </Leaving>
+        ))}
+      </KeepsEdges>
     </Animated.View>
   );
 }

@@ -67,6 +67,7 @@ vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("@/data/local-store", () => ({ useLocalStore: () => null }));
 vi.mock("../objects/focus", () => ({
   focusOn: (view: () => unknown) => seen.focused.push(view),
+  focusAfterSheet: (view: () => unknown) => seen.focused.push(view),
 }));
 vi.mock("../plan/pocket-store", () => ({ localApi: {} }));
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
@@ -93,6 +94,7 @@ vi.mock("../system/Icon", () => ({ Icon: nothing }));
 vi.mock("../system/IconButton", () => ({ IconButton: nothing }));
 vi.mock("../system/Chip", () => ({ Chip: nothing }));
 vi.mock("../system/AmountField", () => ({ AmountField: nothing }));
+vi.mock("../system/SelectMenu", () => ({ SelectMenu: nothing }));
 vi.mock("../system/SelectField", async () => {
   const { Text } = await import("react-native");
   return { SelectField: (p: { label: string }) => <Text>{p.label}</Text> };
@@ -275,23 +277,23 @@ describe("what a step gains", () => {
     }
   });
 
-  it("Un autre jour opens the day under the choice, and closes on another", async () => {
+  it("Un autre jour has its day in its own row, and the sentence follows", async () => {
     const root = await mount(at("start-day", <StartDayStep />));
     await later();
+    const radio = seen.radio as {
+      variant: string;
+      onChange: (v: string) => void;
+      options: { value: string; end?: unknown }[];
+    };
+    expect(radio.variant).toBe("rows");
+    expect(radio.options.filter((o) => o.end).map((o) => o.value)).toEqual([
+      "other",
+    ]);
     reset();
-    const choose = (v: string) =>
-      live(() => (seen.radio as { onChange: (v: string) => void }).onChange(v));
-    await choose("other");
-    expect(folds()).toBeGreaterThan(0);
-    await layOut(80);
-    await later();
-    reset();
-    await choose("5");
-    const leaving = lastDrawn(
-      (p) => p.importantForAccessibility === "no-hide-descendants",
-    );
-    expect(leaving.pointerEvents).toBe("none");
-    await later();
+    await live(() => radio.onChange("other"));
+    // Nothing under the choice opens: the row was there.
+    expect(folds()).toBe(0);
+    expect(shownTexts().join(" ")).toContain("du 27 ");
     await root.unmount();
   });
 });

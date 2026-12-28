@@ -124,6 +124,27 @@ test.describe("an empty Pocket", () => {
     await expectAccessible(page, "step 1");
     await expectRoom(page, "step-1");
     await shoot(page, "1-day");
+    // Another day has its small list in its own row, as locked.
+    const day = page.getByRole("combobox", { name: "Un autre jour" });
+    await expect(day).toBeHidden();
+    const other = page.getByRole("radio", { name: "Un autre jour" });
+    await other.check();
+    await expect(day).toHaveValue("27");
+    await expect(main(page)).toContainText("du 27 novembre au 26 décembre");
+    const middle = async (of: typeof day) => {
+      const box = await of.boundingBox();
+      return box ? box.y + box.height / 2 : Number.NaN;
+    };
+    expect(Math.abs((await middle(day)) - (await middle(other)))).toBeLessThan(
+      2,
+    );
+    await day.selectOption("12");
+    await expect(main(page)).toContainText("du 12 ");
+    await expectAccessible(page, "step 1, another day");
+    await expectRoom(page, "step-1-other");
+    await shoot(page, "1-other-day");
+    await page.getByRole("radio", { name: "Le 5" }).check();
+    await expect(day).toBeHidden();
     await button(page, "Continuer").click();
 
     // _Compte courant_ is there; the others are one tap away.

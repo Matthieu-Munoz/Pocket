@@ -507,7 +507,7 @@ function Front({
       </Text>
     </>
   );
-  const said = `${slip.title}, ${slip.detail}`;
+  const said = `${slip.title}${/[?!.…]$/.test(slip.title) ? "" : ","} ${slip.detail}`;
   const ignore = slip.more?.choices.find((c) => c.kind === "ignore");
   return (
     <Animated.View

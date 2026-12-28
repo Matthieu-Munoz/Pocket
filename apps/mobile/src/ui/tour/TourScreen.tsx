@@ -55,7 +55,7 @@ import Animated, {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { textStyle } from "../fonts";
 import { EXIT, fadeFor, springFor } from "../motion";
-import { focusOn } from "../objects/focus";
+import { focusAfterSheet, focusOn } from "../objects/focus";
 import {
   objectPencilStyle,
   objectSize,
@@ -172,9 +172,14 @@ export function TourScreen({
   const sentence = detail ? `${title} ${detail}` : title;
   const words = useRef<HostInstance>(null);
   const before = useRef(sentence);
+  /** A sheet did it, and is going. */
+  const bySheet = useRef(false);
   useEffect(() => {
     if (before.current === sentence) return;
     before.current = sentence;
+    const left = bySheet.current;
+    bySheet.current = false;
+    if (left) return focusAfterSheet(() => words.current);
     // What was pressed is still there: it keeps the focus.
     if (made && (gesture === 1 || gesture === 4))
       AccessibilityInfo.announceForAccessibility(sentence);
@@ -209,6 +214,8 @@ export function TourScreen({
   };
 
   const holds = tourFoot(tour, settling);
+  // Nothing to press yet: its room is the stage's, and nothing there moves.
+  const empty = holds === "none";
   const second = useTest(holds === "test", () => setSheet("test"));
   useBack(() => {
     if (second?.up) second.hide();
@@ -241,6 +248,7 @@ export function TourScreen({
                 object
                 variant="text"
                 label={C.skip}
+                style={styles.skip}
                 onPress={() => onSkip(tour)}
               />
             </>
@@ -250,7 +258,10 @@ export function TourScreen({
           <ScrollView
             testID="tour-scroll"
             style={styles.scroll}
-            contentContainerStyle={styles.content}
+            contentContainerStyle={[
+              styles.content,
+              empty && { paddingBottom: insets.bottom },
+            ]}
           >
             <Animated.View style={[styles.say, say]}>
               <View
@@ -338,13 +349,17 @@ export function TourScreen({
         </ScrollPress>
         <View
           testID="tour-foot"
-          onLayout={(e) => setFootHeight(e.nativeEvent.layout.height)}
+          onLayout={(e) => {
+            if (!empty) setFootHeight(e.nativeEvent.layout.height);
+          }}
           style={[
             styles.foot,
-            {
-              minHeight: tourLock.foot.room + insets.bottom,
-              paddingBottom: tourLock.foot.under + insets.bottom,
-            },
+            empty
+              ? styles.emptyFoot
+              : {
+                  minHeight: tourLock.foot.room + insets.bottom,
+                  paddingBottom: tourLock.foot.under + insets.bottom,
+                },
           ]}
         >
           {holds === "continue" ? (
@@ -392,6 +407,7 @@ export function TourScreen({
           onClose={() => setSheet(null)}
           onNote={(line, amount) => {
             setSheet(null);
+            bySheet.current = true;
             act({ type: "spend", line, amount });
           }}
         />
@@ -402,6 +418,7 @@ export function TourScreen({
           onClose={() => setSheet(null)}
           onTested={() => {
             setSheet(null);
+            bySheet.current = true;
             act({ type: "test" });
           }}
         />
@@ -639,6 +656,8 @@ const styles = StyleSheet.create({
     paddingLeft: space[1],
     paddingRight: space[2],
   },
+  // On the segments' line: its room for a base is under it.
+  skip: { top: size.pressDepth },
   noBack: { width: size.touchTarget, height: size.touchTarget },
   segments: {
     flex: 1,
@@ -684,6 +703,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: space[5],
   },
   below: { marginTop: space[4] },
+  emptyFoot: { paddingTop: 0 },
   foot: {
     flexDirection: "row",
     flexWrap: "wrap",

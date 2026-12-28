@@ -253,14 +253,14 @@ describe("the last step (§1.3)", () => {
     const begin = vi
       .spyOn(localApi, "monthBegin")
       .mockRejectedValueOnce(new Error("disk"));
-    await type("Modifier le solde de Espèces", 1000);
+    await type("Modifier le solde d’Espèces", 1000);
     await live(async () => {
       call(seen.buttons, "onContinue");
       const retry = seen.retry;
       await seen.saved?.catch(() => {});
       seen.retry = retry;
     });
-    await type("Modifier le solde de Espèces", 2000);
+    await type("Modifier le solde d’Espèces", 2000);
     await live(async () => {
       await seen.retry?.();
     });
@@ -274,7 +274,7 @@ describe("the last step (§1.3)", () => {
     await tick("Téléphone, le 20", false);
     expect(seen.strip?.amount).toBe(110000 - COURSES);
     await tick("Téléphone, le 20", true);
-    await type("Modifier le solde de Espèces", 2000);
+    await type("Modifier le solde d’Espèces", 2000);
     expect(seen.strip?.amount).toBe(105400 - COURSES);
     await type("Modifier le montant de Téléphone", 2050);
     expect(seen.sheet?.title).toBe("Téléphone, ce mois-ci");
@@ -363,7 +363,7 @@ describe("the last step (§1.3)", () => {
   it("a step left and opened again keeps its corrections", async () => {
     const world = await open("2026-12-15");
     await tick("Téléphone, le 20", false);
-    await type("Modifier le solde de Espèces", 2000);
+    await type("Modifier le solde d’Espèces", 2000);
     const left = seen.strip?.amount;
     const again = async () => {
       await unmount?.();

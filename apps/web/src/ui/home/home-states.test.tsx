@@ -345,9 +345,15 @@ describe("Home without a month to show", () => {
       today: TODAY,
       rules: [],
     });
-    expect(at(null)).toMatchObject({ kind: "setup", resume: true });
+    // Left on step 1 (the cross): nothing is saved.
+    expect(at(null)).toMatchObject({
+      resume: false,
+      href: "/setup/start-day",
+      rules: [],
+    });
     // Step 1 saved: its rule names the month and its dates.
     expect(at("accounts")).toMatchObject({
+      resume: true,
       rules: exampleWorld.rules.map((r) => expect.objectContaining(r)),
     });
   });

@@ -149,7 +149,9 @@ export function setupPrompt(
   const state = setupStateOf(settings);
   const target = resumeTarget(state, SETUP_PHASE_STEPS);
   if (target === null) return null;
-  return { begun: state.step !== SETUP_PHASE_STEPS[0], target };
+  // Left on step 1, it has no step: nothing is saved.
+  const begun = state.step !== null && state.step !== SETUP_PHASE_STEPS[0];
+  return { begun, target };
 }
 
 // ---- the Valider sheet ----

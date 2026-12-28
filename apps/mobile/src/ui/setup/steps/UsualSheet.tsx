@@ -170,7 +170,7 @@ export function UsualSheet({
         ink
         label={usual.name}
         {...entry.entry}
-        supportingText={entry.helper ?? place}
+        supportingText={entry.helper ?? place ?? undefined}
       />
       <View style={styles.day}>
         {day === null ? (

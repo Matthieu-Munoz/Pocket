@@ -18,7 +18,8 @@ export const tourLock = {
   months: { room: 118, first: 14, step: 12, foot: 2, corner: 10 },
   saved: { line: 52, tight: -0.025, euro: -3, down: 1.5 },
   goal: { wide: 92, tall: 72, corner: 10, arc: 34 },
-  foot: { room: 84, over: 10, under: 18 },
+  /** 10 over the button and 18 under it, less what its base takes. */
+  foot: { room: 84, over: 14, under: 14 },
   sheet: { tile: 144, price: 54, verdict: 50, rail: 14, thumb: 30 },
   /** _Refaire le tour_, in Découvrir. */
   again: { arc: 26, over: 14, under: 22 },

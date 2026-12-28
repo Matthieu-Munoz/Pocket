@@ -29,7 +29,8 @@
 
   .obj-front[data-look="future"] {
     border: var(--spacing-stroke-object) dashed var(--color-pencil-line);
-    background: none;
+    /* The page's own: a slip goes behind it. */
+    background: var(--color-surface);
     color: var(--color-on-surface);
   }
 

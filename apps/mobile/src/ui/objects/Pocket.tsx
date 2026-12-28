@@ -136,7 +136,7 @@ function PocketBody({
   bodyRef?: Ref<ViewInstance>;
   children: ReactNode;
 }) {
-  const { pocket } = useTheme();
+  const { colors, pocket } = useTheme();
   const [box, setBox] = useState({ width: 0, height: 0 });
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
@@ -167,7 +167,12 @@ function PocketBody({
               depth: size.pocketArc,
             })}
             fill={
-              outlined ? "none" : month === "past" ? pocket.past : pocket.brand
+              // The page's own: a slip goes behind it.
+              outlined
+                ? colors.surface
+                : month === "past"
+                  ? pocket.past
+                  : pocket.brand
             }
             stroke={outlined ? pocket.pencilLine : undefined}
             strokeWidth={inset}

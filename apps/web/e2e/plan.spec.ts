@@ -365,7 +365,7 @@ test.describe
       await page.goto("/");
       await expect(page).toHaveURL("/setup/start-day");
 
-      // _Terminer plus tard_ really leaves: Home, empty, offers to resume.
+      // _Terminer plus tard_ really leaves: Home, empty, offers to start: nothing is saved yet.
       // The tab's store stays open from Premiers pas to the app.
       const tab = await storeTab(page);
       await page.getByRole("button", { name: "Terminer plus tard" }).click();
@@ -375,7 +375,7 @@ test.describe
         page.getByText("Prépare ton premier mois", { exact: true }),
       ).toBeVisible();
       await expect(
-        page.getByRole("link", { name: "Reprendre les premiers pas" }),
+        page.getByRole("link", { name: "Commencer les premiers pas" }),
       ).toBeVisible();
       await expectAccessible(page, "Home, before setup");
       // Plan, empty, offers it too.

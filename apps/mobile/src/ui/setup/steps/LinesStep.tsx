@@ -34,7 +34,7 @@ import {
 import Animated from "react-native-reanimated";
 import { useLocalStore } from "@/data/local-store";
 import { amountTextStyle, objectTextStyle, textStyle } from "../../fonts";
-import { focusOn } from "../../objects/focus";
+import { focusAfterSheet, focusOn } from "../../objects/focus";
 import { usePlanInput } from "../../plan/board-data";
 import { PLAN_COPY } from "../../plan/copy";
 import { createOrPatch } from "../../plan/create-or-patch";
@@ -158,7 +158,7 @@ export function LinesStep() {
     if (id === null) return;
     setLanded(id);
     // The button that opened the sheet has gone: the new bar takes its place.
-    focusOn(() => bars.current.get(id));
+    focusAfterSheet(() => bars.current.get(id));
   };
 
   return (

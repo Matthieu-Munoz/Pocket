@@ -7,9 +7,10 @@ import {
 } from "@pocket/shared";
 import { useState } from "react";
 import { useRun } from "@/ui/plan/local-data";
+import { cx } from "@/ui/system/cx";
+import { Icon } from "@/ui/system/icon";
 import { RadioGroup } from "@/ui/system/radio-group";
 import { Reveal } from "@/ui/system/reveal";
-import { Select } from "@/ui/system/select";
 import { useValueFade } from "@/ui/system/use-value-motion";
 import { startDayPreview } from "../setup-steps";
 import { StepButtons, useSetupNav } from "./step-frame";
@@ -47,26 +48,44 @@ export function StartDayStep({
   return (
     <>
       {errorBox}
-      <RadioGroup<Choice>
-        legend={ACCOUNT_MONTH_COPY.label}
-        className="-mx-4 [&>label+label]:after:absolute [&>label+label]:after:inset-x-4 [&>label+label]:after:top-0 [&>label+label]:after:h-px [&>label+label]:after:bg-rule [&>legend]:sr-only"
-        value={choice}
-        onChange={setChoice}
-        options={[
-          { value: "1", label: dayLabel(1) },
-          { value: "5", label: dayLabel(5) },
-          { value: "other", label: "Un autre jour" },
-        ]}
-      />
-      <Reveal show={choice === "other"}>
-        <Select
-          label="Un autre jour"
-          className="mt-2 max-w-60"
-          value={String(other)}
-          options={DAY_OPTIONS}
-          onChange={(event) => setOther(Number(event.target.value))}
+      <div className="relative">
+        <RadioGroup<Choice>
+          legend={ACCOUNT_MONTH_COPY.label}
+          className="-mx-4 [&>label+label]:after:absolute [&>label+label]:after:inset-x-4 [&>label+label]:after:top-0 [&>label+label]:after:h-px [&>label+label]:after:bg-rule [&>legend]:sr-only"
+          value={choice}
+          onChange={setChoice}
+          options={[
+            { value: "1", label: dayLabel(1) },
+            { value: "5", label: dayLabel(5) },
+            { value: "other", label: "Un autre jour" },
+          ]}
         />
-      </Reveal>
+        {/* In its row, small (locked): not the form's field. */}
+        <div
+          className={cx(
+            "absolute end-0 bottom-0 flex min-h-list-one-line items-center transition-[opacity,visibility] duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+            choice !== "other" && "invisible opacity-0",
+          )}
+        >
+          <select
+            aria-label="Un autre jour"
+            className="pocket-select h-11 cursor-pointer appearance-none rounded-medium border-(length:--spacing-field-border) border-outline-variant bg-object ps-3 pe-8 text-body-large text-on-surface focus-visible:outline-2 focus-visible:outline-primary focus-visible:outline-offset-2"
+            value={String(other)}
+            onChange={(event) => setOther(Number(event.target.value))}
+          >
+            {DAY_OPTIONS.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.value}
+              </option>
+            ))}
+          </select>
+          <Icon
+            name="expand_more"
+            size={20}
+            className="pocket-select-icon pointer-events-none absolute end-2 text-on-surface-variant"
+          />
+        </div>
+      </div>
       <div aria-live="polite" className="mt-4 flex flex-col gap-1 px-1">
         <p ref={sentence} className="text-object-name/5.25 text-pencil">
           {preview.sentence}

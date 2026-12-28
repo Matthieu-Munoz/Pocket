@@ -264,7 +264,11 @@ export function StepLayout({
                 ? STEP_TITLES[step]
                 : titleLabel(flowStepLabel(step), STEP_TITLES[step])
             }
-            style={[stepTitleStyle(width), { color: colors.onSurface }]}
+            style={[
+              stepTitleStyle(width),
+              styles.title,
+              { color: colors.onSurface },
+            ]}
           >
             {STEP_TITLES[step]}
           </Text>
@@ -339,6 +343,8 @@ const styles = StyleSheet.create({
     marginTop: space["1half"],
     marginHorizontal: space[1],
   },
+  // Large text outgrows its line: room for a _j_, without moving the help.
+  title: { paddingBottom: space[2], marginBottom: -space[2] },
   help: {
     ...objectTextStyle("labelLoose"),
     lineHeight: lock.lineHeight.figureUnder,

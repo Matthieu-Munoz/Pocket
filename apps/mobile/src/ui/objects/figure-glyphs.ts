@@ -19,9 +19,9 @@ export function figureGlyphs(
   euros: GlyphStyle,
   cents: GlyphStyle,
   layout: "hero" | "balance" = "hero",
+  parts = figureParts(text),
 ): FigureGlyph[] {
   // Only Home uses the pulled-in comma and a narrow space before the euro.
-  const parts = figureParts(text);
   const whole = [...parts.euros];
   return [
     ...whole.map((char, i) => ({

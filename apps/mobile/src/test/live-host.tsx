@@ -82,6 +82,7 @@ export const reactNative = {
       left.app += 1;
     },
   },
+  AppState: { addEventListener: () => ({ remove() {} }) },
   AccessibilityInfo: {
     ...host.AccessibilityInfo,
     announceForAccessibility: (text: string) => void said.push(text),

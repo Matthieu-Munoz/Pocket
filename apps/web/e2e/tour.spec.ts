@@ -389,6 +389,26 @@ test("every gesture passes axe, at a phone's width and with large text", async (
   await check("À toi");
 });
 
+test("on a short phone every line to colour is there, and none is covered", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await opened(page);
+  await button(page, /^Glisser le salaire/).click();
+  await next(page).click();
+  const last = button(page, /^Prévoir Voyage/);
+  // Not scrolled: it shows, and what is at its top is the line itself.
+  await expect(last).toBeInViewport({ ratio: 0.3 });
+  expect(
+    await last.evaluate((el) => {
+      const box = el.getBoundingClientRect();
+      const at = document.elementFromPoint(box.x + box.width / 2, box.y + 8);
+      return el.contains(at) || at?.contains(el);
+    }),
+  ).toBe(true);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/short-2.png` });
+});
+
 test("with the text doubled nothing leaves the page, breaks a word or covers another", async ({
   page,
 }) => {

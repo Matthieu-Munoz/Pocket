@@ -46,6 +46,10 @@ const top = vi.hoisted(() => ({
 vi.mock("react-native", () =>
   import("@/test/live-host").then((m) => m.reactNative),
 );
+vi.mock("../../../modules/pocket-edges", async () => {
+  const { reactNative } = await import("@/test/live-host");
+  return { KeepsEdges: reactNative.View };
+});
 vi.mock("expo-router", async () => {
   const { useEffect, useState } = await import("react");
   return {
@@ -381,6 +385,9 @@ describe("gesture 3: note an expense", () => {
     expect(texts()).toContain(`reste ${formatMoney(29_600)}`);
     expect(figure()).toBe("600 euros");
     expect(named(C.continue)).not.toBeNull();
+    // The sheet's window has gone: only then is TalkBack asked to move.
+    await wait(1000);
+    expect(focused.at(-1)).toContain("Ta ligne raccourcit");
   });
 
   it("closed and opened again, it is a new expense", async () => {
@@ -466,6 +473,8 @@ describe("gesture 4: test a purchase", () => {
     await wait(1000);
     expect(named(sheet)).toBeNull();
     expect(texts()).toContain("Tu sais avant d’acheter.");
+    await wait(1000);
+    expect(focused.at(-1)).toContain("Tu sais avant d’acheter.");
   });
 
   it("the finger slides the price, by tens of euros", async () => {

@@ -69,6 +69,38 @@ describe("RadioGroup card variant", () => {
   );
 });
 
+describe("RadioGroup's rows (setup's first step)", () => {
+  const rows = (value: string) =>
+    render(
+      <RadioGroup
+        legend="Début du mois"
+        legendHidden
+        variant="rows"
+        value={value}
+        onChange={() => {}}
+        options={[
+          { value: "5", label: "Le 5" },
+          { value: "other", label: "Un autre jour", end: <Select /> },
+        ]}
+      />,
+    );
+  const select = (tree: ReturnType<typeof render>) =>
+    tree.nodes.some((n) => n.props.testID === "pot-select");
+
+  it("the chosen row's own control is beside it, out of the radio", () => {
+    expect(select(rows("5"))).toBe(false);
+    const tree = rows("other");
+    expect(select(tree)).toBe(true);
+    const radio = tree.nodes.filter(
+      (n) => n.props.accessibilityRole === "radio",
+    );
+    expect(radio.map((n) => n.props.accessibilityLabel)).toEqual([
+      "Le 5",
+      "Un autre jour",
+    ]);
+  });
+});
+
 describe("RadioGroup focusOnMount", () => {
   const options = [
     { value: "income", label: "Revenu" },

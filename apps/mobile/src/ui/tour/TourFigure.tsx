@@ -14,7 +14,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Svg, { Defs, G, Path, Pattern, Rect } from "react-native-svg";
 import { springFor } from "../motion";
-import { figureParts, figureType, fitFigure } from "../objects/figure-fit";
+import { figureType, fitFigure, wholeParts } from "../objects/figure-fit";
 import { figureGlyphs } from "../objects/figure-glyphs";
 import { figureFont } from "../objects/object-type";
 import { Fade } from "../system/Fade";
@@ -81,7 +81,7 @@ export function TourFigure({
   const shown = count === value ? value : Math.round(count / 100) * 100;
   const text = formatMoney(Math.abs(shown));
   const base = figureType(shown, width);
-  const parts = figureParts(text);
+  const parts = wholeParts(text);
   const wide =
     (widthOf(parts.euros) * base.euros.fontSize +
       widthOf(parts.cents) * base.cents.fontSize) *
@@ -117,7 +117,7 @@ export function TourFigure({
         ellipsizeMode="clip"
         style={[euros, styles.roomy, look === "dry" && { opacity: dryInk }]}
       >
-        {figureGlyphs(text, euros, cents).map((glyph, i) => (
+        {figureGlyphs(text, euros, cents, "hero", parts).map((glyph, i) => (
           <Text
             // biome-ignore lint/suspicious/noArrayIndexKey: characters are positions
             key={i}

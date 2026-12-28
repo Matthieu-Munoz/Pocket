@@ -475,6 +475,12 @@
     min-block-size: 5.25rem;
     padding: 0.625rem 1rem calc(1.125rem + env(safe-area-inset-bottom));
     background-color: var(--tour-page);
+
+    /* Nothing to press yet: on a short phone it hides no line. */
+    &:empty {
+      background: none;
+      pointer-events: none;
+    }
   }
 
   /* ---- the small sheets ---- */

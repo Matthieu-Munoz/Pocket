@@ -155,7 +155,7 @@ test.describe("setup's last step", () => {
     await expect(pinned(page)).toContainText("877,00 €");
     // A balance, in place; emptied, it is asked for.
     await page
-      .getByRole("button", { name: "Modifier le solde de Espèces" })
+      .getByRole("button", { name: "Modifier le solde d’Espèces" })
       .click();
     const cash = page.getByLabel("Espèces", { exact: true });
     await cash.fill("");

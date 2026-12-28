@@ -28,6 +28,7 @@ import { fadeFor, springFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
 import { withOpacity } from "../theme-map";
+import { Fade } from "./Fade";
 import { haptic } from "./haptics";
 import { Icon, type SymbolName } from "./Icon";
 import { Reveal } from "./Reveal";
@@ -58,6 +59,11 @@ export type RadioOption<V extends string> = {
   spoken?: string;
   disabled?: boolean;
   /**
+   * The `rows` variant only: a small control of its own at the row's end
+   * (setup's day), there while the option is chosen.
+   */
+  end?: ReactNode;
+  /**
    * The card variant only: what shows inside the card once it is chosen
    * (the leftover choice's pot select), under the consequence line.
    */
@@ -81,9 +87,11 @@ export type RadioGroupProps<V extends string> = {
   errorText?: string | null;
   /**
    * `card`: each option an outlined card, the whole card the target
-   * (pocket-components § Leftover choice); `list` (default): plain rows.
+   * (pocket-components § Leftover choice); `list` (default): plain rows;
+   * `rows`: setup's own (Découverte, locked), ruled, their ring on the text's
+   * edge.
    */
-  variant?: "list" | "card";
+  variant?: "list" | "card" | "rows";
   /**
    * Accessibility focus goes to the chosen option (else the first) once it
    * is on screen, once: the group opened in place of the control TalkBack
@@ -107,7 +115,8 @@ export function RadioGroup<V extends string>({
   testID,
 }: RadioGroupProps<V>) {
   const theme = useTheme();
-  const Option = variant === "card" ? RadioCard : Radio;
+  const Option =
+    variant === "card" ? RadioCard : variant === "rows" ? RadioRow : Radio;
   const focusOnce = useFocusOnce();
   const chosen = options.findIndex((o) => o.value === value);
   const focused = focusOnMount ? Math.max(chosen, 0) : -1;
@@ -116,7 +125,11 @@ export function RadioGroup<V extends string>({
       accessibilityRole="radiogroup"
       accessibilityLabel={legend}
       testID={testID}
-      style={[styles.group, variant === "card" && styles.cards]}
+      style={[
+        styles.group,
+        variant === "card" && styles.cards,
+        variant === "rows" && styles.rows,
+      ]}
     >
       {legendHidden ? null : (
         <Text
@@ -141,6 +154,7 @@ export function RadioGroup<V extends string>({
         <Option
           key={option.value}
           option={disabled ? { ...option, disabled: true } : option}
+          first={i === 0}
           selected={option.value === value}
           focusRef={i === focused ? focusOnce : undefined}
           onSelect={() => {
@@ -186,6 +200,7 @@ function useFocusOnce() {
 
 type OptionProps<V extends string> = {
   option: RadioOption<V>;
+  first: boolean;
   selected: boolean;
   onSelect: () => void;
   /** Set on the option that takes focus when the group mounts. */
@@ -257,11 +272,68 @@ function Radio<V extends string>({
   );
 }
 
+/** One of setup's rows: a rule over it, and its end's own control beside it. */
+function RadioRow<V extends string>({
+  option,
+  first,
+  selected,
+  onSelect,
+  focusRef,
+}: OptionProps<V>) {
+  const { colors, pocket } = useTheme();
+  const disabled = option.disabled === true;
+  return (
+    <View
+      style={[
+        styles.ruledRow,
+        first ? null : [styles.rule, { borderTopColor: pocket.rule }],
+      ]}
+    >
+      <RingPressable
+        ring={{ radius: corner.small, inside: true }}
+        ref={focusRef}
+        onPress={onSelect}
+        disabled={disabled}
+        accessibilityRole="radio"
+        accessibilityLabel={option.spoken ?? option.label}
+        accessibilityState={{ checked: selected, disabled }}
+        android_ripple={{
+          color: withOpacity(colors.onSurface, motion.stateLayer.pressed),
+        }}
+        style={styles.ruledOption}
+      >
+        <RadioRing bare selected={selected} disabled={disabled} />
+        <View style={styles.text}>
+          <Text
+            style={[
+              textStyle("bodyLarge"),
+              {
+                color: disabled
+                  ? withOpacity(
+                      colors.onSurface,
+                      motion.stateLayer.disabledContent,
+                    )
+                  : colors.onSurface,
+              },
+            ]}
+          >
+            {option.label}
+          </Text>
+        </View>
+      </RingPressable>
+      <Fade shown={selected && Boolean(option.end)}>{option.end}</Fade>
+    </View>
+  );
+}
+
 /** The 20dp ring in its 48dp target, the dot scaling in when chosen. */
 function RadioRing({
+  bare = false,
   selected,
   disabled,
 }: {
+  /** The ring alone: the row is the target. */
+  bare?: boolean;
   selected: boolean;
   disabled: boolean;
 }) {
@@ -294,7 +366,7 @@ function RadioRing({
     opacity: reducedMotion ? fade.value : scale.value > 0 ? 1 : 0,
   }));
   return (
-    <View style={styles.target}>
+    <View style={!bare && styles.target}>
       <Animated.View
         style={[
           styles.ring,
@@ -410,6 +482,19 @@ const CARD_FILL = fadeFor(motion.expressive.effectsFast);
 const styles = StyleSheet.create({
   group: { gap: space[1], alignSelf: "stretch" },
   cards: { gap: space[3] },
+  rows: { gap: 0 },
+  rule: { borderTopWidth: size.hairline },
+  ruledRow: { flexDirection: "row", alignItems: "center", gap: space[2] },
+  ruledOption: {
+    flexGrow: 1,
+    flexShrink: 1,
+    flexBasis: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: space[3],
+    minHeight: size.listOneLine,
+    paddingHorizontal: space["1half"],
+  },
   card: {
     borderWidth: size.hairline,
     borderRadius: corner.large,

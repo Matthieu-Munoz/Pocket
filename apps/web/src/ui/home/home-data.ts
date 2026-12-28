@@ -64,7 +64,8 @@ export function homeData(
 ): HomeData {
   const bundle = homeBundle(state, options);
   if (bundle.kind === "setup") {
-    const resume = bundle.step !== "start-day";
+    // Left on step 1, it has no step: nothing is saved.
+    const resume = bundle.step !== null && bundle.step !== "start-day";
     return {
       kind: "setup",
       resume,

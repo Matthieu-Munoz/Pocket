@@ -35,6 +35,19 @@ export function fitFigure(size: number, width: number, room: number): number {
   return Math.max(next, FIGURE_FLOOR);
 }
 
+/**
+ * The same for a figure that is mostly whole euros (the tour, Home before
+ * setup): `900 €` → `900` and ` €`, the € as small as cents are.
+ */
+export function wholeParts(text: string): { euros: string; cents: string } {
+  const parts = figureParts(text);
+  if (parts.cents) return parts;
+  const end = text.search(/\s*€$/);
+  return end < 0
+    ? parts
+    : { euros: text.slice(0, end), cents: text.slice(end) };
+}
+
 /** `507,85 €` → `507` and `,85 €`. */
 export function figureParts(text: string): { euros: string; cents: string } {
   const comma = text.lastIndexOf(",");

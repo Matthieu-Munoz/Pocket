@@ -174,6 +174,15 @@ describe("setupPrompt (home.md § States: Empty, before setup)", () => {
     });
   });
 
+  it("left on step 1, it hasn't begun: nothing is saved", () => {
+    const { settings } = local();
+    const left = { ...settings, setupStep: null, setupDoneAt: null };
+    expect(setupPrompt(left)).toEqual({
+      begun: false,
+      target: "/setup/start-day",
+    });
+  });
+
   it("resumes a setup left halfway", () => {
     const data = local();
     const settings = {

@@ -27,6 +27,7 @@ import { monthName } from "../format/dates";
 import { NARROW_NBSP, NBSP } from "../format/money";
 import { dayOrdinal } from "../format/words";
 import type { LocalState } from "../local/types";
+import { withDe } from "./schedule";
 
 /** _15 décembre_, _1er janvier_. */
 function dayWords(date: IsoDate): string {
@@ -45,11 +46,11 @@ export const FIRST_MONTH_COPY = {
   nothingLeft: "Rien d’autre n’est prévu ce mois-ci.",
   balances: "Sur tes comptes aujourd’hui",
   /** A balance's edit, its accessible name. */
-  editBalance: (account: string) => `Modifier le solde de ${account}`,
+  editBalance: (account: string) => `Modifier le solde ${withDe(account)}`,
   /** Under a line due today, unticked. */
   dueToday: "Coche-le s’il n’est pas encore passé.",
   /** A line's amount, its edit's accessible name. */
-  editAmount: (line: string) => `Modifier le montant de ${line}`,
+  editAmount: (line: string) => `Modifier le montant ${withDe(line)}`,
   /** The amount's sheet. */
   amountTitle: (line: string) => `${line}, ce mois-ci`,
   /** _Déjà reçu pour janvier ?_: the month's last five days. */
