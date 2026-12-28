@@ -14,6 +14,9 @@ export const SIGNED_IN_ROUTES = [
   "after-close/[month]",
   "activity/history",
   "setup/[step]",
+  // The first run's tour, and every feature with its place (from Réglages).
+  "tour",
+  "decouvrir",
   "transaction/[id]",
   "line/[id]",
   "loans/[id]",

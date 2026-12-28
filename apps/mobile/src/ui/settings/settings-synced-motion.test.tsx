@@ -61,6 +61,7 @@ const content = (synced: string | null) => (
     onStartDay={nothing}
     onDefaultAccount={nothing}
     onExport={nothing}
+    onDiscover={() => null}
     reminders={null}
     version={null}
     account={null}
