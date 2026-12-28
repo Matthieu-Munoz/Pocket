@@ -6,7 +6,9 @@ import {
   type LocalState,
   listMonthsOf,
 } from "@pocket/shared";
-import { DATA_HREF, DEVICES_HREF } from "@/ui/settings/settings-view";
+// Its types only: read from here, its code would leave Réglages' own for a
+// module every visit to it pays for.
+import type { DATA_HREF, DEVICES_HREF } from "@/ui/settings/settings-view";
 
 /** What this browser holds of the 12 words: `lost`, it only knows they were noted. */
 export type WordsHere = "noted" | "kept" | "lost" | null;
@@ -27,8 +29,8 @@ const PLACES: Record<
   upcoming: "/ahead",
   reports: "/reports",
   checkIn: "/check-in",
-  devices: DEVICES_HREF,
-  export: DATA_HREF,
+  devices: "/settings#appareils" satisfies typeof DEVICES_HREF,
+  export: "/settings#donnees" satisfies typeof DATA_HREF,
 };
 
 /** Its address, or `test`: the sheet of _Tester un achat_, which has none. */

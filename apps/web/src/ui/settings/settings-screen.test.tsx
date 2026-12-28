@@ -1,10 +1,4 @@
-import {
-  type Account,
-  DISCOVER_COPY,
-  type Id,
-  type IsoDate,
-  type MonthKey,
-} from "@pocket/shared";
+import type { Account, Id, IsoDate, MonthKey } from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld as W,
@@ -15,6 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LocalStoreProvider } from "@/local";
 import { MonthsStore } from "@/ui/close/months-store";
 import { SnackbarProvider } from "@/ui/system/snackbar";
+import { DiscoverRow } from "./discover-row";
 import { SettingsRoute, SettingsScreen } from "./settings-screen";
 import { type SettingsData, settingsAccounts } from "./settings-view";
 import { StartDayDialog } from "./start-day-dialog";
@@ -39,10 +34,7 @@ vi.mock("@/keys/devices-section", () => ({
 
 const NBSP = " ";
 
-const discover = {
-  title: DISCOVER_COPY.title,
-  detail: DISCOVER_COPY.rowDetail,
-};
+const discover = <DiscoverRow />;
 
 const data: SettingsData = {
   today: W.today,

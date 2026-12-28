@@ -8,7 +8,6 @@ import {
   type MonthStartRule,
   settingsBundle,
 } from "@pocket/shared";
-import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { DevicesSection } from "@/keys/devices-section";
 import { SyncSection } from "@/keys/sync-section";
@@ -20,7 +19,6 @@ import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
-import { Icon } from "@/ui/system/icon";
 import { APP_DOWNLOAD } from "@/ui/system/nav-items";
 import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
@@ -53,12 +51,6 @@ import {
 const loadStartDay = () => import("./start-day-dialog");
 
 /**
- * _Découvrir Pocket_'s row, in the server's words: read here, they would
- * bring every feature's into this page's code.
- */
-export type DiscoverRow = { title: string; detail: string };
-
-/**
  * Réglages on the web (settings.md § Web layout): _Budget_ (the start day,
  * the default account), _Rappels_ (one sentence: the web has no
  * notifications), _Synchronisation_ and _Appareils_ (the keys' sections),
@@ -76,7 +68,8 @@ export function SettingsScreen({
   data: SettingsData | null;
   /** Pocket's version: the footer keeps it while the store's rows wait. */
   version: string;
-  discover: DiscoverRow;
+  /** _Découvrir Pocket_'s row (discover-row.tsx), drawn on the server. */
+  discover: ReactNode;
 }) {
   const snackbar = useSnackbar();
   const [startDayOpen, setStartDayOpen] = useState(false);
@@ -104,11 +97,8 @@ export function SettingsScreen({
     });
   }, [pocketId, loaded, startDay, restart]);
   useEffect(() => {
-    if (!loaded) return;
-    const anchor = [DEVICES_ANCHOR, DATA_ANCHOR].find(
-      (a) => window.location.hash === `#${a}`,
-    );
-    if (anchor) document.getElementById(anchor)?.scrollIntoView();
+    if (loaded)
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, [loaded]);
   if (!data) {
     return (
@@ -196,7 +186,7 @@ function SettingsFrame({
   children,
 }: {
   waiting?: boolean;
-  discover: DiscoverRow;
+  discover: ReactNode;
   budget: ReactNode;
   exports: ReactNode;
   footer: string | null;
@@ -251,21 +241,7 @@ function SettingsFrame({
           <AccountSection />
         </Section>
 
-        {/* No title over it: the row says it all. */}
-        <div className="flex flex-col rounded-large bg-surface-container-low px-4 py-2">
-          <Link
-            href="/decouvrir"
-            className="flex min-h-list-one-line items-center gap-2 rounded-medium text-body-large"
-          >
-            <span className="flex min-w-0 flex-1 flex-col">
-              {discover.title}
-              <span className="text-body-medium text-on-surface-variant">
-                {discover.detail}
-              </span>
-            </span>
-            <Icon name="chevron_right" className="text-on-surface-variant" />
-          </Link>
-        </div>
+        {discover}
 
         <div className="flex flex-col items-start gap-2">
           {/* The same words and button as on the sign-in card. */}
@@ -465,7 +441,7 @@ export function SettingsRoute({
   discover,
 }: {
   version: string;
-  discover: DiscoverRow;
+  discover: ReactNode;
 }) {
   const today = useToday();
   const syncedAt = useStoreSelect((s) => s.sync?.lastSyncedAt ?? null);

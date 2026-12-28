@@ -1,15 +1,16 @@
 import { NARROW_NBSP as N } from "@pocket/shared";
 import { describe, expect, it } from "vitest";
+import { ACCOUNT_COPY } from "./account-copy";
 import {
-  ACCOUNT_COPY,
+  ACCOUNT_DIALOGS,
   DELETE_WORD,
   deleteConfirmed,
   signOutUnsentLine,
-} from "./account-copy";
+} from "./account-dialogs-copy";
 
 describe("ACCOUNT_COPY (09-content § Account, § Confirmation dialogs)", () => {
   it("has the section, its actions and its dialogs, word for word", () => {
-    expect(ACCOUNT_COPY).toMatchObject({
+    expect({ ...ACCOUNT_COPY, ...ACCOUNT_DIALOGS }).toMatchObject({
       section: "Compte Google",
       signOut: "Se déconnecter",
       signOutEverywhere: "Se déconnecter partout",

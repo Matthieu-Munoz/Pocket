@@ -2,7 +2,8 @@ import type { LocalState } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { firstRunHref as hrefOf } from "./first-run-gate";
+import { firstRunHref as hrefIn } from "@/ui/tour/first-run-href";
+import { isFirstRun } from "./first-run-gate";
 
 const world = stateFromWorld(exampleWorld);
 
@@ -32,7 +33,7 @@ const firstRunHref = (
   pulled: boolean,
   pathname?: string,
   device = SEEN,
-) => hrefOf(state, pulled, device, pathname);
+) => (isFirstRun(state, pulled, pathname) ? hrefIn(device) : null);
 
 describe("firstRunHref", () => {
   it("never opens Premiers pas on a store without settings before a pull went through (a new browser)", () => {

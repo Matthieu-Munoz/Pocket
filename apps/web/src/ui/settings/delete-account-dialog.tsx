@@ -15,10 +15,10 @@ import { FormError } from "@/ui/system/form-feedback";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
 import {
-  ACCOUNT_COPY as C,
+  ACCOUNT_DIALOGS as C,
   deleteConfirmed,
   signOutUnsentLine,
-} from "./account-copy";
+} from "./account-dialogs-copy";
 import { toSignIn } from "./account-section";
 import { forgetLastRows } from "./last-rows-item";
 import { asksToType, useStakes } from "./stakes";

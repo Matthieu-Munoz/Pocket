@@ -1,8 +1,7 @@
 "use client";
 // Where this browser keeps its discovery record, and what the first-run gate
-// asks of it. The gate is on every page, so this stays small: what changes
+// asks of it. A new Pocket waits for it, so this stays small: what changes
 // the record, and the shared features and slips, are in device-record.ts.
-import { useSyncExternalStore } from "react";
 
 /** The shared `DISCOVERY_STORAGE_KEY` (device-record.test holds them equal). */
 export const RECORD_KEY = "pocket.discovery";
@@ -42,13 +41,3 @@ export function isTourSeen(): boolean {
 
 /** Whether _Plus tard_ was said in this browser session. */
 export const isTourLater = () => read("sessionStorage", LATER_KEY) !== null;
-
-const no = () => false;
-const useKept = (now: () => boolean) =>
-  useSyncExternalStore(subscribeDiscovery, now, no);
-
-/** What the gate asks of this browser. */
-export const useTourDevice = () => ({
-  tour: useKept(isTourSeen),
-  later: useKept(isTourLater),
-});

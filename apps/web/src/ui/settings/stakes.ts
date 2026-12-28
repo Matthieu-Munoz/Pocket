@@ -10,7 +10,7 @@ import { useState } from "react";
 import { readWordsAsk, type WordsAsk } from "@/keys/use-phrase";
 import { StakesMovedError } from "@/local/leave";
 import { asideInBrowser, outboxRevision, unsentInBrowser } from "@/local/wipe";
-import { deleteConfirmed } from "./account-copy";
+import { deleteConfirmed } from "./account-dialogs-copy";
 
 export type Stakes = {
   /** Changes no relay has, the rows kept aside included; undefined where the question isn't about them. */
