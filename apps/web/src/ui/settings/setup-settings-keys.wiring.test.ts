@@ -278,7 +278,7 @@ describe("Premiers pas, step to step (WB4, WB38, WR12)", () => {
         Number.parseFloat(el ? getComputedStyle(el).translate : "NaN");
       const read = () => ({
         body: x(document.querySelector("#body")),
-        mark: x(document.querySelector("#page .bg-highlight")),
+        mark: x(document.querySelector("#page [data-segment=now]")),
       });
       const forward = read();
       app.go(2);
@@ -336,21 +336,23 @@ describe("rows in setup's lists (WB16, WR32)", () => {
 });
 
 describe("what depends on a choice (WB15, WB37)", () => {
-  it("setup's day opens its height, and closes it", async () => {
+  it("setup's day fades in, in its own row, and out: nothing moves", async () => {
     const p = await at("day");
-    const press = `document.querySelectorAll("[type=radio]")[2].click()`;
-    expect((await act(p, press, "#app")).plays).toContain("grid-template-rows");
-    await p.getByRole("combobox", { name: "Un autre jour" }).waitFor();
+    const day = p.getByRole("combobox", { name: "Un autre jour" });
+    const pick = (n: number) =>
+      `document.querySelectorAll("[type=radio]")[${n}].click()`;
+    const sentence = "div[aria-live=polite]:not([role])";
+    const was = await top(p, sentence);
+    expect(await day.count()).toBe(0);
+    const shown = await act(p, pick(2), "#app");
+    expect(shown.plays).toContain("opacity");
+    expect(shown.plays).not.toContain("grid-template-rows");
+    await day.waitFor();
     await rest(p);
-    const back = await act(
-      p,
-      `document.querySelectorAll("[type=radio]")[0].click()`,
-      ".m-reveal",
-    );
-    expect(back.plays).toContain("grid-template-rows");
-    await expect
-      .poll(() => p.getByRole("combobox").count(), { timeout: 5_000 })
-      .toBe(0);
+    expect(await top(p, sentence)).toBe(was);
+    expect((await act(p, pick(0), "#app")).plays).toContain("opacity");
+    await expect.poll(() => day.count(), { timeout: 5_000 }).toBe(0);
+    expect(await top(p, sentence)).toBe(was);
   });
 
   it("Réglages' form opens on the stored day at rest, whatever was left in it", async () => {
