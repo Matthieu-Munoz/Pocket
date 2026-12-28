@@ -12,7 +12,7 @@ import {
   webCryptoProvider,
 } from "@pocket/shared";
 import { fileDb } from "./db";
-import { expect, shotsDir, skipShots } from "./fixtures";
+import { expect, seeTour, shotsDir, skipShots } from "./fixtures";
 import { createE2eAccount, sessionState } from "./session";
 import { synced } from "./store-world";
 import { seedEncrypted } from "./world";
@@ -35,6 +35,8 @@ export async function browsers(browser: Browser, baseURL: string, n: number) {
       locale: "fr-FR",
       timezoneId: "Europe/Paris",
     });
+    // The gate's own page comes first here, not the tour (tour.spec.ts).
+    await context.addInitScript(seeTour);
     contexts.push(context);
     pages.push(await context.newPage());
   }
