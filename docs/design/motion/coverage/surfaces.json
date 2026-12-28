@@ -2045,10 +2045,10 @@
   "apps/mobile/src/ui/objects/Pocket.tsx": {
     "decision": "extend",
     "ids": ["home.pocket.turn-the-page", "controls.skeleton.give-way"],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. A future pocket is filled with the page's own colour, so nothing shows behind it; nothing moves.",
+    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "controls",
-    "digest": "a0b51948ac940fc99ae06524ae7f8b700648388d6826f0daba5f4e806fd6d832"
+    "digest": "b16ac2fc1928172f8fe37a8dbd5d144f996955acb95b5bf9cfd52a64410230fc"
   },
   "apps/mobile/src/ui/objects/PocketAccountRows.tsx": {
     "decision": "extend",
@@ -2132,10 +2132,10 @@
       "controls.dependent.open",
       "controls.message.open"
     ],
-    "reason": "Discovery slips are Home's own slips: the same way behind the pocket and to the front. A gesture done on the screen starts put-away for a discovery slip only, without moving the focus, animations turned off halfway included.",
-    "evidence": "Full mobile suite on 28 Dec 2026 (5163 passed, 2 skipped): SlipStack, DiscoveryMouth, tried and HomeScreen tests. Turning animations off halfway through a gesture's departure has no test of its own. No device seen: Android check pending.",
+    "reason": "Discovery slips are Home's own slips: the same way behind the pocket and to the front. A gesture done on the screen starts put-away for a discovery slip only, without moving the focus, animations turned off halfway included. Only what TalkBack reads: no comma after a full stop; nothing moves.",
+    "evidence": "Full mobile suite on 28 Dec 2026 (5163 passed, 2 skipped): SlipStack, DiscoveryMouth, tried and HomeScreen tests. Turning animations off halfway through a gesture's departure has no test of its own. No device seen: Android check pending. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "controls",
-    "digest": "8f5ea8ef4ad7d33df75dddf12490702f9326d439eb2aeacb20818b4f1df42a48"
+    "digest": "3ca8fd90cab792eb8a05061dd78f3465cf4cefcaf04cdb1753a7e566a2bb3246"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "extend",
@@ -2972,10 +2972,10 @@
       "setup.step.missing",
       "setup.step.return-to-a-previous-step"
     ],
-    "reason": "The step slides under the bar as before; the title takes the locked size and Passer is gone.",
-    "evidence": "frame.test, steps-motion.test (direction, reduced motion, focus). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "The step slides under the bar as before; the title takes the locked size and Passer is gone. The title has room for its accents at large text; the slide between steps is untouched.",
+    "evidence": "frame.test, steps-motion.test (direction, reduced motion, focus). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "setup",
-    "digest": "cf1125f277c36215ec3ea89e7bbeff902e0928e30163dbac0690b271c60e5e13"
+    "digest": "6b5adab34e52f321626d505cbae84b7afac29f140640dec4140debd1637f40e8"
   },
   "apps/mobile/src/ui/setup/removal.tsx": {
     "decision": "extend",
@@ -3014,10 +3014,10 @@
       "setup.select.choose-a-default-account",
       "setup.step.missing"
     ],
-    "reason": "A loan's row waits, as the others, while a save is on; no motion changed.",
-    "evidence": "AccountsStep.test on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
+    "reason": "A loan's row waits, as the others, while a save is on; no motion changed. The name's width changes with the text's size, not over time; nothing moves.",
+    "evidence": "AccountsStep.test on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "setup",
-    "digest": "a5b9fae505bf5b0889e6baa8c2417d5e2fd6aa33d19a75d10495b84e18735bca"
+    "digest": "c2afe948d68068226a954508d8904cc68ac583b7285f9bda7a092a1255da98b4"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "unchanged",
@@ -3056,10 +3056,10 @@
       "setup.insert.add-a-planned-line-or-save-and-add-another",
       "controls.result.update"
     ],
-    "reason": "Lines that start later or skip the month get the same outlined bar; no motion changed",
-    "evidence": "vitest src/ui/setup: LinesStep and plan-rows tests; emulator not run",
+    "reason": "Lines that start later or skip the month get the same outlined bar; no motion changed TalkBack's focus goes to the new line once the sheet has gone; the line's arrival is untouched.",
+    "evidence": "vitest src/ui/setup: LinesStep and plan-rows tests; emulator not run 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "setup",
-    "digest": "f743bf518bd3736f4285f57ef4c817a160eb58bf102d133e03bdbd6106dec2d9"
+    "digest": "67c8f381957b786fd9935e5d20de6f39bec81e7a0664b9bd8109d9d02990efe6"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
     "decision": "unchanged",
@@ -3091,10 +3091,10 @@
       "controls.value.update",
       "setup.radio.pick-a-start-day-or-un-autre-jour"
     ],
-    "reason": "Only adapted to the frame's new props; the step is as it was.",
-    "evidence": "steps-motion.test (Un autre jour opens and closes). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "Only adapted to the frame's new props; the step is as it was. The day list sits in its own row, as locked, and fades in with the approved radio reveal; the rows' heights don't move.",
+    "evidence": "steps-motion.test (Un autre jour opens and closes). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "setup",
-    "digest": "cc1afb1173b843ddd90fa22af4436fb7d97f95474f27a6a8442e0c07c4af51cf"
+    "digest": "1f6871d1ff86b304cf9aaff28e8ee3e737d2130c24a08889db42c9a6e36f5265"
   },
   "apps/mobile/src/ui/splash/AnimatedSplash.tsx": {
     "area": "home",
@@ -3471,10 +3471,10 @@
       "controls.message.open",
       "setup.radio.pick-a-start-day-or-un-autre-jour"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. A rows variant for setup's first step: same dot and tick; a row's own control fades in at its end.",
+    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "controls",
-    "digest": "34fdc23138f719e99920ef74de8f9f0c7b246ea10dadddba4a74ea30c0b41743"
+    "digest": "a4f4c258ac852a13ea6a0d577cfd7796de6431b2d8f36464143476cb4ea8fa67"
   },
   "apps/mobile/src/ui/system/Refreshable.tsx": {
     "decision": "unchanged",
@@ -4297,10 +4297,10 @@
       "controls.dialog.close-an-edited-form",
       "setup.progress.follow-the-step"
     ],
-    "reason": "The header moved into each step's page; the arrival and the slide keep their triggers. The page's colour from 600px, the tour's own; nothing moves.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
+    "reason": "The header moved into each step's page; the arrival and the slide keep their triggers. The page's colour from 600px, the tour's own; nothing moves. The loading page takes the step's own colour; nothing moves.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-month specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "7ce7aa3c0c5ed158fde012f5dcafe135cf93cec35d53bd88cb5a52efbbcd25dd"
+    "digest": "fccd01e3e8f5086044e219ec810aaee3d6655b6b86a826549f06837a791e6417"
   },
   "apps/web/src/app/setup/lines/page.tsx": {
     "decision": "reuse",
@@ -4451,10 +4451,10 @@
       "controls.dependent.open",
       "setup.radio.pick-a-start-day-or-un-autre-jour"
     ],
-    "reason": "Only the foot's props changed. Dividers, and the sentence's size and colour, as locked; the sentence's own change is untouched.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
+    "reason": "Only the foot's props changed. Dividers, and the sentence's size and colour, as locked; the sentence's own change is untouched. The day list sits in its own row, as locked, and fades in with the approved radio reveal.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-month specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "1922e65d1a579f1681b30cc7b3abf39524e51cc9c955f43af1d46cce3a9b1db3"
+    "digest": "2a7b0e312ac3a7182d46a4a63722ae363f26b756f768d3d0060fce6f78226f07"
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
     "decision": "reuse",
@@ -5829,10 +5829,10 @@
       "home.lines.open",
       "home.pocket.turn-the-page"
     ],
-    "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched.",
-    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched. A future pocket is filled with the page's own colour; nothing moves.",
+    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-month specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "controls",
-    "digest": "2ad28419d976add94575405631b17268718a380060630611cecac7cff629a111"
+    "digest": "fa5b92674f6bd7a1cb64191c5cb33569439ef8aa3fe2b341c11706e90014049b"
   },
   "apps/web/src/ui/objects/pace-row.tsx": {
     "decision": "unchanged",
@@ -8520,10 +8520,10 @@
       "setup.tour.go-to-another-gesture",
       "setup.tour.empty-the-example"
     ],
-    "reason": "The dry figure's opacity moved to objects.css, which the tour already loads; same drawing. Text at 200 %: what wraps and which month names show; every movement and its size at rest is untouched.",
-    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
+    "reason": "The dry figure's opacity moved to objects.css, which the tour already loads; same drawing. Text at 200 %: what wraps and which month names show; every movement and its size at rest is untouched. An empty foot has no colour; nothing moves.",
+    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-month specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "6b5442cc2b4b58b167fa741a8ed3665817f0360da1bf3725a55c67e9deb27bda"
+    "digest": "d28f131c724bd81e959d1e37ecc1a9dddd5204749e98382631203b40530522d4"
   },
   "apps/web/src/ui/settings/discover-row.tsx": {
     "decision": "unchanged",
@@ -8620,10 +8620,10 @@
       "controls.result.update",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Its button is the locked 48 high; the bar still waits behind the sheet and draws as it leaves.",
-    "evidence": "LinesStep.test on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
+    "reason": "Its button is the locked 48 high; the bar still waits behind the sheet and draws as it leaves. A helper says where the money goes; the sheet's way in and out is untouched.",
+    "evidence": "LinesStep.test on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "setup",
-    "digest": "13bc7cbbf82ae35f68691a2687ea40abc748d74cfb98d9a5d6b21625565ff860"
+    "digest": "ae8eb50c546ebbb74d375b792f3b0cf2761c5ca27e644b37db43d0da0f247020"
   },
   "apps/mobile/src/ui/setup/steps/Pick.tsx": {
     "decision": "reuse",
@@ -8658,10 +8658,10 @@
       "setup.tour.colour-a-planned-line",
       "setup.tour.go-to-another-gesture"
     ],
-    "reason": "The approved marker under the finger, the lines arriving under the pocket, and the two that leave upwards.",
-    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "reason": "The approved marker under the finger, the lines arriving under the pocket, and the two that leave upwards. Its lines sit in a native view that keeps the back gesture off them; the colour following the finger is untouched.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "setup",
-    "digest": "818c3bddb9fcc544bcda9ad1498f57d850e252c387a4a49e6f06fbce5cb6efc2"
+    "digest": "5846bb979a862d05cd8c3d34c44f6c5204b94fed47137b368b1ffb1d1b5ec5e4"
   },
   "apps/mobile/src/ui/tour/TourFigure.tsx": {
     "decision": "reuse",
@@ -8670,10 +8670,10 @@
       "setup.tour.colour-a-planned-line",
       "setup.tour.empty-the-example"
     ],
-    "reason": "The approved count of the pocket's figure and its yellow stroke, drawn then dried.",
-    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "reason": "The approved count of the pocket's figure and its yellow stroke, drawn then dried. The figure's euro sign is small, as locked; the digits' movement is untouched.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "setup",
-    "digest": "855671303ab0bdaf2e3e306e26061eae426010d0bcb9dceb4b60f0ed9ea4a5f3"
+    "digest": "c3a2ae03c30e7a4674b4ee0318fcf3227e09c346b8fc85e7e7f2baa14a03ebc4"
   },
   "apps/mobile/src/ui/tour/Shade.tsx": {
     "decision": "reuse",
@@ -8774,10 +8774,10 @@
       "setup.tour.empty-the-example",
       "navigation.add.second-action"
     ],
-    "reason": "The approved tour motions; the foot's buttons at the locked 48; Add's pill is gone once chosen or put away, and takes TalkBack's focus when a tap shows it.",
-    "evidence": "TourScreen.test: the tap, the hold after a tap, back, TalkBack's own menu and its focus on the pill on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
+    "reason": "The approved tour motions; the foot's buttons at the locked 48; Add's pill is gone once chosen or put away, and takes TalkBack's focus when a tap shows it. An empty foot takes no room; after a sheet TalkBack goes to the sentence and the bar is kept from it for 4 s; every movement is untouched.",
+    "evidence": "TourScreen.test: the tap, the hold after a tap, back, TalkBack's own menu and its focus on the pill on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet. 28 Dec 2026, Android 16 emulator at 411 and 360 dp, debug build: end states looked at in screenshots; component tests pass. No verdict on smoothness, no real phone.",
     "area": "controls",
-    "digest": "5ff1ac1698d4852b0b7e94f82585d050d4e4b0d1d0b096fdc67890d2a5638a6c"
+    "digest": "eb73463d58c87f1c83164ee1b0cef72ff7411fba5a0cc0e5435dba082637c3b7"
   },
   "apps/mobile/src/ui/discover/DiscoveryMouth.tsx": {
     "decision": "reuse",
