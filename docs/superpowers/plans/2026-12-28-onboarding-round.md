@@ -1,6 +1,6 @@
 # Onboarding round: plan
 
-**Status:** building, on `onboarding-round`, cut from `main` at `902778d0`.
+**Status:** built, on `onboarding-round`, cut from `main` at `902778d0`.
 **Goal:** a new Pocket is understood by using it, set up in four steps, and the rest is met on the day it helps.
 **Design, locked by the owner on 28 December 2026:** [spec](../specs/2026-12-28-onboarding-design.md), [Découverte prototype](../../design/prototypes/README.md#decouverte).
 **Not in this round:** pushing, merging into `main`, deploying, publishing the APK. They need the owner's word, and the web and the APK ship together.
@@ -105,6 +105,85 @@ The same as S-web in `apps/mobile/src/ui/setup`, on native sheets as the app use
 - **Shared:** the tour's sums against the app's own forecast and `testPurchase` on the same example; the resume rule from each stored step; the starter groups; each usual line, saved twice; the slips' order, one a day, 30 days, a Pocket set up before.
 - **Apps:** the tour by touch, mouse, keyboard and TalkBack; a setup stopped at each old step; an existing Pocket sees nothing; a short phone and 130 % text; Android's back; sizes against the prototype.
 - **Gate:** `pnpm verify --docker` once, in a clean worktree, on the final commit.
+
+## Motion report
+
+Against `main` `902778d0`.
+
+- **New IDs, the five the owner approved:** `setup.tour.put-the-pay-in-the-pocket`, `setup.tour.colour-a-planned-line`, `setup.tour.go-to-another-gesture`, `setup.tour.empty-the-example`, `setup.plan.add-a-usual-line`. No other new movement. Reduced motion makes each immediate.
+- **Decisions:** 142 receipts added or renewed: 82 `reuse`, 55 `unchanged`, 4 `extend`, 1 `none`.
+- **One entry reworded:** `setup.radio.pick-a-start-day-or-un-autre-jour`. The day list now sits in the chosen row and fades in with the part that opened the old field. The prototype shows it at once. The owner has not seen this one.
+- **Dropped with their screens:** `setup.step.skip-an-optional-step`, `setup.check.select-suggested-budget-groups`.
+- **Checks:** `motion:build`, `motion:check`, `motion:impact --require-evidence` and `motion:test` pass (91 samples, full and reduced motion, light and dark).
+- **Seen:** end states in Chromium at 390 and 1280, and on an Android 16 emulator at 411 and 360 dp, debug build, with animations on and removed.
+- **Gaps:** the five new IDs stay `unverified` on both platforms: no real phone, Safari or Firefox, and no verdict on smoothness, timing or haptics.
+
+## Outcome
+
+Built on 28 December 2026 in one day, on `onboarding-round`. No migration. Six lanes in two waves, each reviewed by an agent that didn't write it, then a comparison with the prototype on the web, two emulator checks and two more reviews of the fixes they led to.
+
+**What a person can now do**
+
+- **The tour (`/tour`, both apps):** learn Pocket by five gestures on an example month: put the pay in, colour the planned lines, note an expense, test a purchase, look at the months ahead. By finger, mouse, keyboard or TalkBack. It shows only for a Pocket whose setup hasn't begun, and never again on a device once finished or skipped. It writes nothing to the store or the relay, and its sums are tested against the app's own forecast.
+- **Setup in four steps (both apps):** the month's start, the accounts, the lines, the summary. A usual line takes one amount and becomes a bar. A setup stopped at `pots` or `groups` resumes at the lines, with the starter groups.
+- **Discovery slips:** on Accueil, Activité, Plan, Comptes, À venir and Rapports, one new a day, behind what needs doing, for 30 days, never for a Pocket set up before the release.
+- **_Découvrir Pocket_**, from Réglages: the features tried and left to try, and the tour again.
+
+**Found by the emulator and the reviews, fixed**
+
+- A stroke started at the left edge went Back instead of colouring a line. The tour's lines now sit in a small native view, `modules/pocket-edges`, that keeps the gesture off them. **The APK has a new native module.** Its first version showed one line of four: only a device can catch that.
+- TalkBack landed on _Geste précédent_ after a sheet. It is asked to move 1.5 s after the screen is back, and in the tour the bar is kept from it for 4 s.
+- On a short phone the last lines were hidden; at text 2.0 an account's name broke letter by letter; on the web at 200 % the day list covered its own label.
+
+**Known limits, accepted**
+
+- _Épargne_ makes a pot, and an account if there is none. Deleting the line in setup leaves them.
+- A line that starts later or skips this month shows 0 € in setup.
+- A starter set cut by a failure, then a reload, isn't finished.
+- For 4 s after a sheet in the tour, TalkBack can't reach _Passer_ or the back arrow. Android's back works.
+- Step 3 has no such guard: if TalkBack takes more than 1.5 s to look at the screen, it can still end on the arrow (not seen in 9 tries).
+- Android keeps the top 5 dp of _Loyer_ at the very edge for its back gesture (its 200 dp limit).
+- At 320 px with text at 200 %, the web's day list still covers about 18 px of _Un autre jour_.
+- Android's select menus open at the first item, so day 27 is out of sight. As everywhere in the app.
+- Comptes' day slip isn't shown without a curve, Activité's while the list is filtered, Plan's on a past month.
+
+**Differences from the prototype left as they are**
+
+- Home before setup: no + and, until step 1 is saved, no dates under the month.
+- Parts shared with the rest of the app keep their size: radios (20 against 22), field borders, disabled buttons, the sheet's backdrop and corners (28 against 24), _Découvrir_'s back button (40 against 48).
+- _Passer_ is 0.9 dp high; the amount in step 3's sheet is 12 dp further from the keys; slip text on Android is about 8 dp off.
+- The usual line's sheet has no keypad at 1280.
+- The prototype says _décembre_ for the 27th; the app says _novembre_, as the spec does.
+
+**Questions for the owner**
+
+1. The tour says _En deux fois_; _Tester un achat_ offers now, three times or next month. Change the tour's words, or leave them?
+2. _Épargne_ creates a pot, and an account if there is none ([decision 1](#decisions)). Keep it?
+3. Home before setup: the prototype shows +, opening setup; the app hides it, as before. Keep it hidden?
+4. In a new Pocket's first month, _Repartir d'aujourd'hui_ comes before _Ta dernière dépense ?_. Right order for a first day?
+5. The day list in setup's first step fades in; the prototype shows it at once. Keep the fade?
+
+**Not checked:** a real phone, a release build, three-button navigation, Safari, Firefox, what TalkBack says aloud, TalkBack on the slips and the day menu, _Garder sur ce téléphone_, _Plus tard_ on _À toi_ (Android), step 1 in the dark at large text.
+
+**Cost:** 26 agents and about 30.3 M weighted tokens for the two waves (web-tour and web-setup 12.1, mobile-tour and mobile-setup 8.9, web-slips 6.1, mobile-slips 3.2), without the checks and the reviews after them.
+
+## Gate
+
+**`pnpm verify --docker` on `a08f9250`, 28 December 2026, 20:16 to 20:32: every step passed, in one run,** in a clean worktree, with one package tested at a time and five workers (other programs were loading the Mac). Only this plan changed after it.
+
+| Step                                                                                               | Result                       |
+| -------------------------------------------------------------------------------------------------- | ---------------------------- |
+| Install, tokens, `motion:check`, migrations, lint, stress parts, typecheck, web build, no dev door | pass                         |
+| Browser suite, every spec                                                                          | 852 pass, 0 fail, 68 skipped |
+| Unit and integration tests: shared, Android, database, tokens, web, admin                          | pass                         |
+| Motion previews, Android bundle                                                                    | pass                         |
+| Production Docker images, migration and start                                                      | pass                         |
+
+**Skipped:** 67 only take screenshots (`E2E_SHOTS`): 52 of `finish-shots`, 8 of `discovery`, 6 of `tour`, 1 of `objects`. 1 of `auth` needs `next dev`.
+
+**A first run, on `e30bd8f5`, was red.** Two tests of `setup-settings-keys.wiring.test.ts` still described setup's first step as it was: the current segment by its old colour, and a day field that opened its height. The screens were right; `a08f9250` changes the tests alone. That file sits under `ui/settings`, so the targeted runs on `app/setup` had missed it.
+
+**After the last emulator check,** three small changes were made that it did not see: the tour's guard restarts for a second sheet, setup calls off TalkBack's move when another sheet opens, and a test. Calling a move off is unit tested; the guard's restart is not.
 
 ## Ship checklist (on the owner's word)
 
