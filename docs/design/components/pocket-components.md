@@ -777,7 +777,7 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 
 ## Pot tile
 
-> On Comptes a pot is a [filled pocket](pocket-objects.md#filled-pocket) since 16 December 2026. This tile stays for choosing a pot (the close) and, as nested rows, in setup.
+> On Comptes a pot is a [filled pocket](pocket-objects.md#filled-pocket) since 16 December 2026. This tile stays for choosing a pot (the close).
 
 **Purpose.** A savings pot as an object: what's in it, the target, whether the plan gets there, and money owed back.
 
@@ -810,7 +810,7 @@ _Compte pour_ is set automatically when the operation is on a dated line and fal
 | Target reached           | _3 000,00 € sur 3 000 € (objectif juin)_, full bar | _Objectif atteint_                                                                                                               |
 | Compact (pickers)        | one line: avatar, name, balance; no bar            | none                                                                                                                             |
 
-A pot's target reads _objectif_ on every screen, the provision's included; _prélevé_ is for bills. In setup and pickers the avatar uses the pot’s own icon on its group fill (_Phase 7, decided 15 December on the owner's delegation_, audit question 6).
+A pot's target reads _objectif_ on every screen, the provision's included; _prélevé_ is for bills. In pickers the avatar uses the pot’s own icon on its group fill (_Phase 7, decided 15 December on the owner's delegation_, audit question 6).
 
 The projection uses the pot's savings line(s) as planned, month by month to the target month (the same computation as [Coming month row](#coming-month-row) projections). It describes, it doesn't judge: no "on track" badge, no warning when behind.
 
@@ -849,8 +849,6 @@ The projection uses the pot's savings line(s) as planned, month by month to the 
 **Parts.** Account avatar ([Avatars](#avatars)); name `bodyLarge`; meta `bodyMedium`, `onSurfaceVariant`: the account type, plus _par défaut_ for the default account (_Compte courant, par défaut_; no badge: a badge after the name doesn't fit a 360dp row with a long name and the balance) and the pot count for savings accounts; balance `amount.title` in the list variant (the account outweighs its nested pots, _Phase 7, decided 15 December on the owner's delegation_, audit question 12), ink, `negativeOnly` sign (an overdrawn current account shows `−32,10 €`, no color). **The type is left out when it is the name** (_Phase 7, decided 15 December on the owner's delegation_, audit S8): _Compte courant_ named _Compte courant_ reads _par défaut_ alone, _Carte titres-restaurant_ and _Espèces_ named after their type have no meta line. The spoken label keeps the type.
 
 **Variants.** List (two lines, 72dp); picker (56dp at least, padding `space.2` vertical: avatar, name, which wraps ([no drawer cuts its text](system-components.md#bottom-sheets)), balance `amount.body`; no _par défaut_; selected = the avatar's icon becomes `check` (FILL 1), the row itself is not filled, since a `secondaryContainer` row would swallow the `secondaryContainer` avatar), used in the account picker (bottom sheet on Android and web compact, popover listbox on web medium+) and as the items of the exposed dropdowns in forms (line editor _Compte par défaut_, transfer _De_ / _Vers_); setup (the balance as usual, followed by a trailing `edit` icon button, _Modifier le solde de Compte courant_, that opens the balance field in a sheet, as in [setup.md](../screens/setup.md#step-2-accounts)). Setup groups loans under _Prêts_ with what remains to pay.
-
-**Nested pots (setup step 3).** A savings account's pots are listed right under its row, as parts of it (owner's decision on the [visual hierarchy audit](../../audits/2026-12-11-visual-hierarchy.md), A1): each pot row indented to the account name's edge, with its pocket avatar on the group fill, its name `bodyLarge` and its balance in `amount.body` ink (one step under the account's `amount.title`), on the same amount column; under the name, smaller (`bodySmall`), the [Pot tile](#pot-tile)'s target bar, target line, projection line (pencil) and _à reprendre_ line, the ones that apply. The list ends with _Sans poche_ (no avatar, ink) when the account holds money outside its pots, so the rows add up to the account's balance. When the pots hold more than the account, the last row is not a negative figure but the sentence _Les poches dépassent le solde de 20 €._ (`bodyMedium`, ink, the excess unsigned, nothing on the amount column; _Phase 7, decided 15 December on the owner's delegation_, audit item 14). No card: the account is the total, the pots are its parts. Spoken: _Poche Voyage, dans Livret A, 1800 euros, …_ (the pot tile's label with the account), then _Sans poche, 203 euros 32._
 
 **States.** Default, selected in a picker, pressed, hovered or focused. _Comptes archivés_ appears at the end of Comptes when there is something to restore. Archived rows have a muted name and balance, _Archivé_ for an account or _Archivée_ for a pot, and _Désarchiver [nom]_. Restore the account before its pots.
 
@@ -1234,7 +1232,7 @@ Dernier paiement en février                        bodySmall
 │  à février 2027                          │  schedule
 ```
 
-**Parts.** Label `bodyMedium`, `onSurfaceVariant`; figure in the style of what it previews: pencil `amount.title` for a plan figure (slanted, `onSurfaceVariant`), ink for a real one. Setup's step 6 is the one large strip: _Reste à dépenser aujourd’hui_ above its figure in `amount.display` ink, the size of the money it previews (it's what the Home hero will show). A sentence result is `bodyMedium` in pencil with pencil amounts. Up to two lines; money is never ellipsized.
+**Parts.** Label `bodyMedium`, `onSurfaceVariant`; figure in the style of what it previews: pencil `amount.title` for a plan figure (slanted, `onSurfaceVariant`), ink for a real one. Setup's step 4 is the one large strip: _Reste à dépenser aujourd’hui_ above its figure in `amount.display` ink, the size of the money it previews (it's what the Home hero will show). A sentence result is `bodyMedium` in pencil with pencil amounts. Up to two lines; money is never ellipsized.
 
 **Tokens.** It shares the pinned bottom area with the primary button ([Buttons](pocket-controls.md#buttons)), on the same background, with the button's `space.4` margins start and end, `space.3` above and `space.2` to the button. The web dialog puts it above its buttons, inside the dialog.
 
@@ -1255,36 +1253,29 @@ Dernier paiement en février                        bodySmall
 
 ## Setup progress
 
-**Purpose.** Where the owner is in _Premiers pas_ and how much is left, so ten minutes feel like ten minutes.
+**Purpose.** Where the owner is in _Premiers pas_, in [the tour](../screens/setup.md#the-tour) or in a dialog of steps, and how much is left.
 
-**Why custom.** M3 has no stepper; the steps also use the highlighter for the current step (one of its allowed uses, the "now" mark) and pencil for skipped ones.
+**Why custom.** M3 has no stepper; the steps also use the highlighter for the current step (one of its allowed uses, the "now" mark).
 
-**Anatomy.**
+**Anatomy.** In setup and the tour, in the bar between the arrow and `close` or _Passer_:
 
 ```
-Étape 3 sur 6                                         labelMedium, onSurfaceVariant
-████████  ████████  ▓▓▓▓▓▓▓▓  ░░░░░░░░  ░░░░░░░░  ░░░░░░░░
-Tes poches                                            headlineMedium (step title)
+←   ━━━━━━━━━  ▓▓▓▓▓▓▓▓▓  ░░░░░░░░░  ░░░░░░░░░   ✕
 ```
 
-**Steps** (order from [04-v1-scope.md](../../spec/04-v1-scope.md#screens); names from [09-content.md](../09-content.md#schedules-subscriptions-setup)): _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _À venir_. Each screen keeps its own title (_Tes poches_, _Ce qui reste à venir ce mois-ci_). The spoken progress uses the screen title (_Étape 3 sur 6, Tes poches._); the skip announcement uses the step name (_Étape passée : Poches._).
+**Segments.** Equal, one per step: four in setup, five in the tour. 6dp tall, radius 3, 5dp gaps, the width the bar leaves.
 
-**Segments.** Six equal segments, one per step, whatever the day. 6dp tall, `corner.full`, `space.1` gaps, full content width.
+| Segment | Setup and the tour                                                               | Turning sync off (label _Étape 1 sur 3_ above) |
+| ------- | -------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Done    | `pocket.ink`                                                                     | `primary`                                      |
+| Current | `pocket.highlight` (the "now" mark), with the mimosa edge around it in the light | `pocket.highlight`                             |
+| To come | the divider's colour                                                             | `surfaceContainerHigh`                         |
 
-| Segment            | Look                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------- |
-| Done               | `pocket.ink` fill                                                                                  |
-| Current            | `pocket.highlight` fill (the "now" mark)                                                           |
-| Skipped (_Passer_) | `surfaceContainerHigh` with a 1.5dp dashed `pocket.pencilLine` outline: it can still be done later |
-| To come            | `surfaceContainerHigh`                                                                             |
+**Behavior.** Moving to the next step: the current segment takes its done colour and the highlight slides to the next one (`spring.spatial.default`), the content changes with shared axis X. Segments aren't tappable; the arrow goes to the previous step. Leaving setup keeps the position; Home offers _Reprendre_.
 
-**Behavior.** Moving to the next step: the current segment turns ink and the highlight slides to the next one (`spring.spatial.default`), the title changes with shared axis X. Segments aren't tappable; the back button goes to the previous step. Leaving setup keeps the position; Home offers _Reprendre les premiers pas_.
+**Accessibility.** Not a separate focus stop: the step title is the screen's heading and its label carries the progress: _Étape 3 sur 4, Ton plan._
 
-**Platform notes.** The same component on both platforms (label above the bar; no vertical step list on web). Android: under the top app bar, above the step title. Web: at the top of the 720px reading page.
-
-**Accessibility.** Not a separate focus stop: the step title is the screen's heading and its label carries the progress: _Étape 3 sur 6, Tes poches._ Skipped steps are announced on the last step: _Étape passée : Poches._
-
-**Don't.** Show a percentage or a time estimate. Use a brand surface on setup steps (the steps are form screens).
+**Don't.** Show a percentage or a time estimate.
 
 ---
 

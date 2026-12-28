@@ -26,7 +26,7 @@ The example data is listed in [README.md](README.md#example-data). Locked by the
 - The weekly check-in's balance step → _Solde à ta banque_ for the main account.
 - The close's _Mettre dans une poche_ and _Couvrir avec une poche_ make transfers that wait here.
 - À venir's loan milestone → that loan, open.
-- Setup's accounts and pots steps use the same forms.
+- Setup's accounts step uses the same account form.
 
 ## Phone layout
 

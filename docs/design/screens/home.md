@@ -110,7 +110,7 @@ Opened by the figure. It starts from the margin and lists only what moved it, ea
 | _Écart sur les factures_, _… sur les revenus_, _… sur l’épargne_ | real minus planned, once settled. Income with no line is in _revenus_; what a pot couldn't pay of its bill is in _factures_                                             | none yet     |
 | **Reste à dépenser**                                             | the sum, exactly                                                                                                                                                        | **507,85 €** |
 
-A line added, an amount changed or money taken from another line changes _Marge prévue_ itself, as it does in Plan: no row of its own. In the first month the margin also holds what was on the accounts, and opens on _Sur tes comptes au 15 décembre_, then what was still to come ([setup.md § Step 6](setup.md#step-6-what-is-still-to-come)). Under the rows: _Un achat prévu ne le fait pas bouger. Tes comptes montrent plus, car ils gardent aussi l’argent des mois passés._
+A line added, an amount changed or money taken from another line changes _Marge prévue_ itself, as it does in Plan: no row of its own. In the first month the margin also holds what was on the accounts, and opens on _Sur tes comptes au 15 décembre_, then what was still to come ([setup.md § Step 4](setup.md#step-4-what-is-still-to-come)). Under the rows: _Un achat prévu ne le fait pas bouger. Tes comptes montrent plus, car ils gardent aussi l’argent des mois passés._
 
 ## What waits
 
@@ -145,11 +145,30 @@ Three tips, one at a time. What needs you today comes first: a short month and a
 2. _La couleur, c’est ce qu’il reste_ — _Touche une ligne pour voir combien._
 3. _Envie d’un achat ?_ — _Garde + appuyé pour le tester avant._ (with a mouse: _Survole Ajouter pour le tester avant._)
 
-Remembered on the device. Someone who already uses Pocket sees them once too, at the first launch of the new Home: the figure's meaning changed for them.
+Remembered on the device. Finishing [the tour](setup.md#the-tour) marks them seen: they are for whoever pressed _Passer_. Someone who already uses Pocket sees them once too, at the first launch of the new Home: the figure's meaning changed for them.
+
+### Discovery slips
+
+Onboarding round, locked 28 December 2026 ([design](../../superpowers/specs/2026-12-28-onboarding-design.md#3-one-slip-on-its-own-screen)). One slip introduces what a screen can do, on that screen, on the day it helps. Words in [09-content.md § Discovery slips](../09-content.md#discovery-slips); the rules are `packages/shared/src/ui/onboarding/discovery.ts`.
+
+| Screen   | Slip                       | Shows when                 | Leaves for good when          |
+| -------- | -------------------------- | -------------------------- | ----------------------------- |
+| Accueil  | _Ta dernière dépense ?_    | Setup done, no expense yet | The first expense             |
+| Activité | _Une couleur, une ligne_   | Two lines have spending    | A colour is touched           |
+| Plan     | _Un mois différent ?_      | The second visit           | One month's amount is changed |
+| Comptes  | _Un projet en tête ?_      | A savings account, no pot  | A pot exists                  |
+| Comptes  | _Lis n’importe quel jour_  | After the one above        | The line is dragged           |
+| À venir  | _Et ton prochain projet ?_ | The first visit            | A project is tried            |
+| Rapports | _Compare deux mois_        | A closed month             | A month is read               |
+
+- One new slip a day at most in the whole app, always behind what needs doing, and only in the 30 days after setup. One already shown stays until it is done with.
+- Doing the gesture first removes the slip before it was ever shown. _Compris_ and _Plus tard_ put it away for good.
+- A Pocket set up before this release never sees one.
+- What was shown and tried is kept on the device, never synced: a second device may show a slip again within the 30 days.
 
 ### Starting again from today's balances
 
-Owner round 4, [design § 1.5](../../superpowers/specs/2026-12-15-owner-round-4-design.md). A budget set up before setup ended on [what is still to come](setup.md#step-6-what-is-still-to-come) can start its first month again, once, until that month's last day or its close.
+Owner round 4, [design § 1.5](../../superpowers/specs/2026-12-15-owner-round-4-design.md). A budget set up before setup ended on [what is still to come](setup.md#step-4-what-is-still-to-come) can start its first month again, once, until that month's last day or its close.
 
 - The slip's detail says what is kept: _Ton mois part de ce que tu as sur tes comptes. Ton plan et tes opérations restent._ _Plus tard_ is the way out, for good on this device; the row in [Réglages](settings.md#starting-again-from-todays-balances) stays.
 - _Repartir_ opens setup's last step on the current balances, with _Repartir d’aujourd’hui_ for its button. Confirmed, Home shows the new figure and the snackbar _Ton mois part d’aujourd’hui_ with _Annuler_.
@@ -188,7 +207,7 @@ _Tester un achat_, behind [+](../components/pocket-objects.md#second-action). Ty
 | **Short month**             | _Il manque_ **52,15 €** on the hatched stroke, no pace row, _pour tenir ton plan jusqu’au 4 janvier_, and slip 5.                                                                                                                                                                                                                                                                          |
 | **Zero**                    | **0,00 €** without a stroke, _Ton plan utilise tout le budget._ No pace row.                                                                                                                                                                                                                                                                                                               |
 | **First use**               | The tips. Empty sections aren't drawn.                                                                                                                                                                                                                                                                                                                                                     |
-| **Before setup**            | The full-page empty state: _Prépare ton premier mois_, _Commencer_ → [setup.md](setup.md), or _Reprendre les premiers pas_. No Add, no month keys.                                                                                                                                                                                                                                         |
+| **Before setup**            | One slip on an empty pocket: _Prépare ton premier mois_, _Quatre étapes, à ton rythme._, _Commencer_ → [setup.md](setup.md), or _Reprendre_ once step 1 is saved. No Add, no month keys.                                                                                                                                                                                                   |
 | **No spending line**        | _Aucune dépense au fil du mois prévue._ and _Ajouter une ligne_ in place of the bars.                                                                                                                                                                                                                                                                                                      |
 | **Nothing left to come**    | _Plus rien à venir avant le 4 janvier_ and the last ticket.                                                                                                                                                                                                                                                                                                                                |
 | **Last day of the month**   | No pace row: it would repeat the figure. On a Sunday, only _par jour_ shows.                                                                                                                                                                                                                                                                                                               |

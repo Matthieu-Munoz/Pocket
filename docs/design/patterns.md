@@ -39,7 +39,7 @@ Validation is client-side first, using the same zod schemas from `packages/share
 
 - Most Pocket forms have one or two required fields (an amount, a name). Required fields carry no marker.
 - Optional fields say so in their label: _Description (facultatif)_. No asterisks.
-- Fields that are optional _and_ rarely used sit behind _Plus d’options_ (a text button that expands the rest of the form in place, `expand_more` / `expand_less`). The line editor uses it for start and end month, rollover, default account and the automatic flag; setup's line step uses the same.
+- Fields that are optional _and_ rarely used sit behind _Plus d’options_ (a text button that expands the rest of the form in place, `expand_more` / `expand_less`). The line editor uses it for start and end month, rollover, default account and the automatic flag; setup opens the same editor.
 
 ### The save button
 
@@ -55,7 +55,7 @@ A form that computes something shows the result where it can't be missed: in a *
 - The strip is drawn in the style of the figure it previews: pencil for a plan figure (_4 paiements de 300 €_, _29,17 € par mois_, _Marge prévue en décembre 582,35 €_), ink for a real one (_Reste à dépenser_).
 - It stays in view while the fields scroll under it, and rides above the keyboard with the button.
 - It's never an action and never an error: a result that can't be computed yet shows its label alone.
-- Uses: instalment purchase, set-aside and the month override sheet ([plan.md](screens/plan.md#instalment-purchase)), and setup's steps 5 and 6 on both platforms ([setup.md](screens/setup.md#step-5-lines); Android's footers were the model).
+- Uses: instalment purchase, set-aside and the month override sheet ([plan.md](screens/plan.md#instalment-purchase)), and setup's steps 3 and 4 on both platforms ([setup.md](screens/setup.md#step-3-the-plan); Android's footers were the model).
 
 ### Keyboard and IME
 
@@ -987,21 +987,20 @@ Sections are headings; the page can be skimmed by heading. Assigning a line from
 
 ## First-run setup
 
-_Premiers pas_: from nothing to a working month in about ten minutes ([../spec/04-v1-scope.md#screens](../spec/04-v1-scope.md#screens)). Available on both apps; the web is the comfortable place (M1 ships it there first). Uses [Setup progress](components/pocket-components.md#setup-progress), [Account row](components/pocket-components.md#account-row), [Pot tile](components/pocket-components.md#pot-tile), [Group header](components/pocket-components.md#group-header), [Line row](components/pocket-components.md#line-row), [Schedule summary](components/pocket-components.md#schedule-summary).
+_Premiers pas_: from nothing to a working month in a few minutes ([../spec/04-v1-scope.md#screens](../spec/04-v1-scope.md#screens)), on both apps. Uses [Setup progress](components/pocket-components.md#setup-progress), [Result strip](components/pocket-components.md#result-strip) and Plan's [spending bars](components/pocket-objects.md).
 
 ### Shape
 
 ```
- 1 Début du mois ─ 2 Comptes ─ 3 Poches ─ 4 Groupes ─ 5 Lignes ─ 6 À venir
-   (~30 s)          (~2 min)    (~1 min)   (~30 s)     (~5 min)    (~1 min)
-                                 Passer
+ The tour ─► 1 Début du mois ─► 2 Comptes ─► 3 Lignes ─► 4 À venir ─► Accueil
 ```
 
 [setup.md](screens/setup.md) is the source for each step: its layout, fields, strings and states. This pattern keeps the flow.
 
-- Android: one step per screen, Setup progress under the top app bar with the current step on the highlighter, the step title in `headlineMedium`, the buttons at the bottom. Web: reading page (720px), progress at the top, the same steps.
-- Every step **saves on _Continuer_**. Setup is **resumable**: leave at any time, come back to the step where you were, on either app. Home before setup ([Empty state](components/pocket-components.md#empty-state), _Prépare ton premier mois_) shows _Commencer_ the first time and _Reprendre les premiers pas_ once a step is saved.
-- _Passer_ (text button beside _Continuer_) only on steps that can be empty.
+- A new Pocket plays [the tour](screens/setup.md#the-tour) first: five gestures on an example month, which store nothing in the budget. _Passer_ is always there.
+- One step per screen on both apps: the arrow, the progress and `close` in one bar, the title, one sentence of help, the button at the bottom.
+- Every step **saves on _Continuer_**. Setup is **resumable**: leave at any time, come back to the step where you were, on either app. Home before setup shows one slip, _Prépare ton premier mois_: _Commencer_ the first time, _Reprendre_ once a step is saved.
+- No step is optional, so none has _Passer_. Groups are made for the person, pots wait for Comptes.
 - Back goes to the previous step with its saved values; nothing is lost.
 - Every step saves to the device's store, offline too, and resumes on the other app once synced. A save the store refuses shows the message at the top of the step with _Réessayer_ ([Saving states](#saving-states)); the fields are read-only while saving.
 
@@ -1009,12 +1008,10 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 
 1. **Début du mois**: the start day ([setup.md § Step 1](screens/setup.md#step-1-start-day)).
 2. **Comptes**: accounts and loans with today's balances ([§ Step 2](screens/setup.md#step-2-accounts)).
-3. **Poches**: pots in savings accounts ([§ Step 3](screens/setup.md#step-3-pots)).
-4. **Groupes**: the starter groups ([§ Step 4](screens/setup.md#step-4-groups)).
-5. **Lignes**: the plan, with a running _Marge prévue_ ([§ Step 5](screens/setup.md#step-5-lines)).
-6. **À venir**: what is still to come this month, from today's balances ([§ Step 6](screens/setup.md#step-6-what-is-still-to-come)).
+3. **Lignes**: the usual lines in one tap and an amount, any other through Plan's editor, with a running margin ([§ Step 3](screens/setup.md#step-3-the-plan)).
+4. **À venir**: what is still to come this month, from today's balances ([§ Step 4](screens/setup.md#step-4-what-is-still-to-come)).
 
-**Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which draws the figure's stroke in for the first time (no roll), and its three [first-use tips](screens/home.md#first-use). On Android, the notification explanation follows (see [Notifications](#permission)).
+**Finish: _Commencer_.** Home opens with its [screen arrival](06-motion-haptics.md#screen-arrival), which draws the figure's stroke in for the first time (no roll), and its three [first-use tips](screens/home.md#first-use) for whoever skipped the tour. The other features introduce themselves later, one a day, with the [discovery slips](screens/home.md#discovery-slips). On Android, the notification explanation follows (see [Notifications](#permission)).
 
 ### Rules
 
@@ -1024,7 +1021,7 @@ _Premiers pas_: from nothing to a working month in about ten minutes ([../spec/0
 
 ### Accessibility
 
-Each step title is a heading and carries the progress (_Étape 5 sur 6, Ton plan._, [setup.md § Accessibility](screens/setup.md#accessibility)). Rows added dynamically move focus to their first field.
+Each step title is a heading and carries the progress (_Étape 3 sur 4, Ton plan._, [setup.md § Accessibility](screens/setup.md#accessibility)). Rows added dynamically move focus to their first field.
 
 ---
 

@@ -6,7 +6,7 @@ What the first usable version of Pocket contains, the screens, and the order to 
 
 The owner can, without any other tool:
 
-1. set up accounts, pots and all budget lines by hand in about ten minutes;
+1. set up accounts and all budget lines by hand in under ten minutes;
 2. log every expense on the phone in under five seconds, with or without signal;
 3. open the app and see _left to spend_, per day, left this week, and each line's progress;
 4. close a budget month and send the leftover to a pot;
@@ -37,7 +37,8 @@ The same budget on both. From local-first ([design](../superpowers/specs/2026-12
 
 ## Screens
 
-- **Setup** (first run): month start day → accounts and starting balances → pots → starter groups → lines → what already happened this month (before-Pocket entries, see concepts). Can be left and resumed.
+- **Tour** (first run): five gestures on an example month, stored nowhere; skippable, and replayed from _Découvrir Pocket_ in settings.
+- **Setup** (first run): month start day → accounts and today's balances → the plan, usual lines offered by name and any other by hand (the starter groups are made with it) → what is still to come this month. Can be left and resumed. Pots are made in _Comptes_.
 - **Home**: _left to spend_ (large), with _per day_ and _left this week_ beside it; spending lines with progress (weekly lines show this week's spending against their weekly amount); bills and income still due this month; unplanned total.
 - **Add**: amount keypad first, likely lines below (most used, due today), account (default pre-picked), date (today), description, tags. Save in one tap. Transfer and income are a switch on the same screen.
 - **Activity**: the budget month's transactions grouped by day; search by text, amount, line, tag, account, date range; edit, delete with undo.

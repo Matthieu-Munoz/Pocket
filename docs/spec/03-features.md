@@ -122,14 +122,14 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 
 ## Categories
 
-| Feature                   | What it means                                                                       | Decision  | Why                                                            |
-| ------------------------- | ----------------------------------------------------------------------------------- | --------- | -------------------------------------------------------------- |
-| Groups of lines           | Lines sit in groups: Housing, Transport, Subscriptions, Social… (your Notion tags). | **In v1** | One level of grouping, no deeper.                              |
-| Starter groups            | Ten suggested groups (inspired by the old Notion tags) offered at setup.            | **In v1** | Ideas only: the lines themselves are created by hand at setup. |
-| Icon and colour per group | Recognise a group at a glance.                                                      | **In v1** | Helps five-second entry.                                       |
-| Archive a line            | Stop a line without losing its history.                                             | **In v1** | Replaces keeping empty rows “just in case”.                    |
-| Merge two lines           | Combine “Restaurant” and “Going out” with their history.                            | Later     | Occasional cleanup.                                            |
-| Automatic categorising    | Guess the line from a merchant name.                                                | Never     | Only matters with bank import.                                 |
+| Feature                   | What it means                                                                       | Decision  | Why                                                                           |
+| ------------------------- | ----------------------------------------------------------------------------------- | --------- | ----------------------------------------------------------------------------- |
+| Groups of lines           | Lines sit in groups: Housing, Transport, Subscriptions, Social… (your Notion tags). | **In v1** | One level of grouping, no deeper.                                             |
+| Starter groups            | Ten suggested groups (inspired by the old Notion tags) made with the plan at setup. | **In v1** | The lines are created by hand: setup offers the usual names, never an amount. |
+| Icon and colour per group | Recognise a group at a glance.                                                      | **In v1** | Helps five-second entry.                                                      |
+| Archive a line            | Stop a line without losing its history.                                             | **In v1** | Replaces keeping empty rows “just in case”.                                   |
+| Merge two lines           | Combine “Restaurant” and “Going out” with their history.                            | Later     | Occasional cleanup.                                                           |
+| Automatic categorising    | Guess the line from a merchant name.                                                | Never     | Only matters with bank import.                                                |
 
 ## Reports
 
@@ -189,7 +189,7 @@ Every feature commonly found in budget apps, and what Pocket does with it. Sorte
 | Log without signal       | Everything you change is kept on the device and sent when back online, on the phone and the web. Only the month close and reopen wait for a connection, with Cloud Sync on. | **In v1** | Entry must never fail at the till.     |
 | Dark mode                | Follows the phone's setting.                                                                                                                                                | **In v1** | Table stakes.                          |
 | French formats           | 1 234,56 €, dates as 07/12/2026, weeks start Monday.                                                                                                                        | **In v1** | Table stakes in France.                |
-| First-run setup          | Add accounts and their balances, pick starter groups, create your lines. About ten minutes.                                                                                 | **In v1** | A working app the same evening.        |
+| First-run setup          | A one-minute tour, then accounts and their balances, your plan, and what is still to come.                                                                                  | **In v1** | A working app the same evening.        |
 | Home-screen widget       | See “left to spend” and add an expense without opening the app.                                                                                                             | Later     | Android widgets are their own project. |
 | Keyboard shortcuts (web) | Add, search and move between months from the keyboard.                                                                                                                      | Never     | Owner's call.                          |
 | iPhone app               | An iOS version.                                                                                                                                                             | Never     | You use Android.                       |

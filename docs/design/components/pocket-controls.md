@@ -101,7 +101,7 @@ Text-labelled actions. One primary button per view, the rest quieter.
 
 A native dialog's actions are not Pocket buttons: they stay the `AlertDialog`'s own text buttons, destructive ones in `error` text, and web confirmation dialogs match them. A form sheet (Android, web compact) and a web form dialog end with one Pocket primary button (D31, [Bottom sheets](system-components.md#bottom-sheets), [Dialogs](system-components.md#dialogs)). So a confirmation that needs a field (_Écris SUPPRIMER pour confirmer_) is never an `AlertDialog` on Android: it is a form sheet with Pocket's field and one primary button, as Android's sign-out with unsent changes or on the data home (_Phase 7, decided 15 December on the owner's delegation_, audit item 16; [settings.md](../screens/settings.md#compte-google)). The Add button has its own section ([Add button](#add-button)).
 
-_Ajouter une ligne_ at the end of a Plan group, and in setup's step 5, is a quiet text button: its icon and label are `onSurfaceVariant`, not `primary`, so that eleven of them don't outshout the figures; brand color stays for the page's one primary action ([screens/README.md](../screens/README.md#decisions), 11).
+_Ajouter une ligne_ at the end of a Plan group is a quiet text button: its icon and label are `onSurfaceVariant`, not `primary`, so that eleven of them don't outshout the figures; brand color stays for the page's one primary action ([screens/README.md](../screens/README.md#decisions), 11).
 
 Not used: elevated buttons, split buttons, connected button groups (segmented buttons cover that job), a danger pill.
 
@@ -501,13 +501,13 @@ Checkbox, radio and switch are Pocket controls on both platforms, themed in _Enc
 
 ### Checkbox
 
-|            |                                                                                                                                                                                                                                       |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Where**  | Setup's _Ce qui s’est déjà passé ce mois-ci_ step (income and dated lines that already happened, each checked or not, with an editable amount); Setup's starter groups (keep or drop each); Weekly check-in's optional balance check. |
-| **Build**  | Android `Checkbox` in a row's leading or trailing slot, the whole row toggles it. Web `<input type="checkbox">` restyled: 18px box, 2px radius, inside a 40px target.                                                                 |
-| **Tokens** | Unchecked: 2dp `onSurfaceVariant` border on `pocket.field`. Checked: `primary` fill, `onPrimary` check. Error: `error` border (and fill when checked). Disabled: `onSurface` 38%.                                                     |
-| **States** | Hover 8% circular state layer (40dp), focus 10% + ring (web, circular), pressed 10%; the box fills and the check draws in with `spring.effects.default` ([Checkbox](../06-motion-haptics.md#touch-reactions)).                        |
-| **A11y**   | Row is the target (min 56dp). Label is the row text. Android `accessibilityRole="checkbox"` with `accessibilityState.checked`: TalkBack "case cochée / non cochée". Web `Space` toggles.                                              |
+|            |                                                                                                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Where**  | Setup's _Ce qui reste à venir ce mois-ci_ step (the dated lines still to come, each checked or not, with an editable amount); Weekly check-in's optional balance check.                                        |
+| **Build**  | Android `Checkbox` in a row's leading or trailing slot, the whole row toggles it. Web `<input type="checkbox">` restyled: 18px box, 2px radius, inside a 40px target.                                          |
+| **Tokens** | Unchecked: 2dp `onSurfaceVariant` border on `pocket.field`. Checked: `primary` fill, `onPrimary` check. Error: `error` border (and fill when checked). Disabled: `onSurface` 38%.                              |
+| **States** | Hover 8% circular state layer (40dp), focus 10% + ring (web, circular), pressed 10%; the box fills and the check draws in with `spring.effects.default` ([Checkbox](../06-motion-haptics.md#touch-reactions)). |
+| **A11y**   | Row is the target (min 56dp). Label is the row text. Android `accessibilityRole="checkbox"` with `accessibilityState.checked`: TalkBack "case cochée / non cochée". Web `Space` toggles.                       |
 
 No tri-state checkbox (no select-all in v1).
 

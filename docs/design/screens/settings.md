@@ -12,7 +12,7 @@ Routes: Android `/settings`, web `/settings`.
 
 - Android: the `settings` icon in Home's header.
 - Web: sidebar _Réglages_, pinned at the bottom.
-- Web, before _Premiers pas_ has begun: every other page of the app opens setup; `/settings` stays (like `/phrase` and `/pair`), so _Synchronisation_, _Appareils_ and _Compte Google_ are within reach.
+- Web, before _Premiers pas_ has begun: every other page of the app opens [the tour](setup.md#the-tour), then setup; `/settings` stays (like `/phrase` and `/pair`), so _Synchronisation_, _Appareils_ and _Compte Google_ are within reach.
 - Notification channel settings link back into the app's _Rappels_ section (Android's _Paramètres supplémentaires dans l’application_).
 
 ## Android layout
@@ -116,7 +116,7 @@ Changing the day asks once, naming the transition month: _Changer le début du m
 
 ### Starting again from today's balances
 
-In the first month of a budget set up before setup ended on [what is still to come](setup.md#step-6-what-is-still-to-come), _Budget_ has one more row, under _Début du mois_: _Repartir de tes soldes d’aujourd’hui_ / _Possible jusqu’au 4 janvier_ (the month's last day). It opens the same step as [Home's offer](home.md#starting-again-from-todays-balances), whether or not _Plus tard_ was tapped there. It goes once the month has restarted, on this device or another, was closed, or is over.
+In the first month of a budget set up before setup ended on [what is still to come](setup.md#step-4-what-is-still-to-come), _Budget_ has one more row, under _Début du mois_: _Repartir de tes soldes d’aujourd’hui_ / _Possible jusqu’au 4 janvier_ (the month's last day). It opens the same step as [Home's offer](home.md#starting-again-from-todays-balances), whether or not _Plus tard_ was tapped there. It goes once the month has restarted, on this device or another, was closed, or is over.
 
 ### Default account
 
@@ -202,6 +202,16 @@ Web has no notifications in v1 ([What runs where](../../spec/04-v1-scope.md#what
 
 While the first month can still start from today's balances, _Budget_ ends with _Repartir de tes soldes d’aujourd’hui_, _Possible jusqu’au 4 janvier_ under it, and a secondary button _Repartir_ on the right that opens `/setup/already`.
 
+## Découvrir Pocket
+
+A row under the last section, _Découvrir Pocket_ / _Le tour, et tout ce que Pocket sait faire_, opens a page of its own (`/decouvrir` on both apps; onboarding round, 28 December 2026):
+
+- _Refaire le tour_ first, which plays [the tour](setup.md#the-tour) again and stores nothing in the budget.
+- Then every feature under _Prévoir_, _Noter_, _Voir_, _Faire le point_, _Garder_. A row opens the real place; one whose place isn't there yet doesn't press.
+- What was already tried on this device is in ink, the rest in pencil, the app's own code for real and planned. No count, no percentage, nothing to complete.
+
+Copy: [09-content.md § Découvrir Pocket](../09-content.md#découvrir-pocket).
+
 ## Content hierarchy
 
 Sections in the order they're needed: budget behavior first (rare but important), reminders (set once), sync and security (set once, checked now and then), data (occasional), the account. No section is bigger than another.
@@ -226,7 +236,7 @@ Sections in the order they're needed: budget behavior first (rare but important)
 | Target                                                             | Gesture       | Result                                                                                                                |
 | ------------------------------------------------------------------ | ------------- | --------------------------------------------------------------------------------------------------------------------- |
 | _Début du mois_                                                    | Tap           | Start-day sheet, then the confirm dialog on save.                                                                     |
-| _Repartir de tes soldes d’aujourd’hui_                             | Tap           | [Setup’s last step](setup.md#step-6-what-is-still-to-come), opened for a restart; back returns here.                  |
+| _Repartir de tes soldes d’aujourd’hui_                             | Tap           | [Setup’s last step](setup.md#step-4-what-is-still-to-come), opened for a restart; back returns here.                  |
 | _Compte par défaut_                                                | Tap           | Account select.                                                                                                       |
 | Reminder switch                                                    | Tap           | On / off (`TOGGLE_ON` / `TOGGLE_OFF`); schedules or cancels the local notification.                                   |
 | Reminder row                                                       | Tap           | Time picker (and day select for the check-in).                                                                        |

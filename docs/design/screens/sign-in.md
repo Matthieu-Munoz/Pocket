@@ -18,14 +18,14 @@ Routes: web `/connexion` (public, with `?next=<path>` and `?expired=1`) and `/co
 
 Where sign-in leads:
 
-| Case                                                  | Next                                                                                                                                                                                                                                                                                      |
-| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| New Pocket, Android                                   | [First run](#first-run-where-the-budget-lives), then _Premiers pas_ ([setup.md](setup.md)). With sync on, the 12 words are made at once and shown on one screen, _C’est noté_ or _Plus tard_, before _Premiers pas_; after _Plus tard_ they wait on Home's banner. They never block setup |
-| New Pocket, web                                       | _Premiers pas_. No choice: the web is always synced                                                                                                                                                                                                                                       |
-| Known device with its key                             | Back to `next` (web) or Home                                                                                                                                                                                                                                                              |
-| Existing Pocket, sync on, a device without the key    | _Ajoute cet appareil à ton Pocket_ ([pairing.md](pairing.md))                                                                                                                                                                                                                             |
-| Existing Pocket, sync off, the data home is elsewhere | _Tes données sont sur un autre appareil_ ([sync.md](sync.md#the-data-home-screen))                                                                                                                                                                                                        |
-| The owner's upgrade (Phase 6 APK replaced)            | [The owner's migration](#the-owners-migration), _Continuer_, then the 12 words, _C’est noté_ or _Plus tard_ ([recovery-phrase.md](recovery-phrase.md))                                                                                                                                    |
+| Case                                                  | Next                                                                                                                                                                                                                                                                                           |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New Pocket, Android                                   | [First run](#first-run-where-the-budget-lives), then [the tour](setup.md#the-tour) and _Premiers pas_. With sync on, the 12 words are made at once and shown on one screen, _C’est noté_ or _Plus tard_, before the tour; after _Plus tard_ they wait on Home's banner. They never block setup |
+| New Pocket, web                                       | [The tour](setup.md#the-tour), then _Premiers pas_. No choice: the web is always synced                                                                                                                                                                                                        |
+| Known device with its key                             | Back to `next` (web) or Home                                                                                                                                                                                                                                                                   |
+| Existing Pocket, sync on, a device without the key    | _Ajoute cet appareil à ton Pocket_ ([pairing.md](pairing.md))                                                                                                                                                                                                                                  |
+| Existing Pocket, sync off, the data home is elsewhere | _Tes données sont sur un autre appareil_ ([sync.md](sync.md#the-data-home-screen))                                                                                                                                                                                                             |
+| The owner's upgrade (Phase 6 APK replaced)            | [The owner's migration](#the-owners-migration), _Continuer_, then the 12 words, _C’est noté_ or _Plus tard_ ([recovery-phrase.md](recovery-phrase.md))                                                                                                                                         |
 
 ## Web layout
 
@@ -56,7 +56,7 @@ The same card content on a full-screen brand surface, without the card: mark and
 
 ## First run: where the budget lives
 
-Android only, once, after the first sign-in of a new Pocket and before _Premiers pas_ ([design decision 7](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#63-the-first-device)).
+Android only, once, after the first sign-in of a new Pocket and before [the tour](setup.md#the-tour) ([design decision 7](../../superpowers/specs/2026-12-11-local-first-e2ee-design.md#63-the-first-device)).
 
 ```
 ┌──────────────────────────────────────────┐
@@ -128,14 +128,14 @@ One Google account per installed app: signing in with another account on a phone
 
 ## Interactions
 
-| Target                    | Gesture | Result                                                              |
-| ------------------------- | ------- | ------------------------------------------------------------------- |
-| _Continuer avec Google_   | Tap     | Google sign-in; then the next screen from the table above.          |
-| _Confidentialité_         | Tap     | `/confidentialite` (web; Android opens it in the browser).          |
-| A choice card (first run) | Tap     | Selects it.                                                         |
-| _Continuer_ (first run)   | Tap     | Makes the key (and the 12 words with sync on), then _Premiers pas_. |
-| _Réessayer_ (migration)   | Tap     | Runs the three steps again from the first.                          |
-| _Continuer_ (migration)   | Tap     | The 12 words.                                                       |
+| Target                    | Gesture | Result                                                        |
+| ------------------------- | ------- | ------------------------------------------------------------- |
+| _Continuer avec Google_   | Tap     | Google sign-in; then the next screen from the table above.    |
+| _Confidentialité_         | Tap     | `/confidentialite` (web; Android opens it in the browser).    |
+| A choice card (first run) | Tap     | Selects it.                                                   |
+| _Continuer_ (first run)   | Tap     | Makes the key (and the 12 words with sync on), then the tour. |
+| _Réessayer_ (migration)   | Tap     | Runs the three steps again from the first.                    |
+| _Continuer_ (migration)   | Tap     | The 12 words.                                                 |
 
 ## Accessibility
 

@@ -34,7 +34,7 @@ Monday to Sunday (French convention). Weeks are used for weekly lines and the we
 
 ### Group
 
-A named set of lines with an icon and a colour: _Housing, Transport, Subscriptions, Going out, Pets…_ One level only: groups don't contain groups. Setup suggests ten starter groups, inspired by the old Notion tags and fixed in the design ([Group colours](../design/02-color.md#group-colors)): Logement, Courses, Transport, Abonnements, Sorties, Santé, Animaux, Cadeaux, Épargne, Revenus. Lines are always created by hand.
+A named set of lines with an icon and a colour: _Housing, Transport, Subscriptions, Going out, Pets…_ One level only: groups don't contain groups. Setup makes ten starter groups with the first line, inspired by the old Notion tags and fixed in the design ([Group colours](../design/02-color.md#group-colors)): Logement, Courses, Transport, Abonnements, Sorties, Santé, Animaux, Cadeaux, Épargne, Revenus. Lines are always created by hand; setup offers the usual ones by name (_Salaire_, _Loyer_…), never with an amount.
 
 ### Line
 
