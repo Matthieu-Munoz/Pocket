@@ -3810,7 +3810,7 @@
       "controls.row.remove"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "activity",
     "digest": "8adb658a109ceec6c1483b1373dcef5859137ea72cffe70257613fbdddf662f7"
   },
@@ -3985,7 +3985,7 @@
       "plan.lines.show-not-started"
     ],
     "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched. _Voir_ opens a line as its row does.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
     "digest": "b15be3e9f7915238acf0c226f54dd1472cf9ce527663d3a165635219782a8194"
   },
@@ -4719,7 +4719,7 @@
       "controls.value.update"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "accounts",
     "digest": "abb269d556357ba5ca2ac50f6f97de949707cd275672ae532e3fd8c8231d259b"
   },
@@ -4825,7 +4825,7 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
     "reason": "The discovery slip is one more slip of Comptes' stack (Home's SlipStack), with its motions; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "accounts",
     "digest": "3734194c4d4c882e12217f53b28b83fc0eeda32ffbf5506d6ebddfd31a11e7bc"
   },
@@ -4851,7 +4851,7 @@
       "accounts.ink.cest-fait"
     ],
     "reason": "The discovery slip is one more slip of Comptes' stack (Home's SlipStack), with its motions; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "accounts",
     "digest": "7f20acabf06cd12dc0947687df6adfb8ba032fc920817c64f768111b5ee9f76c"
   },
@@ -4950,7 +4950,7 @@
       "activity.search.open-search-and-enter-a-query"
     ],
     "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "activity",
     "digest": "9a122e19291847ea85e8e8dcacb9cc62f5c4dffee8111ff03ac3f9d7c4e2b634"
   },
@@ -5238,7 +5238,7 @@
       "controls.message.open"
     ],
     "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "ahead",
     "digest": "3b88c8c902a3d60df2ca6a04634d76bcbc35a675258d41979b2484262c60ae8a"
   },
@@ -5287,17 +5287,17 @@
       "ahead.project.open"
     ],
     "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "ahead",
     "digest": "248aa11e7e1b4ab9d5b2cfeac17c1cab0cbe5ce02e680cfec5e5cd59fc05e7ba"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
     "ids": ["ahead.pocket.read"],
-    "reason": "Consume Escape only when the reader clears a selection. Keep the existing host treatment and keyboard focus.",
-    "evidence": "subscriptions.spec.ts in local Chromium passed the selected month Escape test including focus, retained trial and subsequent cancellation. No device or screen reader observation.",
+    "reason": "The reader says when a month was read and nothing holds it any more (key, lift, press taken by the browser). Rapports' discovery slip waits for it, so no column moves under the finger (reports.chart.select-a-month). Nothing else about the reading changes; À venir and Abonnements don't use it.",
+    "evidence": "28 Dec 2026, production build, Chromium: discovery.spec.ts with CDP touch at 390x844 on Rapports (slip and columns still while held, gone after touchEnd and touchCancel, tap), mouse and arrow key; reports.spec, ahead.spec and subscriptions.spec pass. No real phone, Safari or screen reader check; no frame probe of the moving slip.",
     "area": "ahead",
-    "digest": "57eca14a89e5c625f1792dcc8b5188216377bf5149bfe48c8ec3e25280b18c74"
+    "digest": "4b36c94b133bd4b9cf42089c02feb7a42f412ada6c67ceea31950812fd900193"
   },
   "apps/web/src/ui/ahead/year-grid.tsx": {
     "decision": "reuse",
@@ -5687,7 +5687,7 @@
       "controls.row.remove"
     ],
     "reason": "The discovery slip is one more slip of Home's stack, with its motions; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "home",
     "digest": "57a235516376c89c3c4133185fc7eda22c98a3b5346a3e783662fdab11fa63bd"
   },
@@ -5705,7 +5705,7 @@
       "home.slips.bring-forward"
     ],
     "reason": "The discovery slip is one more slip of Home's stack, with its motions; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "home",
     "digest": "93fe264937f16821ff9679b9798a44a4ce4ba37196056a50fdc83b8a15445472"
   },
@@ -5725,7 +5725,7 @@
       "home.slips.bring-forward"
     ],
     "reason": "The discovery slip is one more slip of Home's stack, with its motions; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "home",
     "digest": "d7b40880c34a083cfd36afc9403860e6549d3e7c49bd8018620b197fda9aa0a6"
   },
@@ -5797,7 +5797,7 @@
       "home.detail.open-a-row-in-the-account-recap"
     ],
     "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
     "digest": "a488f8ec2acb4b711e6c44b3b885781e47d2fdee7c12525da2893bd1b63257a6"
   },
@@ -5829,7 +5829,7 @@
       "home.pocket.turn-the-page"
     ],
     "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
     "digest": "2ad28419d976add94575405631b17268718a380060630611cecac7cff629a111"
   },
@@ -5900,7 +5900,7 @@
       "controls.message.open"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
     "digest": "ac78c2c2d2e168a1404c7f754021eee14fc7dcd59979e0edba5921e031881575"
   },
@@ -6174,7 +6174,7 @@
       "controls.save.refused"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
     "digest": "d42fa8d570fc53e8be28708af8f0fa3cb3cb21c94bb82a373aef5120fb458f7b"
   },
@@ -6230,7 +6230,7 @@
       "controls.row.receive"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
     "digest": "9e900352123e1e58043dc5045be0d13dd41801ae00d5e85485e99e85b14256fa"
   },
@@ -6327,7 +6327,7 @@
       "plan.margin.preview"
     ],
     "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
     "digest": "1b3b73495d048e78bc93bf146816202e5e88bcf2bbf606218b55744c61b7847f"
   },
@@ -6484,7 +6484,7 @@
       "sync.quiet.receive-an-automatic-date-or-list-change"
     ],
     "reason": "landOwnChange marks a slip put away as the person's own, so the stack's existing glide answers it; Home's figure takes nothing from it (kit.test.ts).",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
     "digest": "7a179f3e0f3215cb7efabb6b29abd11a6cb1d7a56611f553fd3651b4d8c6849c"
   },
@@ -6589,7 +6589,7 @@
       "reports.month.change-the-breakdown-month"
     ],
     "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "reports",
     "digest": "6dca9ea41360c5229a635b13eea4588b0c9d9ceea554973104e08fd1d7edfc0a"
   },
@@ -6600,10 +6600,10 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "reason": "Holds the discovery slip's place, its motion Home's (home.slips.put-away, receipt on ui/discover/mouth.tsx). The slip leaves once the month reader is let go, never under the finger that reads the columns.",
+    "evidence": "28 Dec 2026, production build, Chromium: discovery.spec.ts with CDP touch at 390x844 on Rapports (slip and columns still while held, gone after touchEnd and touchCancel, tap), mouse, arrow key and axe; reports.spec passes. Screenshots at 390 and 1280, light and dark, are the earlier run's, with reduced motion; the resting look is unchanged. No real phone, Safari or screen reader check; no frame probe of the moving slip.",
     "area": "reports",
-    "digest": "0fe0f09e9bfef2833b6b467fff9cf74045c27fd97df7447040baa42716dfba1d"
+    "digest": "6487aed8d0a52b45ad2036b6086b5004958f5cb0c7b912c0ec415fcac708d2ce"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
     "decision": "reuse",
@@ -6669,7 +6669,7 @@
       "controls.skeleton.give-way"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "settings",
     "digest": "a0b73cdbd41264cbda4461ab24b67349830e100b14356e3c7ae4cad818951d88"
   },
@@ -6772,7 +6772,7 @@
       "controls.row.remove"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "ahead",
     "digest": "e17bc6225deb02433d63aa9a5cc0148206ca5e99d85609038e44053e0208deaf"
   },
@@ -7303,7 +7303,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "activity",
     "digest": "95664d0de8c598ee91957410b6fc94173c6c017d8e695c826721b85413996b61"
   },
@@ -8520,7 +8520,7 @@
       "setup.tour.empty-the-example"
     ],
     "reason": "The dry figure's opacity moved to objects.css, which the tour already loads; same drawing.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "setup",
     "digest": "492a8ba2a873a6dcf419d4a0ef7a1cc9fa70b15e783db926b87a725d299db568"
   },
@@ -8787,7 +8787,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
     "digest": "e8c92d02b235c73628ddc2c683191eab0ad6c681ce9ff88b41177ed563c212ad"
   },
@@ -8800,7 +8800,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
     "digest": "5a0dfebd845454da886ecd48921af19ac9d92a00f9246df537f4c7b74cca066c"
   },
@@ -8813,7 +8813,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
     "digest": "f9782547cf80c001bf3cbf2dbdcc952b2c2ab0ad5791068f33a71c3b3f10a898"
   },
@@ -8821,7 +8821,7 @@
     "decision": "unchanged",
     "ids": ["home.arrival", "home.slips.put-away"],
     "reason": "Home before setup is still: one slip on a dry pocket, its link leaves the screen; nothing moves in place.",
-    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, finger, mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "home",
     "digest": "9d9ded4e1adef719edf792906947e9b3add92d4d6cabc603d7ae747d88bf0033"
   }

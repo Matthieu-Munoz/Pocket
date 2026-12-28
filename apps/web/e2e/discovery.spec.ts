@@ -5,7 +5,7 @@
 // its own new browser: one new slip a day.
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { Page } from "@playwright/test";
+import type { BrowserContext, Locator, Page } from "@playwright/test";
 import { DISCOVERY_FROM, type DiscoveryKey } from "@pocket/shared";
 import {
   type ExampleWorld,
@@ -94,6 +94,23 @@ const pocketTop = (page: Page) =>
       await Promise.allSettled(document.getAnimations().map((a) => a.finished));
       return Math.round(el.getBoundingClientRect().top + scrollY);
     });
+
+/** A real finger on what is read, at `x` from its start and half its height. */
+async function fingerOn(context: BrowserContext, page: Page, on: Locator) {
+  const box = await on.boundingBox();
+  if (!box) throw new Error("nothing to touch");
+  const finger = await context.newCDPSession(page);
+  const touch = (
+    type: "touchStart" | "touchMove" | "touchEnd" | "touchCancel",
+    x?: number,
+  ) =>
+    finger.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints:
+        x === undefined ? [] : [{ x: box.x + x, y: box.y + box.height / 2 }],
+    });
+  return { box, touch };
+}
 
 const PLACES = {
   home: "/",
@@ -401,15 +418,11 @@ test.describe("under a finger", () => {
     await expect(front(page, "day")).toContainText(
       "Fais glisser le doigt sur la courbe.",
     );
-    const box = await page.getByRole("slider").first().boundingBox();
-    if (!box) throw new Error("no line");
-    const finger = await context.newCDPSession(page);
-    const at = (x: number) => [{ x: box.x + x, y: box.y + box.height / 2 }];
-    const touch = (type: "touchStart" | "touchMove" | "touchEnd", x?: number) =>
-      finger.send("Input.dispatchTouchEvent", {
-        type,
-        touchPoints: x === undefined ? [] : at(x),
-      });
+    const { touch } = await fingerOn(
+      context,
+      page,
+      page.getByRole("slider").first(),
+    );
     await touch("touchStart", 40);
     for (const x of [60, 90, 130, 170]) await touch("touchMove", x);
     await page.waitForTimeout(200);
@@ -417,6 +430,39 @@ test.describe("under a finger", () => {
     await touch("touchEnd");
     await expect(front(page, "day")).toHaveCount(0);
     await kept(page, "tried").toContain("day");
+  });
+
+  for (const ends of ["touchEnd", "touchCancel"] as const)
+    test(`Rapports: nothing moves under the finger that reads the months, until its ${ends}`, async ({
+      page,
+      context,
+    }) => {
+      await page.goto("/reports");
+      await expect(front(page, "compare")).toBeVisible();
+      await pocketTop(page);
+      const months = page.getByRole("slider", { name: "Mois" });
+      const { touch, box } = await fingerOn(context, page, months);
+      await touch("touchStart", box.width * 0.9);
+      for (const at of [0.8, 0.7, 0.6, 0.5])
+        await touch("touchMove", box.width * at);
+      await expect(page).toHaveURL(/month=/);
+      // Longer than the slip takes to leave.
+      await page.waitForTimeout(700);
+      await expect(front(page, "compare")).toBeVisible();
+      expect((await months.boundingBox())?.y).toBe(box.y);
+      expect((await record(page)).tried ?? []).not.toContain("compare");
+      await touch(ends);
+      await expect(front(page, "compare")).toHaveCount(0);
+      await kept(page, "tried").toContain("compare");
+    });
+
+  test("Rapports: a month tapped puts it away", async ({ page }) => {
+    await page.goto("/reports");
+    await expect(front(page, "compare")).toBeVisible();
+    await page.getByRole("slider", { name: "Mois" }).tap();
+    await expect(page).toHaveURL(/month=/);
+    await expect(front(page, "compare")).toHaveCount(0);
+    await kept(page, "tried").toContain("compare");
   });
 });
 

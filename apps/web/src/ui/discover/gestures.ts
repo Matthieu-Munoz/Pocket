@@ -28,16 +28,5 @@ export function keepTried(...keys: readonly TriedKey[]): void {
   changeDiscovery(() => next);
 }
 
-/** The same for what is still under the finger: the pocket moves once it lifts. */
-export function keepTriedAfterPress(...keys: readonly TriedKey[]): void {
-  if (!document.querySelector(":active")) {
-    keepTried(...keys);
-    return;
-  }
-  window.addEventListener("pointerup", () => keepTried(...keys), {
-    once: true,
-  });
-}
-
 /** Plan came on the screen, setup done. */
 export const keepPlanVisit = (): void => changeDiscovery(discoveryPlanVisit);

@@ -9,7 +9,7 @@ import {
 import { useEffect, useRef } from "react";
 import { Reader } from "@/ui/ahead/month-reader";
 import { DiscoveryMouth } from "@/ui/discover/discovery-mouth";
-import { triedReading } from "@/ui/discover/tried";
+import { tried } from "@/ui/discover/tried";
 import { percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { SinglePocket } from "@/ui/objects/pocket-frame";
@@ -40,10 +40,7 @@ export function ReportsPocket({
   const { columns, reading } = view;
   const at = reading ? columns.findIndex((c) => c.month === reading) : -1;
   const index = at < 0 ? null : at;
-  const read = (i: number) => {
-    onRead(columns[i]?.month ?? null);
-    triedReading("compare");
-  };
+  const read = (i: number) => onRead(columns[i]?.month ?? null);
   const back = () => {
     onRead(null);
     reader.current?.focus({ preventScroll: true });
@@ -97,6 +94,8 @@ export function ReportsPocket({
           index={index}
           value={words.value}
           onRead={read}
+          // Its slip leaves the mouth then: no column moves under a finger.
+          onDone={() => tried("compare")}
           clear={index === null ? undefined : back}
           className="mt-3.5"
         >
