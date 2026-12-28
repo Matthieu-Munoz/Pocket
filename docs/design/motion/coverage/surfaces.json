@@ -2892,7 +2892,7 @@
     "digest": "4a20013108b2c3ba105ffcecf0c9194da8f2ff78fbb84ac2c08ccf98400dbd87"
   },
   "apps/mobile/src/ui/settings/SettingsScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.dialog.confirm-the-changed-start-day",
@@ -2913,10 +2913,10 @@
       "controls.value.update",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "The question is held by the screen while its sections come back; same rows, same sheet",
-    "evidence": "account-question.test.tsx, AccountSection.test.tsx, settings-haptics.test.tsx. Not run on a device.",
+    "reason": "One more row, with the arrival and the press of the others.",
+    "evidence": "DiscoverScreen.test, places.test and SettingsScreen.test on recorded hosts. No emulator, TalkBack or phone check yet, the phase session runs them.",
     "area": "settings",
-    "digest": "0aa61a44d57642f6847e6857965aaa3c718942ba30e18321949770f6af709094"
+    "digest": "77c286e7c7b57780650c94bb8029ce98089afcd55a86af72f3966e8a3ea1dd68"
   },
   "apps/mobile/src/ui/settings/StartDaySheet.tsx": {
     "decision": "extend",
@@ -8608,5 +8608,140 @@
     "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
     "area": "setup",
     "digest": "c817c596236c9f41a1a20cf7f409454123f6f4ac3eaf749447a2e892ee1378ce"
+  },
+  "apps/mobile/src/ui/tour/PaySlip.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.tour.put-the-pay-in-the-pocket"],
+    "reason": "The approved pay slip: follows the finger, goes in past 38 dp or on a tap with one segment tick, else back.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "ddc5337d1efe020c3a1f59cd2171c5dd10c4e90bc4a4b0ceda9c3fb32a1c78b2"
+  },
+  "apps/mobile/src/ui/tour/PlanLines.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture"
+    ],
+    "reason": "The approved marker under the finger, the lines arriving under the pocket, and the two that leave upwards.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "818c3bddb9fcc544bcda9ad1498f57d850e252c387a4a49e6f06fbce5cb6efc2"
+  },
+  "apps/mobile/src/ui/tour/TourFigure.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved count of the pocket's figure and its yellow stroke, drawn then dried.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "855671303ab0bdaf2e3e306e26061eae426010d0bcb9dceb4b60f0ed9ea4a5f3"
+  },
+  "apps/mobile/src/ui/tour/Shade.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.tour.go-to-another-gesture"],
+    "reason": "A segment made or a month reached fades in place; at once with animations removed.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "0230d09767fe1f2da478c50aad74590217d5ccc80a572f869e3837b30870117e"
+  },
+  "apps/mobile/src/ui/tour/TourMonths.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.tour.go-to-another-gesture"],
+    "reason": "The months and the trip's pocket follow the finger on the app's standard spring; nothing plays by itself.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "c9deef092e88c7d4f2be2c14fc15b2f86a867305fd5c525406e9f27e0437965b"
+  },
+  "apps/mobile/src/ui/tour/NoteSheet.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "The app's own sheets and keys; the answer changes at once and is said once it settles.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "73c4f1a6912f9f559fc7988c2edd75bfec534452780fce9275c654be33730ee4"
+  },
+  "apps/mobile/src/ui/tour/TestSheet.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.result.update"],
+    "reason": "The app's own sheets and keys; the answer changes at once and is said once it settles.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "fef05b46d58cbee926f957440b03f11b5c173b9e82d6bbc200b9deaf3122672f"
+  },
+  "apps/mobile/src/app/tour.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "Each opening is a new screen, its first gesture at rest; the approved tour motions are untouched.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "614ea2298e19d27ed00a56ec7ef6b0446e10a48b7b6b2afa525a0dba83cf35bf"
+  },
+  "apps/mobile/src/ui/tour/TourRoute.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "Each opening is a new screen, its first gesture at rest; the approved tour motions are untouched.",
+    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "setup",
+    "digest": "d5cf0d1cdaf3eda581775a107c095b45f2241ae9447d8ba12ab039e2001522a6"
+  },
+  "apps/mobile/src/app/decouvrir.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "A list of links in ink or pencil: the app's own arrival and press, nothing else moves.",
+    "evidence": "DiscoverScreen.test, places.test and SettingsScreen.test on recorded hosts. No emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "settings",
+    "digest": "5f04c0da997325dc94b86e520df50e507b9952dae6072cdc82f526458bb8e054"
+  },
+  "apps/mobile/src/ui/discover/DiscoverScreen.tsx": {
+    "decision": "reuse",
+    "ids": ["controls.arrival.open-a-new-destination"],
+    "reason": "A list of links in ink or pencil: the app's own arrival and press, nothing else moves.",
+    "evidence": "DiscoverScreen.test, places.test and SettingsScreen.test on recorded hosts. No emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "settings",
+    "digest": "93a05a527cbaeb58c6a2ba68280425a4165fcb0b23bd5ab36be3a9153eab11d7"
+  },
+  "apps/mobile/src/ui/tour/SpendingLines.tsx": {
+    "decision": "reuse",
+    "ids": ["home.bar.record-spending-against-a-line"],
+    "reason": "Home's level and hatch on the example's two lines, the person's own change.",
+    "evidence": "TourScreen.test (touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "controls",
+    "digest": "b521bc25ec8d630b0a11c0a2b560a18936009df3a123d709e233e9a1982570ed"
+  },
+  "apps/mobile/src/ui/tour/TourLine.tsx": {
+    "decision": "reuse",
+    "ids": ["home.bar.record-spending-against-a-line"],
+    "reason": "Home's level and hatch on the example's two lines, the person's own change.",
+    "evidence": "TourScreen.test (touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "controls",
+    "digest": "aa223fa25c8c4436f322e330795838bf242583589f47d1eea94e1062343c2408"
+  },
+  "apps/mobile/src/ui/tour/TourScreen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example",
+      "navigation.add.second-action"
+    ],
+    "reason": "The approved tour motions on token springs; Add's shortcut, the sheets and the buttons keep the app's own.",
+    "evidence": "TourScreen.test (touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "area": "controls",
+    "digest": "c12b20a43fc97ace1613198561b81131ad830eeadc952ef97023badeec181fb6"
   }
 }

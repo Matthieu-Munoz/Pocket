@@ -1,9 +1,11 @@
 // Where setup's routes go (setup.md § Entry points, plan 2026-12-09 § Wave
-// 3a decisions): launch opens setup only at the start-day step; an unknown
-// step goes to the resume step; a finished setup is never shown
+// 3a decisions): launch opens the tour, then setup, only at the start-day step;
+// an unknown step goes to the resume step; a finished setup is never shown
 // again, save its last step to start the first month again (owner round 4).
 import {
   addMonths,
+  type DiscoveryRecord,
+  firstRunScreen,
   type IsoDate,
   type MonthStartRule,
   monthOf,
@@ -13,7 +15,6 @@ import {
 } from "@pocket/shared";
 import {
   finishLaterPatch,
-  launchRedirect,
   parseStep,
   resumeStep,
   SETUP_PHASE_STEPS,
@@ -39,8 +40,11 @@ export function setupStateOf(
 /** The route the app opens on launch, or null to stay on the tabs. */
 export function launchTarget(
   settings: Pick<Settings, "setupStep" | "setupDoneAt">,
-): string | null {
-  return launchRedirect(setupStateOf(settings));
+  record: Pick<DiscoveryRecord, "tour">,
+) {
+  const next = firstRunScreen(setupStateOf(settings), record);
+  if (next === null) return null;
+  return next === "tour" ? "/tour" : "/setup/start-day";
 }
 
 export type StepGuard = { show: SetupPhaseStep } | { redirect: string };
