@@ -15,6 +15,7 @@ Nothing here ships: no app may import from this folder, and Biome doesn't check 
 | Clôture             | Clôture de novembre, and the closed month | [cloture-point/index.html](cloture-point/index.html) | [phone](cloture-point/shots/phone-1.jpg), [desktop](cloture-point/shots/desktop.jpg)                                         | Locked by the owner on 17 December 2026 |
 | Point de la semaine | Point de la semaine                       | [cloture-point/index.html](cloture-point/index.html) | [phone](cloture-point/shots/phone-2.jpg), [desktop](cloture-point/shots/desktop.jpg)                                         | Locked by the owner on 17 December 2026 |
 | Abonnements         | Abonnements                               | [abonnements/index.html](abonnements/index.html)     | [phone 1](abonnements/shots/phone-1.jpg), [phone 2](abonnements/shots/phone-2.jpg), [desktop](abonnements/shots/desktop.jpg) | Locked by the owner on 17 December 2026 |
+| Découverte | The first-run tour, setup in four steps, _Découvrir Pocket_ | [decouverte/index.html](decouverte/index.html) | [tour](decouverte/shots/phone-1.jpg), [tour and plan](decouverte/shots/phone-2.jpg), [setup and after](decouverte/shots/phone-3.jpg), [desktop](decouverte/shots/desktop.jpg) | Locked by the owner on 28 December 2026 |
 
 **Locked** means: build it as it is, and don't redesign it unless the owner asks. When a screen's doc in [screens/](../screens/) or its spec says something else, the doc wins if it is newer than the lock, because it also covers what the prototype never showed. Report any other disagreement instead of choosing.
 
@@ -266,6 +267,12 @@ Not drawn: one that repeats every few months, one that starts later. The doc's r
 
 The owner approved inline subscription expansion and the trial countdown with yellow savings on web and Android, including immediate reduced-motion updates. Both pockets share the approved month reader. See the [implementation review](../motion/references/outlook-redesign.md).
 
+<a id="decouverte"></a>
+
+## Découverte: what was locked
+
+Five gestures on an example month, then setup in four steps, then one slip at a time on each screen. Decisions, copy, rules and lanes are in the [onboarding design](../../superpowers/specs/2026-12-28-onboarding-design.md). The owner locked it on 28 December 2026 on its first version, with its five new motions on web and Android, reduced motion included, and knowing the three earlier decisions it changes: Home's "no separate tour", the six-step setup, and line names always typed by hand. The slips on the other screens are drawn, not playable: the design has their rules.
+
 ## Change or check one
 
 `index.html` is generated. Edit the parts beside it (`app.js` holds the example data, the wording and the behaviour), then run:
@@ -302,6 +309,10 @@ sh docs/design/prototypes/cloture-point/build.sh
 sh docs/design/prototypes/abonnements/build.sh
 ```
 
+```bash
+sh docs/design/prototypes/decouverte/build.sh
+```
+
 The checks drive Chrome through the repo's Playwright (`pnpm install` first). Run them with `node` from a scratch folder, because they write their screenshots where they run.
 
 | Check                                | What it plays                                                                                                                                                                                              |
@@ -322,6 +333,7 @@ The checks drive Chrome through the repo's Playwright (`pnpm install` first). Ru
 | `cloture-point/checks/widths.mjs`    | Every situation from 320 to 1440 px, phone and computer                                                                                                                                                    |
 | `abonnements/checks/behaviour.mjs`   | Totals against the Abonnements doc, months adding up, reading a month by mouse and keys, trying without, stopping now or later, prices, adding one, undo                                                   |
 | `abonnements/checks/widths.mjs`      | Every situation from 320 to 1440 px, phone and computer                                                                                                                                                    |
+| `decouverte/checks/behaviour.mjs` | The five gestures by drag, tap and keyboard, going over the plan, setup's sums, widths from 320 to 1440 px |
 | `*/checks/shots.mjs`                 | Screenshots of every state (`d` for dark)                                                                                                                                                                  |
 
 ## Known limits
