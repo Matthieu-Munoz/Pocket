@@ -47,6 +47,8 @@ describe("the screen's own moves", () => {
     await rest();
     const closed = await plays(
       click("[data-plan-detail] button", "arrow_back"),
+      40,
+      list,
     );
     expect(slides(on(closed, list))[0]).toContain("calc(-1 *");
     expect(

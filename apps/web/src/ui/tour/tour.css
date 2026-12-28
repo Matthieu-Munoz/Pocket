@@ -198,14 +198,8 @@
   }
 
   /* Nothing in the pocket: no stroke, the 0 in the pocket's own white. */
-  [data-figure="dry"] {
-    & .obj-stroke {
-      scale: 0 1;
-    }
-
-    & .obj-figure-text {
-      opacity: 0.55;
-    }
+  [data-figure="dry"] .obj-stroke {
+    scale: 0 1;
   }
 
   .tour .obj-stroke {

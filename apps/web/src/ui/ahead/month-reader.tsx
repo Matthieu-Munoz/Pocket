@@ -15,6 +15,7 @@ export function Reader({
   index,
   value,
   onRead,
+  onDone,
   clear,
   all = false,
   children,
@@ -28,6 +29,9 @@ export function Reader({
   index: number | null;
   value: string;
   onRead: (i: number) => void;
+  /** A month was read and nothing holds the reader any more: a key, or the
+   * finger or button that read it, lifted or taken by the browser. */
+  onDone?: () => void;
   /** Back to where the reader rests: the month read again, Escape. */
   clear?: () => void;
   /** Rapports: a place past the last month reads all of them (`clear`). */
@@ -75,7 +79,10 @@ export function Reader({
         if (to === undefined) return;
         e.preventDefault();
         if (to === null) clear?.();
-        else onRead(to);
+        else {
+          onRead(to);
+          onDone?.();
+        }
       }}
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
@@ -110,6 +117,7 @@ export function Reader({
         if (typeof to === "number") onRead(to);
       }}
       onPointerCancel={() => {
+        if (drag.current?.moved) onDone?.();
         drag.current = null;
       }}
       onPointerUp={(e) => {
@@ -124,7 +132,10 @@ export function Reader({
           all,
         });
         if (to === "clear") clear?.();
-        else if (to !== undefined) onRead(to);
+        else {
+          if (to !== undefined) onRead(to);
+          onDone?.();
+        }
       }}
     >
       {children}

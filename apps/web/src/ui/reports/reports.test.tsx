@@ -22,7 +22,11 @@ const none = () => {};
 const plain = (html: string) => html.replace(/[  ]/g, " ");
 
 const pocket = (view: RapportsView) =>
-  plain(renderToStaticMarkup(<ReportsPocket view={view} onRead={none} />));
+  plain(
+    renderToStaticMarkup(
+      <ReportsPocket view={view} today={W.today} onRead={none} />,
+    ),
+  );
 const where = (view: RapportsView, open: "everyday" | null = null) =>
   plain(
     renderToStaticMarkup(

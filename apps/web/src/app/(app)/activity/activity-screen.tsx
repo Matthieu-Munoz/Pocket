@@ -53,6 +53,7 @@ import {
 } from "@/ui/activity/use-operation-menu";
 import { addHref } from "@/ui/add/add-href";
 import { HomeHeader } from "@/ui/bars/month-header";
+import { tried } from "@/ui/discover/tried";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
 import { neighbourAfterRemoval, nextRowId } from "@/ui/plan/list-nav";
 import { placeKey } from "@/ui/pocket/address";
@@ -225,6 +226,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
     if (q === applied.current || latest.tx) return;
     const timer = setTimeout(() => {
       applied.current = q;
+      if (q) tried("search");
       go({ ...EMPTY_QUERY, month: latest.month, q }, true);
       window.scrollTo(0, 0);
     }, SEARCH_DELAY);
@@ -238,6 +240,7 @@ export function ActivityScreen({ query, data }: ActivityScreenProps) {
         return;
       }
       const focus = !key || key === latest.focus ? undefined : key;
+      if (data.pocket.segments.some((s) => s.key === focus)) tried("colour");
       // A line's month (a figure's link) left: the month, as it is.
       if (!focus && isLineMonth(latest))
         go({ ...EMPTY_QUERY, month: latest.month });

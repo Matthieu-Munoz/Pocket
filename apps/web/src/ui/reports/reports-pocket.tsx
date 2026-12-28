@@ -2,11 +2,14 @@
 import {
   REPORTS_COPY as C,
   capitalize,
+  type IsoDate,
   type MonthKey,
   type RapportsView,
 } from "@pocket/shared";
 import { useEffect, useRef } from "react";
 import { Reader } from "@/ui/ahead/month-reader";
+import { DiscoveryMouth } from "@/ui/discover/discovery-mouth";
+import { tried } from "@/ui/discover/tried";
 import { percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { SinglePocket } from "@/ui/objects/pocket-frame";
@@ -25,9 +28,11 @@ import { closeUrl, columnLabels, monthWord, pocketWords } from "./reports-view";
  */
 export function ReportsPocket({
   view,
+  today,
   onRead,
 }: {
   view: RapportsView;
+  today: IsoDate;
   onRead: (month: MonthKey | null) => void;
 }) {
   const words = pocketWords(view);
@@ -65,7 +70,9 @@ export function ReportsPocket({
         {C.close}
       </Button>
     </div>
-  ) : null;
+  ) : (
+    <DiscoveryMouth screen="reports" today={today} />
+  );
   return (
     <SinglePocket slips={slip}>
       {/* The lock's pocket closes 34px under its key. */}
@@ -87,6 +94,8 @@ export function ReportsPocket({
           index={index}
           value={words.value}
           onRead={read}
+          // Its slip leaves the mouth then: no column moves under a finger.
+          onDone={() => tried("compare")}
           clear={index === null ? undefined : back}
           className="mt-3.5"
         >

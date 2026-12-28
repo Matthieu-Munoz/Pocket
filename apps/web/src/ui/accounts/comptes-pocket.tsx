@@ -3,35 +3,56 @@
 import {
   type ComptesView,
   COMPTES_COPY as copy,
+  type DiscoveryKey,
+  type DiscoverySlip,
+  discoveryUnderstood,
   type Id,
   OBJECTS_COPY,
+  stackSlips,
 } from "@pocket/shared";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useSlipSheet } from "@/ui/discover/slip-sheet";
+import { useDiscoverySlip } from "@/ui/discover/use-discovery-slip";
 // Not from the index: it would bring every object's code to the first load.
 import { PocketAccountRows } from "@/ui/objects/pocket-account-row";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { ObjectSheet } from "@/ui/objects/sheet";
 import { SlipList, SlipStack } from "@/ui/objects/slip-stack";
+import { useLocalToday } from "@/ui/plan/local-data";
 import { Button } from "@/ui/system/button";
+import { useMedia } from "@/ui/system/use-compact";
 import { AccountDayReader } from "./account-day-reader";
 import { accountHref } from "./account-href";
 import styles from "./comptes-pocket.module.css";
 import type { ComptesPocketProps } from "./comptes-screen";
 import type { PendingAction } from "./pending-write";
 
-type Slip = ComptesView["slips"]["all"][number];
+type ToDo = ComptesView["slips"]["all"][number];
+/** What waits, then a discovery slip. */
+type Slip = ToDo | DiscoverySlip;
+
+const tall = (slip: Slip) => slip.key === "discovery";
 
 const warningHref = (slip: Slip) =>
   slip.key === "low" ? accountHref(slip.accountId) : undefined;
 
 export function slipActions(
-  { onPending, onSheet }: Pick<ComptesPocketProps, "onPending" | "onSheet">,
+  {
+    onPending,
+    onSheet,
+    onCreatePot,
+  }: Pick<ComptesPocketProps, "onPending" | "onSheet" | "onCreatePot">,
   open: (id: Id) => void,
+  discovery?: {
+    putAway: (key: DiscoveryKey) => void;
+    more: (slip: DiscoverySlip) => Promise<"ignore" | undefined>;
+  },
 ) {
   return {
     more(slip: Slip) {
+      if (slip.key === "discovery") return discovery?.more(slip);
       if (slip.key === "low") {
         open(slip.accountId);
         return;
@@ -45,6 +66,16 @@ export function slipActions(
       );
     },
     act(slip: Slip) {
+      if (slip.key === "discovery") {
+        const { slip: key } = slip.action;
+        // The slip of a pot stays until there is one.
+        if (!discoveryUnderstood(key)) {
+          onCreatePot();
+          return undefined;
+        }
+        discovery?.putAway(key);
+        return Promise.resolve(true);
+      }
       if (slip.key === "transfer")
         return onPending(slip.action.id, "done", slip).then(() => true);
       if (slip.action.kind === "account") open(slip.action.id);
@@ -63,18 +94,34 @@ export function ComptesPocket(props: ComptesPocketProps) {
   const router = useRouter();
   const [showAll, setShowAll] = useState(false);
   const [held, setHeld] = useState<Slip[] | null>(null);
-  const all = held ?? view.slips.all;
+  const front = useRef<HTMLDivElement>(null);
+  const discovery = useDiscoverySlip({
+    screen: "accounts",
+    today: useLocalToday(),
+    mouse: useMedia("(hover: hover) and (pointer: fine)"),
+    waiting: view.slips.all,
+    within: front,
+  });
+  const review = useSlipSheet(discovery.putAway);
+  const waiting = useMemo<Slip[]>(
+    () =>
+      discovery.slip ? [...view.slips.all, discovery.slip] : view.slips.all,
+    [view.slips.all, discovery.slip],
+  );
+  const all = held ?? waiting;
   function waitForList<T>(answer: Promise<T> | undefined) {
     if (!answer) return;
     setHeld(all);
     return answer.finally(() => setHeld(null));
   }
-  const front = useRef<HTMLDivElement>(null);
   const account = useRef<HTMLAnchorElement>(null);
   const create = useRef<HTMLButtonElement>(null);
   const focusNext = lead ? account : create;
   const open = (id: Id) => router.push(accountHref(id));
-  const actions = slipActions(props, open);
+  const actions = slipActions(props, open, {
+    putAway: (key) => discovery.putAway?.(key),
+    more: review.more,
+  });
 
   // A new direct request takes precedence over a previously raised slip.
   // Do not remount on completion: the stack must finish putting it away.
@@ -92,7 +139,7 @@ export function ComptesPocket(props: ComptesPocketProps) {
     setShowAll(false);
     // The count that opened this sheet disappears at three remaining
     // slips. Restore focus to the first action, or to the pocket itself.
-    if (view.slips.rest === 0) {
+    if (stackSlips(all).rest === 0) {
       const target =
         front.current?.querySelector<HTMLElement>("[data-slip-do]");
       (target ?? focusNext.current)?.focus({ preventScroll: true });
@@ -107,6 +154,7 @@ export function ComptesPocket(props: ComptesPocketProps) {
         onAct={actions.act}
         onMore={actions.more}
         href={warningHref}
+        tall={tall}
         retry={copy.retry}
         onAll={() => setShowAll(true)}
         focusNext={focusNext}
@@ -195,12 +243,14 @@ export function ComptesPocket(props: ComptesPocketProps) {
             onMore={(slip) => waitForList(actions.more(slip))}
             href={warningHref}
             onAct={(slip) => {
-              if (slip.key === "low") setShowAll(false);
+              if (slip.key === "low" || slip.id === "discovery:pot")
+                setShowAll(false);
               return waitForList(actions.act(slip));
             }}
           />
         ) : null}
       </ObjectSheet>
+      {review.sheet}
     </>
   );
 }

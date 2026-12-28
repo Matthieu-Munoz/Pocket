@@ -3,7 +3,6 @@
 import {
   type BarAction,
   HERO_MOVE,
-  HOME_COPY,
   type HomeSlip,
   type Id,
   OBJECTS_COPY,
@@ -29,6 +28,7 @@ import { afterCloseHref } from "@/ui/activity/query";
 import { HomeHeader } from "@/ui/bars/month-header";
 import { checkInBannerTarget } from "@/ui/checkin/checkin-view";
 import { closeHref } from "@/ui/close/close-view";
+import { useDiscoverySlip } from "@/ui/discover/use-discovery-slip";
 import {
   AccountPath,
   FigureButton,
@@ -54,7 +54,6 @@ import { cx } from "@/ui/system/cx";
 import { BAR_ICON_END } from "@/ui/system/header-end";
 import { IconButton } from "@/ui/system/icon-button";
 import { sharedAxis } from "@/ui/system/shared-axis";
-import { useShownMark } from "@/ui/system/use-shown-mark";
 import type { HomeMonth } from "./home-data";
 import { useHomeDevice } from "./home-device";
 import {
@@ -64,6 +63,7 @@ import {
   type MonthSheet,
   type ReadSheet,
   useSheet,
+  type WaitingSlip,
 } from "./home-sheets";
 import {
   coverView,
@@ -111,9 +111,10 @@ function Section({
   );
 }
 
-const asks = (slip: HomeSlip) =>
+const asks = (slip: WaitingSlip) =>
   slip.action.kind === "validate" || slip.action.kind === "cover";
-const isTip = (slip: HomeSlip) => slip.key === "tip";
+const isTip = (slip: WaitingSlip) =>
+  slip.key === "tip" || slip.key === "discovery";
 
 /**
  * Home (home.md): the pocket and its slips, then the month's spending lines;
@@ -166,9 +167,20 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const { device, tipSeen, putOff } = useHomeDevice(month);
   // One object per slip and per reading: a slip saved stays away until the
   // list is read again (`stillDone`).
-  const slips = useMemo(
+  const waiting = useMemo(
     () => slipsView({ ...objects.slips, ...device }).all,
     [objects.slips, device],
+  );
+  // Behind everything there is to do, and this month only.
+  const discovery = useDiscoverySlip({
+    screen: "home",
+    today: data.today,
+    waiting,
+    off: kind !== "current",
+  });
+  const slips = useMemo<WaitingSlip[]>(
+    () => (discovery.slip ? [...waiting, discovery.slip] : waiting),
+    [waiting, discovery.slip],
   );
   const read = useSheet<ReadSheet>();
   const { open: readOpen, shown: reading, close: closeRead } = read;
@@ -219,7 +231,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
   const retrySync = useSyncRetry();
   const openSync = useOpenSyncSheet();
   /** What a slip opens to read: its own sheet, or the sync's. */
-  const readSlip = (slip: HomeSlip) => {
+  const readSlip = (slip: WaitingSlip) => {
     if (slip.more?.opens !== "unsent") {
       read.show({ kind: "slip", slip });
       return;
@@ -228,7 +240,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
     openSync?.();
   };
 
-  const act = (slip: HomeSlip): Promise<boolean> | undefined => {
+  const act = (slip: WaitingSlip): Promise<boolean> | undefined => {
     const { action } = slip;
     switch (action.kind) {
       case "validate":
@@ -261,6 +273,10 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         break;
       case "checkIn":
         leave(checkInBannerTarget(action.week).href);
+        break;
+      // _Noter_: the slip goes with the first expense.
+      case "discovery":
+        leave("/add");
         break;
     }
     return undefined;
@@ -314,10 +330,15 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       quietly(writes.skip({ lineId, month: of }));
     else void validate(lineId, of);
   };
-  const onSlip = (slip: HomeSlip, choice: SlipChoice) => {
+  const onSlip = (slip: WaitingSlip, choice: SlipChoice) => {
     if (!read.close()) return;
     const { action } = slip;
-    if (choice.kind === "later")
+    if (action.kind === "discovery")
+      writes.later(
+        choice.label,
+        discovery.putAway?.(action.slip) ?? (() => {}),
+      );
+    else if (choice.kind === "later")
       writes.later(choice.label, putOff(slip.id, choice.forGood === true));
     else if (action.kind === "validate") {
       const { lineId, month: of } = action;
@@ -335,7 +356,7 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
       const transfer = transferOf(action.id);
       if (!transfer) return;
       if (choice.kind === "amount")
-        ask.show({ kind: "amount", transfer, slip });
+        ask.show({ kind: "amount", transfer, slip: slip as HomeSlip });
       else
         quietly(
           writes.transferIgnore(transfer, data.ignored[transfer.id] ?? ""),
@@ -564,35 +585,6 @@ export function HomeScreen({ data }: { data: HomeMonth }) {
         soon={readOpen && reading?.kind === "ticket"}
         today={data.today}
         onFailed={writes.say}
-      />
-    </div>
-  );
-}
-
-/**
- * Home before setup is done (home.md § States, Empty, before setup): no Add
- * button while it shows (`data-no-add`, globals.css).
- */
-export function HomeBeforeSetup({
-  resume,
-  href,
-}: {
-  resume: boolean;
-  href: string;
-}) {
-  const page = useRef<HTMLDivElement>(null);
-  const mark = useShownMark(page, "data-no-add");
-  return (
-    <div ref={page} {...mark} className={cx(MONTH_COLUMN, "pt-10")}>
-      <h1 className="sr-only">Accueil</h1>
-      <EmptyState
-        icon="edit_note"
-        title={HOME_COPY.emptyTitle}
-        action={
-          <Button variant="primary" href={href}>
-            {resume ? HOME_COPY.resume : HOME_COPY.start}
-          </Button>
-        }
       />
     </div>
   );

@@ -13,6 +13,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/close/months-store";
 import { OneSlip, type Slip } from "@/ui/close/slip-glide";
+import { tried } from "@/ui/discover/tried";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
 import { SheetError } from "@/ui/objects/sheet-error";
@@ -97,6 +98,7 @@ export function useFutureSave() {
         body: { amount },
         requireOpen: true,
       });
+      tried("month");
       // Only over what this wrote: a change made since stays.
       const target = {
         lineId,
@@ -155,6 +157,7 @@ export function ForecastPocket({
   index,
   onRead,
   slip,
+  discovery,
   animate = false,
   scope,
 }: {
@@ -163,6 +166,8 @@ export function ForecastPocket({
   onRead: (index: number | null) => void;
   /** The one slip in its mouth; settled here, it goes down into the pocket. */
   slip?: Slip | null;
+  /** À venir's discovery slip, in its place while there is none. */
+  discovery?: ReactNode;
   animate?: boolean;
   /** What the person tries (Abonnements): the columns move when it changes. */
   scope?: string;
@@ -191,7 +196,7 @@ export function ForecastPocket({
     <OneSlip slip={slip ?? null}>
       {(slips) => (
         <Pocket
-          slips={slips}
+          slips={slips ?? discovery}
           pages={[
             {
               name: label,

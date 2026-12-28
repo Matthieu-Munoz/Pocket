@@ -13,7 +13,7 @@ import {
   type PlanSlice,
   parseMonthKey,
 } from "@pocket/shared";
-import { useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, useLayoutEffect, useRef, useState } from "react";
 import { ObjectSheet, Pocket } from "@/ui/objects";
 import { percent } from "@/ui/objects/look";
 import { TotalFigure as MarginFigure } from "@/ui/objects/total-figure";
@@ -218,6 +218,7 @@ export function BudgetPocket({
   onMonth,
   onCover,
   animate,
+  discovery,
 }: {
   board: PlanBoard;
   opening?: number;
@@ -228,6 +229,8 @@ export function BudgetPocket({
   onMonth: (month: MonthKey) => void;
   onCover: (bar: PlanBar) => void;
   animate: boolean;
+  /** The discovery slip's place, while the mouth has nothing to do in it. */
+  discovery?: ReactNode;
 }) {
   const [choosing, choose] = useState(false);
   const pocket = preview ?? board.pocket;
@@ -246,46 +249,49 @@ export function BudgetPocket({
         look={month > current ? "future" : month < current ? "past" : "current"}
         className="plan-pocket"
         slips={
-          <OwnReveal
-            show={short !== null}
-            scope={month}
-            own={animate || undefined}
-            className="plan-slip"
-          >
-            {short ? (
-              <div className="obj-slip mx-2 flex items-center justify-between gap-2">
-                <div className="min-w-0 wrap-anywhere">
-                  <p className="text-object-pane-subhead">{title}</p>
-                  <p className="text-object-detail text-pencil">
-                    {here ? (
-                      canCover ? (
-                        "Prends sur une autre ligne"
+          <>
+            <OwnReveal
+              show={short !== null}
+              scope={month}
+              own={animate || undefined}
+              className="plan-slip"
+            >
+              {short ? (
+                <div className="obj-slip mx-2 flex items-center justify-between gap-2">
+                  <div className="min-w-0 wrap-anywhere">
+                    <p className="text-object-pane-subhead">{title}</p>
+                    <p className="text-object-detail text-pencil">
+                      {here ? (
+                        canCover ? (
+                          "Prends sur une autre ligne"
+                        ) : (
+                          "Ajuste les montants de ton plan"
+                        )
                       ) : (
-                        "Ajuste les montants de ton plan"
-                      )
-                    ) : (
-                      <MoneyInText
-                        text={`Il manque ${formatMoney(-short.margin)}`}
-                      />
-                    )}
-                  </p>
+                        <MoneyInText
+                          text={`Il manque ${formatMoney(-short.margin)}`}
+                        />
+                      )}
+                    </p>
+                  </div>
+                  <Button
+                    size="object"
+                    variant="tonal"
+                    onClick={() =>
+                      here
+                        ? canCover
+                          ? choose(true)
+                          : jump("income")
+                        : onMonth(short.month)
+                    }
+                  >
+                    {here && canCover ? "Choisir" : "Voir"}
+                  </Button>
                 </div>
-                <Button
-                  size="object"
-                  variant="tonal"
-                  onClick={() =>
-                    here
-                      ? canCover
-                        ? choose(true)
-                        : jump("income")
-                      : onMonth(short.month)
-                  }
-                >
-                  {here && canCover ? "Choisir" : "Voir"}
-                </Button>
-              </div>
-            ) : null}
-          </OwnReveal>
+              ) : null}
+            </OwnReveal>
+            {board.short ? null : discovery}
+          </>
         }
         pages={[
           {

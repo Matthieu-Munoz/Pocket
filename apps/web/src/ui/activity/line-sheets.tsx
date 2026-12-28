@@ -14,6 +14,7 @@ import {
 } from "@pocket/shared";
 import { apiErrorMessage } from "@/lib/api";
 import { useBundle } from "@/local/react";
+import { tried } from "@/ui/discover/tried";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { MoveSheet } from "@/ui/plan/move-sheet";
 import { OverrideDialog } from "@/ui/plan/overrides-section";
@@ -74,6 +75,7 @@ export function LineSheets({
       month: at,
       body: { amount },
     });
+    if (amount !== 0) tried("month");
     onClose();
     done("Modification enregistrée", () =>
       putBackOverrides(run, [

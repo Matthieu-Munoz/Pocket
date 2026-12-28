@@ -14,6 +14,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { tried } from "@/ui/discover/tried";
 import { zeroLabel } from "@/ui/objects/account-path";
 import { wideSeparators } from "@/ui/pocket/money-text";
 import { cx } from "@/ui/system/cx";
@@ -29,6 +30,9 @@ import {
   resetDay,
 } from "./account-day-reader-logic";
 import { accountHref } from "./account-href";
+
+/** A mouse only crossing the line reads no day. */
+const READ_MS = 500;
 
 /**
  * _aujourd’hui_ centred under its dot, kept inside the pocket's padding
@@ -127,6 +131,16 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
     };
   }, [active, reset]);
 
+  // Kept once the reading is over: its slip leaves the mouth then, and the
+  // line never moves under what reads it.
+  useEffect(() => {
+    if (!active) return;
+    const from = performance.now();
+    return () => {
+      if (performance.now() - from >= READ_MS) tried("day");
+    };
+  }, [active]);
+
   const read = (event: PointerEvent<HTMLDivElement>, kind: DayPointer) => {
     const next = dayPointer(
       state.current,
@@ -165,7 +179,10 @@ function Reader({ lead, line, focusNext, chosen }: Props) {
   const onPointerUp = (event: PointerEvent<HTMLDivElement>) => {
     if (pointer.current !== event.pointerId) return;
     pointer.current = null;
+    // Dragged, the reading goes with the finger; tapped, the day stays.
+    const dragged = state.current.index !== null;
     read(event, "end");
+    if (dragged || state.current.index !== null) tried("day");
   };
   const cancel = (event: PointerEvent<HTMLDivElement>) => {
     if (pointer.current === event.pointerId || event.pointerType === "mouse")

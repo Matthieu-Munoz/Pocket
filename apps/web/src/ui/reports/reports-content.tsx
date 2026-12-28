@@ -5,12 +5,14 @@
 // is the page's one state, kept in `?month=`.
 import {
   REPORTS_COPY as C,
+  type IsoDate,
   type MonthKey,
   type ReportBar,
   rapportsView,
 } from "@pocket/shared";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
+import { tried } from "@/ui/discover/tried";
 import { PocketSkeleton } from "@/ui/objects/pocket-skeleton";
 import { EmptyLock } from "@/ui/pocket/empty-lock";
 import { ownChangeNow } from "@/ui/pocket/own-change";
@@ -36,18 +38,13 @@ const COLUMNS =
 
 export function ReportsContent({ month }: { month?: string }) {
   const today = useToday();
+  useEffect(() => tried("reports"), []);
   const read = useMonthsBundle(
     (s) => ({ data: reportsData(s, today) }),
     [today],
   );
   if (!read) return <ReportsSkeleton />;
-  return (
-    <Report
-      data={read.data}
-      asked={month}
-      month={today.slice(0, 7) as MonthKey}
-    />
-  );
+  return <Report data={read.data} asked={month} today={today} />;
 }
 
 type BarsAt = {
@@ -75,12 +72,11 @@ export const barsAt = (
 function Report({
   data,
   asked,
-  month,
+  today,
 }: {
   data: ReportsData | null;
   asked: string | undefined;
-  /** Today's calendar month, before any rule says the budget's. */
-  month: MonthKey;
+  today: IsoDate;
 }) {
   const wide = useMedia(WIDE);
   const months = data?.bundle.months ?? [];
@@ -104,7 +100,13 @@ function Report({
     else url.searchParams.delete("month");
     window.history.replaceState(window.history.state, "", url);
   }, []);
-  if (!data) return <EmptyLock title={C.firstReport(monthWord(month))} />;
+  // Today's calendar month, before any rule says the budget's.
+  if (!data)
+    return (
+      <EmptyLock
+        title={C.firstReport(monthWord(today.slice(0, 7) as MonthKey))}
+      />
+    );
   const view = rapportsView(months, readingOf(months, reading ?? undefined));
   if (view.firstMonth || view.closedCount === 0) {
     const waiting = view.toClose;
@@ -125,7 +127,7 @@ function Report({
       />
     );
   }
-  const pocket = <ReportsPocket view={view} onRead={read} />;
+  const pocket = <ReportsPocket view={view} today={today} onRead={read} />;
   const where = (
     <WhereBars
       data={data}

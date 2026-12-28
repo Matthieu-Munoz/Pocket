@@ -67,13 +67,39 @@ export type StoreOptions = {
    * an empty Pocket opens Premiers pas at once; `"first"`, as on a new one.
    */
   tour: "seen" | "first";
+  /**
+   * The discovery slips: `"seen"` (the default), all of them put away, so a
+   * Pocket a spec sets up itself (its first 30 days are now) has none in
+   * front of what it looks for; `"first"`, as on a new browser. A seeded
+   * world is older than the slips and has none either way.
+   */
+  slips: "seen" | "first";
 };
 
-/** In the page: the tour was seen in this browser, whatever else it keeps. */
-export function seeTour(): void {
+/**
+ * In the page: the tour was seen in this browser, and the discovery slips
+ * unless `first`, whatever else it keeps.
+ */
+export function seeTour(first = false): void {
   try {
     localStorage.getItem("pocket.discovery") ??
-      localStorage.setItem("pocket.discovery", '{"tour":true}');
+      localStorage.setItem(
+        "pocket.discovery",
+        JSON.stringify({
+          tour: true,
+          away: first
+            ? []
+            : [
+                "expense",
+                "colour",
+                "month",
+                "pot",
+                "day",
+                "project",
+                "compare",
+              ],
+        }),
+      );
   } catch {}
 }
 
@@ -103,6 +129,7 @@ export const test = base.extend<
   pocket: ["test", { option: true }],
   tips: ["seen", { option: true }],
   tour: ["seen", { option: true }],
+  slips: ["seen", { option: true }],
   // The last file's server and database go when the worker ends.
   stopServers: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern.
@@ -141,8 +168,11 @@ export const test = base.extend<
   storageState: async ({ server, account }, use) => {
     await use(sessionState(server.url, account.token));
   },
-  page: async ({ page, server, seed, account, pocket, tips, tour }, use) => {
-    if (tour === "seen") await page.addInitScript(seeTour);
+  page: async (
+    { page, server, seed, account, pocket, tips, tour, slips },
+    use,
+  ) => {
+    if (tour === "seen") await page.addInitScript(seeTour, slips === "first");
     if (tips === "seen")
       await page.addInitScript(() => {
         try {

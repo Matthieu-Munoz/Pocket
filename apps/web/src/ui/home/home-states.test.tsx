@@ -19,8 +19,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { WithLocalStore } from "@/ui/plan/local-data.testing";
 import { addressParams } from "@/ui/pocket/address";
 import { SnackbarProvider } from "@/ui/system/snackbar";
+import { HomeBeforeSetup } from "./home-before-setup";
 import { type HomeMonth, homeData, homeMonthParam } from "./home-data";
-import { HomeBeforeSetup, HomeScreen } from "./home-screen";
+import { HomeScreen } from "./home-screen";
 import { HomeFailed, HomeSkeleton } from "./home-skeleton";
 import { coverView } from "./home-view";
 import { purchaseLine } from "./purchase-test";
@@ -341,13 +342,52 @@ describe("Home without a month to show", () => {
       kind: "setup",
       resume: false,
       href: "/setup/start-day",
+      today: TODAY,
+      rules: [],
     });
     expect(at(null)).toMatchObject({ kind: "setup", resume: true });
-    const html = renderToStaticMarkup(
-      <HomeBeforeSetup resume={false} href="/setup/start-day" />,
-    );
+    // Step 1 saved: its rule names the month and its dates.
+    expect(at("accounts")).toMatchObject({
+      rules: exampleWorld.rules.map((r) => expect.objectContaining(r)),
+    });
+  });
+  it("before setup, as locked (Découverte): one slip on a dry pocket, a link, and no Add", () => {
+    const drawn = (resume: boolean) =>
+      plain(
+        renderToStaticMarkup(
+          <HomeBeforeSetup
+            data={{
+              kind: "setup",
+              resume,
+              href: "/setup/start-day",
+              today: TODAY,
+              rules: resume ? exampleWorld.rules : [],
+            }}
+          />,
+        ),
+      );
+    const html = drawn(false);
     expect(html).toContain("Prépare ton premier mois");
+    expect(html).toContain("Quatre étapes, à ton rythme.");
+    expect(html).toMatch(
+      /<a [^>]*href="\/setup\/start-day"[^>]*>(?:(?!<\/a>).)*Commencer les premiers pas/,
+    );
+    expect(html).toContain(">Commencer<");
+    expect(html).toContain("data-tip");
+    expect(html).toContain("obj-front");
+    expect(html).toContain('data-figure="dry"');
+    expect(html).not.toContain("obj-stroke");
+    expect(html).toContain("Reste à dépenser");
     expect(html).toContain("data-no-add");
+    // The calendar's month, with no dates until step 1 has said them.
+    expect(html).toContain("Décembre");
+    expect(html).not.toContain("janv.");
+    const again = drawn(true);
+    expect(again).toContain(">Reprendre<");
+    expect(again).toContain("Reprendre les premiers pas");
+    expect(again).toContain("5 déc. → 4 janv.");
+    // The full-page empty state it replaces.
+    expect(html).not.toContain("size-pocket-outline");
   });
   it("loading: the pocket and five bars, still", () => {
     const html = renderToStaticMarkup(<HomeSkeleton />);
