@@ -46,7 +46,7 @@ import {
 } from "@/local/react";
 import { LeaderSilentError } from "@/local/tabs";
 import { unsentInBrowser } from "@/local/wipe";
-import { ACCOUNT_COPY } from "@/ui/settings/account-copy";
+import { ACCOUNT_DIALOGS } from "@/ui/settings/account-dialogs-copy";
 import { SignOutDialog } from "@/ui/settings/account-section";
 import { asksToType, useStakes } from "@/ui/settings/stakes";
 import { Button, buttonClasses } from "@/ui/system/button";
@@ -332,7 +332,7 @@ function AddThisBrowser({ pocketId }: { pocketId: Id }) {
 class CopyKeptError extends Error {}
 const deletionMessage = (error: unknown) =>
   error instanceof CopyKeptError
-    ? ACCOUNT_COPY.deleteLocalFailed
+    ? ACCOUNT_DIALOGS.deleteLocalFailed
     : apiErrorMessage(error);
 
 /**

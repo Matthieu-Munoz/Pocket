@@ -100,6 +100,20 @@ export default defineConfig<WorldOptions & StoreOptions>({
       testMatch: ["open.spec.ts"],
       use: { ...chrome, world: "empty" },
     },
+    // The first-run tour, on a new Pocket and a new browser: it writes
+    // nothing, so the file's tests share the Pocket.
+    {
+      name: "tour",
+      testMatch: ["tour.spec.ts"],
+      use: {
+        ...chrome,
+        world: "empty",
+        pocket: "world",
+        today: "2026-12-05",
+        tour: "first",
+        tips: "first",
+      },
+    },
     // Premiers pas by hand, from an empty database; saves what it leaves as
     // the `plan` world.
     {
@@ -123,6 +137,7 @@ export default defineConfig<WorldOptions & StoreOptions>({
       testIgnore: [
         "open.spec.ts",
         "plan.spec.ts",
+        "tour.spec.ts",
         FIRST_MONTH,
         ...SEEDED,
         ...SEEDED_SUNDAY,

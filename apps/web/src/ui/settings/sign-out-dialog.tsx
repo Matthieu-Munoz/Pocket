@@ -26,7 +26,11 @@ import { Dialog } from "@/ui/system/dialog";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { TextField } from "@/ui/system/text-field";
-import { ACCOUNT_COPY as C, signOutUnsentLine } from "./account-copy";
+import { ACCOUNT_COPY as A } from "./account-copy";
+import {
+  ACCOUNT_DIALOGS as C,
+  signOutUnsentLine,
+} from "./account-dialogs-copy";
 import { toSignIn } from "./account-section";
 import { forgetLastRows } from "./last-rows-item";
 import { asksToType, useStakes } from "./stakes";
@@ -254,7 +258,7 @@ export function SignOutDialog({
                   kept === undefined))
             }
           >
-            {C.signOut}
+            {A.signOut}
           </Button>
         </>
       }

@@ -98,7 +98,7 @@ const entry = `
   function Settings() {
     const [data, setData] = useState(null);
     set("load", (state = "full") => setData(states[state]));
-    return h(SettingsScreen, { data, version: "1.0.0" });
+    return h(SettingsScreen, { data, version: "1.0.0", discover: null });
   }
   /** The page left, then opened again: only what the browser keeps is left. */
   function Visits() {

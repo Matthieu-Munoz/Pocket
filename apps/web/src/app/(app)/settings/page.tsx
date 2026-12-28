@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DiscoverRow } from "@/ui/settings/discover-row";
 import { SETTINGS_COPY } from "@/ui/settings/settings-copy";
 import { SettingsRoute } from "@/ui/settings/settings-screen";
 import packageJson from "../../../../package.json";
@@ -11,5 +12,7 @@ export const metadata: Metadata = { title: SETTINGS_COPY.title };
  * store.
  */
 export default function SettingsPage() {
-  return <SettingsRoute version={packageJson.version} />;
+  return (
+    <SettingsRoute version={packageJson.version} discover={<DiscoverRow />} />
+  );
 }

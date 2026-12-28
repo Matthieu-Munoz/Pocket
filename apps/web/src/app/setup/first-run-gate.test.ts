@@ -2,7 +2,8 @@ import type { LocalState } from "@pocket/shared";
 import { exampleWorld } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { describe, expect, it } from "vitest";
-import { firstRunHref } from "./first-run-gate";
+import { firstRunHref as hrefIn } from "@/ui/tour/first-run-href";
+import { isFirstRun } from "./first-run-gate";
 
 const world = stateFromWorld(exampleWorld);
 
@@ -24,6 +25,15 @@ const fresh = {
   setupStep: "start-day",
   setupDoneAt: null,
 };
+
+/** The tour was finished or skipped in this browser. */
+const SEEN = { tour: true, later: false };
+const firstRunHref = (
+  state: LocalState,
+  pulled: boolean,
+  pathname?: string,
+  device = SEEN,
+) => (isFirstRun(state, pulled, pathname) ? hrefIn(device) : null);
 
 describe("firstRunHref", () => {
   it("never opens Premiers pas on a store without settings before a pull went through (a new browser)", () => {
@@ -57,5 +67,35 @@ describe("firstRunHref", () => {
 
   it("stays on the page once setup is done", () => {
     expect(firstRunHref(world, true)).toBeNull();
+  });
+
+  it("opens the tour first, once per browser (onboarding design § Who sees what)", () => {
+    const device = { tour: false, later: false };
+    expect(firstRunHref(withSettings(null), true, "/", device)).toBe("/tour");
+    expect(firstRunHref(withSettings(fresh), true, "/plan", device)).toBe(
+      "/tour",
+    );
+    expect(firstRunHref(withSettings(null), false, "/", device)).toBeNull();
+    for (const path of ["/phrase", "/settings"])
+      expect(firstRunHref(withSettings(null), true, path, device)).toBeNull();
+  });
+
+  it("never stops a Pocket whose setup is begun or done, on a second device either", () => {
+    const device = { tour: false, later: false };
+    expect(firstRunHref(world, true, "/", device)).toBeNull();
+    expect(
+      firstRunHref(
+        withSettings({ ...fresh, setupStep: "accounts" }),
+        true,
+        "/",
+        device,
+      ),
+    ).toBeNull();
+  });
+
+  it("stays quiet for the session once Plus tard was said", () => {
+    expect(
+      firstRunHref(withSettings(null), true, "/", { tour: true, later: true }),
+    ).toBeNull();
   });
 });

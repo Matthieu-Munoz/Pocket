@@ -6,7 +6,7 @@ import type { WordsAsk } from "@/keys/use-phrase";
 import { useLocalPocketId } from "@/local/react";
 import { asideInBrowser } from "@/local/wipe";
 import { Button } from "@/ui/system/button";
-import { ACCOUNT_COPY as C } from "./account-copy";
+import { ACCOUNT_DIALOGS as C } from "./account-dialogs-copy";
 
 const ASKS: Record<WordsAsk, string> = {
   unnoted: C.wordsNotNoted,

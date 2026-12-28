@@ -38,6 +38,7 @@ import {
   startDaySpoken,
 } from "./settings-copy";
 import {
+  DATA_ANCHOR,
   DEVICES_ANCHOR,
   type DefaultChoice,
   SETTINGS_PAGE,
@@ -62,10 +63,13 @@ const loadStartDay = () => import("./start-day-dialog");
 export function SettingsScreen({
   data,
   version,
+  discover,
 }: {
   data: SettingsData | null;
   /** Pocket's version: the footer keeps it while the store's rows wait. */
   version: string;
+  /** _Découvrir Pocket_'s row (discover-row.tsx), drawn on the server. */
+  discover: ReactNode;
 }) {
   const snackbar = useSnackbar();
   const [startDayOpen, setStartDayOpen] = useState(false);
@@ -75,8 +79,8 @@ export function SettingsScreen({
     setStartDayOpen(false);
     snackbar.show(apiErrorMessage(error));
   });
-  // `/settings#appareils` (from /devices): the browser looked for it before
-  // the store's rows showed, so it comes on screen once they do.
+  // `/settings#appareils` (from /devices), `#donnees`: the browser looked for
+  // it before the store's rows showed, so it comes on screen once they do.
   const loaded = data !== null;
   const startDay = data !== null && showsStartDay(data);
   const restart = data?.restartUntil != null;
@@ -93,13 +97,14 @@ export function SettingsScreen({
     });
   }, [pocketId, loaded, startDay, restart]);
   useEffect(() => {
-    if (!loaded || window.location.hash !== `#${DEVICES_ANCHOR}`) return;
-    document.getElementById(DEVICES_ANCHOR)?.scrollIntoView();
+    if (loaded)
+      document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
   }, [loaded]);
   if (!data) {
     return (
       <SettingsFrame
         waiting
+        discover={discover}
         budget={
           <>
             <BudgetSkeleton />
@@ -116,6 +121,7 @@ export function SettingsScreen({
   const day = latestStartDay(data.rules);
   return (
     <SettingsFrame
+      discover={discover}
       budget={
         <>
           {startDay ? (
@@ -173,12 +179,14 @@ export function SettingsScreen({
  */
 function SettingsFrame({
   waiting = false,
+  discover,
   budget,
   exports,
   footer,
   children,
 }: {
   waiting?: boolean;
+  discover: ReactNode;
   budget: ReactNode;
   exports: ReactNode;
   footer: string | null;
@@ -218,7 +226,7 @@ function SettingsFrame({
           <DevicesSection />
         </Section>
 
-        <Section title={C.sections.data} list>
+        <Section title={C.sections.data} anchor={DATA_ANCHOR} list>
           <Reveal
             show
             fade
@@ -232,6 +240,8 @@ function SettingsFrame({
         <Section title={ACCOUNT_COPY.section} list>
           <AccountSection />
         </Section>
+
+        {discover}
 
         <div className="flex flex-col items-start gap-2">
           {/* The same words and button as on the sign-in card. */}
@@ -426,12 +436,18 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
  * settled (Compte Google meanwhile works). `version`: Pocket's, read on the
  * server.
  */
-export function SettingsRoute({ version }: { version: string }) {
+export function SettingsRoute({
+  version,
+  discover,
+}: {
+  version: string;
+  discover: ReactNode;
+}) {
   const today = useToday();
   const syncedAt = useStoreSelect((s) => s.sync?.lastSyncedAt ?? null);
   const data = useMonthsBundle(
     (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
     [today, version, syncedAt],
   );
-  return <SettingsScreen data={data} version={version} />;
+  return <SettingsScreen data={data} version={version} discover={discover} />;
 }
