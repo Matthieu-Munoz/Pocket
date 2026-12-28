@@ -19,6 +19,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
+import { DiscoveryMouth } from "@/ui/discover/discovery-mouth";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { PocketClose } from "@/ui/objects/pocket-close";
 import { Pocket } from "@/ui/objects/pocket-pager";
@@ -517,24 +518,40 @@ export function SpendingPocket({
         look={!data.searching && data.month < data.current ? "past" : "current"}
         slips={
           // Put away, it fades and its room closes; another month has its own.
-          <Reveal key={data.month} show={pair !== undefined} swap={pair?.key}>
-            {pair ? (
-              <Comparison
-                key={pair.key}
-                pair={pair}
-                data={data}
-                remove={remove}
-                open={open}
-                dismiss={() => {
-                  keepPair(pair.key, true);
-                  snackbar.show("Les deux sont gardés", {
-                    label: "Annuler",
-                    onAction: () => keepPair(pair.key, false),
-                  });
-                }}
+          <>
+            <Reveal key={data.month} show={pair !== undefined} swap={pair?.key}>
+              {pair ? (
+                <Comparison
+                  key={pair.key}
+                  pair={pair}
+                  data={data}
+                  remove={remove}
+                  open={open}
+                  dismiss={() => {
+                    keepPair(pair.key, true);
+                    snackbar.show("Les deux sont gardés", {
+                      label: "Annuler",
+                      onAction: () => keepPair(pair.key, false),
+                    });
+                  }}
+                />
+              ) : null}
+            </Reveal>
+            {/* The mouth holds one: what there is to do first. */}
+            {pair ? null : (
+              <DiscoveryMouth
+                screen="activity"
+                today={data.today}
+                colours={
+                  pager
+                    ? data.pocket.segments.filter(
+                        (s) => s.key !== "unplanned" && s.amount > 0,
+                      ).length
+                    : 0
+                }
               />
-            ) : null}
-          </Reveal>
+            )}
+          </>
         }
       />
     </>

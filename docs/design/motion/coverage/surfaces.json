@@ -3810,10 +3810,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "activity",
-    "digest": "3900af24e5b2ef468315f38d5b22ede0774daf13b810d14e7a30131ba3e3844c"
+    "digest": "8adb658a109ceec6c1483b1373dcef5859137ea72cffe70257613fbdddf662f7"
   },
   "apps/web/src/app/(app)/activity/page.tsx": {
     "decision": "unchanged",
@@ -3972,7 +3972,7 @@
     "digest": "09f96c47839f8c3c4f8fcd5a6fb500f71d411cd454ed806558f20d61fa7058d0"
   },
   "apps/web/src/app/(app)/plan/plan-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.menu.open-group-or-line-actions",
@@ -3985,10 +3985,10 @@
       "plan.reorder.move-a-group-up-or-down",
       "plan.lines.show-not-started"
     ],
-    "reason": "Only the address that resumes setup changed (flowStep); nothing moves differently.",
-    "evidence": "typecheck and plan e2e",
+    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched. _Voir_ opens a line as its row does.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
-    "digest": "5fb37c57f41ae8f0700b19a1205240f4bbdc2cbdc623bcf907bd7a93a909bece"
+    "digest": "b15be3e9f7915238acf0c226f54dd1472cf9ce527663d3a165635219782a8194"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4719,10 +4719,10 @@
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "controls.value.update"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "accounts",
-    "digest": "5122ccd23bbaafbb346df229c4bf4ee785f3ee96d830140378265ab61fd4cbc1"
+    "digest": "abb269d556357ba5ca2ac50f6f97de949707cd275672ae532e3fd8c8231d259b"
   },
   "apps/web/src/ui/accounts/account-sheet.module.css": {
     "decision": "unchanged",
@@ -4813,7 +4813,7 @@
     "digest": "682e6b1a6319765016d5ad3cef4774a46becfc55ce9b93b586d4f23cc8b06f2c"
   },
   "apps/web/src/ui/accounts/comptes-pocket.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "accounts.ink.cest-fait",
       "accounts.sheet.review-a-pending-transfer",
@@ -4825,10 +4825,10 @@
       "accounts.remove.ignorer-and-undo-a-transfer",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "reason": "The discovery slip is one more slip of Comptes' stack (Home's SlipStack), with its motions; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "accounts",
-    "digest": "aab81d8b290d3931a44e1e3b169642614a921688bdd0436c0abd359a8bd65aa0"
+    "digest": "3734194c4d4c882e12217f53b28b83fc0eeda32ffbf5506d6ebddfd31a11e7bc"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "unchanged",
@@ -4839,7 +4839,7 @@
     "digest": "68dc362707dee5ea4d78e545c0f6e28030b1b2552c31fd171090aae68880e11e"
   },
   "apps/web/src/ui/accounts/comptes-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.menu.open-more-actions",
@@ -4848,12 +4848,13 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.snack.undo-a-recent-change",
       "controls.arrival.open-a-new-destination",
-      "controls.message.open"
+      "controls.message.open",
+      "accounts.ink.cest-fait"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "reason": "The discovery slip is one more slip of Comptes' stack (Home's SlipStack), with its motions; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "accounts",
-    "digest": "d04a8d403fb13ef7463017b828321db13351dec3cf030a3c99fa0456abab574b"
+    "digest": "7f20acabf06cd12dc0947687df6adfb8ba032fc920817c64f768111b5ee9f76c"
   },
   "apps/web/src/ui/accounts/comptes-sections.module.css": {
     "decision": "unchanged",
@@ -4939,7 +4940,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/activity/activity-pocket.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "activity.pocket.filter",
       "activity.pocket.page",
@@ -4949,10 +4950,10 @@
       "activity.duplicate.compare",
       "activity.search.open-search-and-enter-a-query"
     ],
-    "reason": "Only the words under each row differ for a bill confirmed twice",
-    "evidence": "due-twice.test.ts, DuplicateSheet.test.tsx, activity-pocket.test.tsx",
+    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "activity",
-    "digest": "eab086e8aa1bb559f87aa73681a199417f6536b7a343d1b30faf095de1ac0c9d"
+    "digest": "9a122e19291847ea85e8e8dcacb9cc62f5c4dffee8111ff03ac3f9d7c4e2b634"
   },
   "apps/web/src/ui/activity/activity-skeleton.tsx": {
     "decision": "reuse",
@@ -5222,7 +5223,7 @@
     "digest": "abb493ecb552da49fd023ed1c34571be186564f799b4cbb72781a784e0dd1f02"
   },
   "apps/web/src/ui/ahead/ahead-content.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "controls.dependent.open",
@@ -5237,10 +5238,10 @@
       "ahead.slip.leave",
       "controls.message.open"
     ],
-    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "ahead",
-    "digest": "ed2c116eb53443a545fdecca817c50490626d379c5a4a4faea1ee45a33a2f1ce"
+    "digest": "3b88c8c902a3d60df2ca6a04634d76bcbc35a675258d41979b2484262c60ae8a"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -5275,7 +5276,7 @@
     "digest": "611941f7c8109876a6c75ab95ada3a9786572cfc048bf8cd294f80c55cf4c638"
   },
   "apps/web/src/ui/ahead/forecast.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "ahead.subscription.slip",
       "ahead.slip.leave",
@@ -5283,20 +5284,21 @@
       "ahead.amount.change-a-subscription",
       "controls.snack.undo-a-recent-change",
       "controls.details.open",
-      "controls.message.open"
+      "controls.message.open",
+      "ahead.project.open"
     ],
-    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "ahead",
-    "digest": "62ddd60796b42c0612d9a7fe115596716e66492ea89baf403d5bdc65631bc792"
+    "digest": "248aa11e7e1b4ab9d5b2cfeac17c1cab0cbe5ce02e680cfec5e5cd59fc05e7ba"
   },
   "apps/web/src/ui/ahead/month-reader.tsx": {
     "decision": "reuse",
     "ids": ["ahead.pocket.read"],
-    "reason": "Consume Escape only when the reader clears a selection. Keep the existing host treatment and keyboard focus.",
-    "evidence": "subscriptions.spec.ts in local Chromium passed the selected month Escape test including focus, retained trial and subsequent cancellation. No device or screen reader observation.",
+    "reason": "The reader says when a month was read and nothing holds it any more (key, lift, press taken by the browser). Rapports' discovery slip waits for it, so no column moves under the finger (reports.chart.select-a-month). Nothing else about the reading changes; À venir and Abonnements don't use it.",
+    "evidence": "28 Dec 2026, production build, Chromium: discovery.spec.ts with CDP touch at 390x844 on Rapports (slip and columns still while held, gone after touchEnd and touchCancel, tap), mouse and arrow key; reports.spec, ahead.spec and subscriptions.spec pass. No real phone, Safari or screen reader check; no frame probe of the moving slip.",
     "area": "ahead",
-    "digest": "57eca14a89e5c625f1792dcc8b5188216377bf5149bfe48c8ec3e25280b18c74"
+    "digest": "4b36c94b133bd4b9cf42089c02feb7a42f412ada6c67ceea31950812fd900193"
   },
   "apps/web/src/ui/ahead/year-grid.tsx": {
     "decision": "reuse",
@@ -5673,7 +5675,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/home/home-route.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "home.arrival",
       "home.pocket.turn-the-page",
@@ -5685,13 +5687,13 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The discovery slip is one more slip of Home's stack, with its motions; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "home",
-    "digest": "afd3011313be56bafab2007cc05c051c55333d4237b6ca3372847eb9f9eff99a"
+    "digest": "57a235516376c89c3c4133185fc7eda22c98a3b5346a3e783662fdab11fa63bd"
   },
   "apps/web/src/ui/home/home-screen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "home.lines.reveal-above-the-dock",
       "home.lines.open",
@@ -5700,12 +5702,13 @@
       "home.detail.follow-a-balance-breakdown-entry",
       "home.detail.open-a-row-in-the-account-recap",
       "ahead.subscription.slip",
-      "home.slips.put-away"
+      "home.slips.put-away",
+      "home.slips.bring-forward"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "The discovery slip is one more slip of Home's stack, with its motions; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "home",
-    "digest": "546b31c8e0e577ad64ce864303c90725f9a21f9fca83d39163f33933ef662311"
+    "digest": "93fe264937f16821ff9679b9798a44a4ce4ba37196056a50fdc83b8a15445472"
   },
   "apps/web/src/ui/home/home-sheets.tsx": {
     "decision": "reuse",
@@ -5719,12 +5722,13 @@
       "controls.date.open",
       "controls.dialog.close-an-edited-form",
       "home.objects.press",
-      "home.slips.put-away"
+      "home.slips.put-away",
+      "home.slips.bring-forward"
     ],
-    "reason": "The slip of a failed sync uses the deck's own movement; Réessayer syncs in place. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "home-sheets.wiring, home unit tests, e2e home and shell. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The discovery slip is one more slip of Home's stack, with its motions; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "home",
-    "digest": "71a19cbfb523e04e5853b585be2cdb6f6ded12fceb8ed28d89f64927ac66a39f"
+    "digest": "d7b40880c34a083cfd36afc9403860e6549d3e7c49bd8018620b197fda9aa0a6"
   },
   "apps/web/src/ui/home/home-skeleton.tsx": {
     "decision": "unchanged",
@@ -5786,17 +5790,17 @@
     "digest": "e7bc1653e6ec32d7016c599fd2f6345928aea18de1c851668ea5815b9f70508f"
   },
   "apps/web/src/ui/objects/figure.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "home.objects.press",
       "home.lines.open",
       "home.detail.follow-a-balance-breakdown-entry",
       "home.detail.open-a-row-in-the-account-recap"
     ],
-    "reason": "What Home already draws opens what it names, with the shared state layer; no new motion",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's.",
+    "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
-    "digest": "eb975e204228dfdf5edaae1128f2cf29b79e83e9a07a40fdde78a3835a58cda0"
+    "digest": "a488f8ec2acb4b711e6c44b3b885781e47d2fdee7c12525da2893bd1b63257a6"
   },
   "apps/web/src/ui/objects/filled-pocket.tsx": {
     "decision": "extend",
@@ -5815,7 +5819,7 @@
     "digest": "fe8437d189a045d91a8ee1df205738534b0a688d74bbaf18d934379cd5a51117"
   },
   "apps/web/src/ui/objects/objects.css": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "home.objects.press",
       "controls.focus.tab-or-shift-tab-through-actions",
@@ -5825,10 +5829,10 @@
       "home.lines.open",
       "home.pocket.turn-the-page"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
-    "digest": "cbd915f155420800985922581825e527cebe39777d66254bb2dda6de62508415"
+    "digest": "2ad28419d976add94575405631b17268718a380060630611cecac7cff629a111"
   },
   "apps/web/src/ui/objects/pace-row.tsx": {
     "decision": "unchanged",
@@ -5887,7 +5891,7 @@
     "digest": "ce04a5884e579a1ceaaacdea6d17163835051d06a248c854f40b6956f5186be7"
   },
   "apps/web/src/ui/objects/purchase-sheet.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "home.objects.press",
       "controls.field.focus-type-in-or-clear-a-text-field",
@@ -5896,10 +5900,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "controls.message.open"
     ],
-    "reason": "The sheets keep their rise and their leave; a typed amount asks with the shared question first. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "vitest home-sheets.wiring, use-week-done.wiring, checkin-screen, home-states, objects (Chromium and static); e2e home, check-in, check-in-opens, dialogs. Screenshots of the changed Home and Point states in light and dark at 390 and 1440. No device: the emulator was not this lane's. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
-    "digest": "704b31b2e0c33a70b426537e4a2e374bf0a50eb3b04556ceee58290edaa2c74f"
+    "digest": "ac78c2c2d2e168a1404c7f754021eee14fc7dcd59979e0edba5921e031881575"
   },
   "apps/web/src/ui/objects/sheet-error.tsx": {
     "decision": "reuse",
@@ -6154,7 +6158,7 @@
     "digest": "3c06463fc54a5df40a6d9d529f7d76d4032175f27972bc71a97347c0c67ce7c9"
   },
   "apps/web/src/ui/plan/line-editor.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.dialog.close-an-edited-form",
       "plan.picker.choose-an-icon-or-group-color",
@@ -6170,10 +6174,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Comments only: Escape now closes the pane.",
-    "evidence": "Owner's four, 24 Dec 2026: comptes-actions, add and plan specs pass in Chromium; captures at 360, 390 and 1280 px, light: end states only. Motion not watched, no Safari, no screen reader.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
-    "digest": "a0458a46de0973944c42fe32ff781f9889c4caa783fca26ad709c46b9ea4ae83"
+    "digest": "d42fa8d570fc53e8be28708af8f0fa3cb3cb21c94bb82a373aef5120fb458f7b"
   },
   "apps/web/src/ui/plan/line-preview.tsx": {
     "decision": "extend",
@@ -6212,7 +6216,7 @@
     "digest": "391390271a6e6c7a5ee7cbdee5dfaaf4a62b9ea709a8904a1fab511295f6c7d7"
   },
   "apps/web/src/ui/plan/overrides-section.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.expand.reveal-plus-doptions-or-montants-differents",
@@ -6226,10 +6230,10 @@
       "controls.row.remove",
       "controls.row.receive"
     ],
-    "reason": "Enter with no readable amount shows the form's own error; a month's row opens the existing sheet; the purchase's pickers open the existing group and account editors. Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
-    "digest": "7d59ef6f69def8f57eef03d71bc668e0fd41301c85eb57e7ae9d56fb437d02a7"
+    "digest": "9e900352123e1e58043dc5045be0d13dd41801ae00d5e85485e99e85b14256fa"
   },
   "apps/web/src/ui/plan/place-dialog.tsx": {
     "decision": "extend",
@@ -6317,16 +6321,16 @@
     "digest": "70cbb4d420ab416986c4f69c0a720e062eae861124f294cd03a70267a9756482"
   },
   "apps/web/src/ui/plan/plan-pocket.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "plan.slip.fall-short",
       "plan.margin.preview"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "plan",
-    "digest": "9c2a869c65bb72dd1d19c15921b477bbbdf3123efa261d08ae8d7d6a48f317c5"
+    "digest": "1b3b73495d048e78bc93bf146816202e5e88bcf2bbf606218b55744c61b7847f"
   },
   "apps/web/src/ui/plan/plan-summary.tsx": {
     "decision": "unchanged",
@@ -6475,15 +6479,15 @@
     "digest": "403dd250501658d84d1ec0c1cf6c2208b9cfb9a30ba5981059a331cc9889d4da"
   },
   "apps/web/src/ui/pocket/own-change.ts": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "home.balance.local",
       "sync.quiet.receive-an-automatic-date-or-list-change"
     ],
-    "reason": "Invalidate unconsumed local motion when the record revision advances. Read the current revision without subscribing controls. Preserve write order and storage.",
-    "evidence": "The stale marker test failed before revision checks and passes with them. Local, remote and reduced Playwright coverage passed.",
+    "reason": "landOwnChange marks a slip put away as the person's own, so the stack's existing glide answers it; Home's figure takes nothing from it (kit.test.ts).",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
-    "digest": "710896d55faee8898c5eb9cad84b355bb31aaff53cb1496c70fd0ec6b695a20e"
+    "digest": "7a179f3e0f3215cb7efabb6b29abd11a6cb1d7a56611f553fd3651b4d8c6849c"
   },
   "apps/web/src/ui/pocket/result-strip.tsx": {
     "decision": "unchanged",
@@ -6585,10 +6589,10 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "reports",
-    "digest": "58fcca34839166979e02390bcc0514c4eb82223b6824b3cffa3c6544c6567c23"
+    "digest": "6dca9ea41360c5229a635b13eea4588b0c9d9ceea554973104e08fd1d7edfc0a"
   },
   "apps/web/src/ui/reports/reports-pocket.tsx": {
     "decision": "reuse",
@@ -6597,10 +6601,10 @@
       "reports.chart.select-a-month",
       "reports.month.change-the-breakdown-month"
     ],
-    "reason": "Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Holds the discovery slip's place, its motion Home's (home.slips.put-away, receipt on ui/discover/mouth.tsx). The slip leaves once the month reader is let go, never under the finger that reads the columns.",
+    "evidence": "28 Dec 2026, production build, Chromium: discovery.spec.ts with CDP touch at 390x844 on Rapports (slip and columns still while held, gone after touchEnd and touchCancel, tap), mouse, arrow key and axe; reports.spec passes. Screenshots at 390 and 1280, light and dark, are the earlier run's, with reduced motion; the resting look is unchanged. No real phone, Safari or screen reader check; no frame probe of the moving slip.",
     "area": "reports",
-    "digest": "e9031af8004ce08d10b945f774b63c6ec8d6fa384a6851161b78b16878009b31"
+    "digest": "6487aed8d0a52b45ad2036b6086b5004958f5cb0c7b912c0ec415fcac708d2ce"
   },
   "apps/web/src/ui/reports/reports-unplanned.tsx": {
     "decision": "reuse",
@@ -6658,17 +6662,17 @@
     "digest": "0012e9116f4fe62882623bb63f39681323af4b7a0dc57b54f36ba228024f2b41"
   },
   "apps/web/src/ui/settings/export-section.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.pending.submit-a-slow-request",
       "controls.message.open",
       "controls.skeleton.give-way"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "settings",
-    "digest": "82536f2092b7cb350e1de0734f5271b4cba36e5e0d2af9f197afda1ee0e38b6a"
+    "digest": "a0b73cdbd41264cbda4461ab24b67349830e100b14356e3c7ae4cad818951d88"
   },
   "apps/web/src/ui/settings/list-row.tsx": {
     "decision": "extend",
@@ -6768,10 +6772,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "A history entry is read for its own Pocket only and the page keeps its title; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages, second review: 285 e2e tests pass over addresses, auth, gate, activity (3 specs), plan (3 specs), accounts, subscriptions, ahead, bars, leave, unlock, security and first-load (two size limits of first-load fail, as they do without this lane); what the live regions say is read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "ahead",
-    "digest": "cf66bac4d9906255c0ed4f0bcfbc4efb9cc63ba4d6753c82a3a25cb6c50d64e1"
+    "digest": "e17bc6225deb02433d63aa9a5cc0148206ca5e99d85609038e44053e0208deaf"
   },
   "apps/web/src/ui/subscriptions/subscriptions-skeleton.tsx": {
     "decision": "unchanged",
@@ -7290,7 +7294,7 @@
     "digest": "60c1bf6a408ae715a8d3b297114a7bdc44062e9920b55ad653ae642c907efd7a"
   },
   "apps/web/src/ui/activity/line-sheets.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "activity.menu.open-the-transaction-overflow",
       "controls.menu.open-more-actions",
@@ -7299,10 +7303,10 @@
       "controls.dialog.close-an-edited-form",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "The shared Menu, Dialog and sheets on press or right click; writes go through the folder's save path and its rows move by RowFades",
-    "evidence": "e2e activity-actions (11), activity, activity-pages and first-load; screenshots light and dark, large and phone, in /private/tmp/pocket-shots/activity-actions. Moving capture and screen reader still to check.",
+    "reason": "Only records in this browser that the gesture was made; what moves is untouched.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "activity",
-    "digest": "c657a0b47893c120148c3a455c6be5236644645ba5a40dcb657b57391de21440"
+    "digest": "95664d0de8c598ee91957410b6fc94173c6c017d8e695c826721b85413996b61"
   },
   "apps/web/src/ui/activity/operation-menu.tsx": {
     "decision": "unchanged",
@@ -8509,17 +8513,17 @@
     "digest": "7a138fb6b02e828c0f1c9adbd6dd4e3e18ed1333608f55a91fb3a6891dabae27"
   },
   "apps/web/src/ui/tour/tour.css": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "setup.tour.put-the-pay-in-the-pocket",
       "setup.tour.colour-a-planned-line",
       "setup.tour.go-to-another-gesture",
       "setup.tour.empty-the-example"
     ],
-    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
-    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "reason": "The dry figure's opacity moved to objects.css, which the tour already loads; same drawing.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "setup",
-    "digest": "c23a65fe677ef6f599433aa65c9f4c1894c79b9e26038020d9f9603509215b45"
+    "digest": "492a8ba2a873a6dcf419d4a0ef7a1cc9fa70b15e783db926b87a725d299db568"
   },
   "apps/web/src/ui/settings/discover-row.tsx": {
     "decision": "unchanged",
@@ -8820,5 +8824,52 @@
     "evidence": "HomeScreen.test.tsx, before setup. No device seen: Android check pending.",
     "area": "home",
     "digest": "081839d17073cb115be33cb34dc0a84256e9ab58726cfcb653b9bd5cf2517cfd"
+  },
+  "apps/web/src/ui/discover/discovery-mouth.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "area": "controls",
+    "digest": "e8c92d02b235c73628ddc2c683191eab0ad6c681ce9ff88b41177ed563c212ad"
+  },
+  "apps/web/src/ui/discover/mouth.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "area": "controls",
+    "digest": "5a0dfebd845454da886ecd48921af19ac9d92a00f9246df537f4c7b74cca066c"
+  },
+  "apps/web/src/ui/discover/slip-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "home.slips.put-away",
+      "home.slips.bring-forward",
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "area": "controls",
+    "digest": "f9782547cf80c001bf3cbf2dbdcc952b2c2ab0ad5791068f33a71c3b3f10a898"
+  },
+  "apps/web/src/ui/home/home-before-setup.tsx": {
+    "decision": "unchanged",
+    "ids": ["home.arrival", "home.slips.put-away"],
+    "reason": "Home before setup is still: one slip on a dry pocket, its link leaves the screen; nothing moves in place.",
+    "evidence": "e2e/discovery.spec.ts 16 passed (arrival, button, leaving, focus, a finger on Comptes only, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "area": "home",
+    "digest": "9d9ded4e1adef719edf792906947e9b3add92d4d6cabc603d7ae747d88bf0033"
   }
 }

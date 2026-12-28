@@ -9,6 +9,7 @@ import {
 } from "@pocket/shared";
 import { type CSSProperties, useEffect, useState } from "react";
 import { rawCents } from "@/ui/add/amount";
+import { tried } from "@/ui/discover/tried";
 import { MoneyInText } from "@/ui/pocket/money-text";
 import { createSettler } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
@@ -49,6 +50,11 @@ export function PurchaseSheet({
   const test = { amount: rawCents(raw) ?? 0, when };
   const view = purchaseView(input, test);
   const verdict = useValueFade<HTMLParagraphElement>(view.verdict);
+
+  const { ready } = view;
+  useEffect(() => {
+    if (ready) tried("test");
+  }, [ready]);
 
   // Spoken once typing pauses, not at every digit.
   const [said, setSaid] = useState("");

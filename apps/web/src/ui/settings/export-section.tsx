@@ -3,6 +3,7 @@
 import { exportDataFrom, type IsoDate } from "@pocket/shared";
 import { useRef, useState } from "react";
 import { useStoreSelect } from "@/local";
+import { tried } from "@/ui/discover/tried";
 import { Icon } from "@/ui/system/icon";
 import { Reveal } from "@/ui/system/reveal";
 import { useSnackbar } from "@/ui/system/snackbar";
@@ -48,6 +49,7 @@ export function ExportButtons({ today }: { today: IsoDate }) {
           });
           const { blob, filename } = exportFile(kind, data, today);
           saveFile(blob, filename);
+          tried("export");
         },
         setSlow,
         show: (text, action) => snackbar.show(text, action),

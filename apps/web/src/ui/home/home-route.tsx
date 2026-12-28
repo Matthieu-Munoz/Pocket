@@ -17,9 +17,10 @@ import {
 import { useAutomaticEntries } from "@/local/run";
 import { SettlingAmounts } from "@/ui/system/cross-fade";
 import { RowFades } from "@/ui/system/row-fades";
+import { HomeBeforeSetup } from "./home-before-setup";
 import { watchHomeDay } from "./home-clock";
 import { homeData, homeMonthParam } from "./home-data";
-import { HomeBeforeSetup, HomeScreen } from "./home-screen";
+import { HomeScreen } from "./home-screen";
 import { HomeFailed, HomeSkeleton } from "./home-skeleton";
 
 /** Read the month locally so returning Home needs no per-request payload. */
@@ -66,9 +67,7 @@ function HomeOnStore({ month }: { month: string | string[] | undefined }) {
     [today, asked, now],
   );
   if (!data) return <HomeSkeleton />;
-  if (data.kind === "setup") {
-    return <HomeBeforeSetup resume={data.resume} href={data.href} />;
-  }
+  if (data.kind === "setup") return <HomeBeforeSetup data={data} />;
   return (
     <SettlingAmounts scope={data.info.month}>
       {/* A hidden list (the figure's detail, closed) has no row to fade. */}

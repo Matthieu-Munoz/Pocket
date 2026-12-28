@@ -44,6 +44,8 @@ import { useShownMark } from "@/ui/system/use-shown-mark";
 import "@/ui/plan/plan.css";
 import { accountActivity } from "@/ui/accounts/comptes-links";
 import { HomeHeader } from "@/ui/bars/month-header";
+import { DiscoveryMouth } from "@/ui/discover/discovery-mouth";
+import { visitedPlan } from "@/ui/discover/tried";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { ArchivedLines } from "@/ui/plan/archived-lines";
 import { endedLines } from "@/ui/plan/ended-lines";
@@ -151,6 +153,9 @@ export function PlanScreen(props: PlanScreenProps) {
   } = props;
   const router = useRouter();
   const [, startTransition] = useTransition();
+  // The discovery slip waits for the second visit, setup done.
+  const visited = setupStep === null;
+  useEffect(() => (visited ? visitedPlan() : undefined), [visited]);
   const dirty = useRef(false);
   const rowRefs = useRef(new Map<string, HTMLElement>());
   /**
@@ -306,6 +311,16 @@ export function PlanScreen(props: PlanScreenProps) {
     (selectedId && rowIds.includes(selectedId) ? selectedId : null) ??
     rowIds[0] ??
     null;
+
+  /**
+   * What _Voir_ opens: the first spending line whose amount can differ for
+   * one month, where its editor asks (_[Mois] seulement_).
+   */
+  const changeable = board.sections
+    .filter((section) => section.kind === "spending")
+    .flatMap((section) => section.clusters.flatMap((c) => c.rows))
+    .map((row) => row.line)
+    .find((l) => l.frequency === "monthly" || l.frequency === "weekly");
 
   const focusRow = (id: string | null) => {
     if (id) rowRefs.current.get(id)?.focus();
@@ -799,6 +814,15 @@ export function PlanScreen(props: PlanScreenProps) {
         onMonth={onMonth}
         onCover={onCover}
         animate={animate}
+        discovery={
+          changeable ? (
+            <DiscoveryMouth
+              screen="plan"
+              today={props.today}
+              onOpen={() => openRow(changeable.id, false)}
+            />
+          ) : null
+        }
       />
       {empty && setupHref ? (
         <Button className="mt-4" variant="tonal" href={setupHref}>

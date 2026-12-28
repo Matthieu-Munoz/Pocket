@@ -3,6 +3,7 @@
 import {
   type AccountSheetView,
   accountRowOpens,
+  type DiscoverySlip,
   type DueItem,
   dueDestinationError,
   type HomeSlip,
@@ -43,12 +44,15 @@ import type { useHomeWrites } from "./use-home-writes";
 
 export { type Sheet, useSheet } from "@/ui/system/use-sheet";
 
+/** What waits on Home: what there is to do, then a discovery slip. */
+export type WaitingSlip = HomeSlip | DiscoverySlip;
+
 /** What a press opens to read: its name is the thing pressed. */
 export type ReadSheet =
   | { kind: "rest" | "pace" | "todo" }
   | { kind: "account"; id: Id; view: AccountSheetView }
   | { kind: "ticket"; ticket: TicketView }
-  | { kind: "slip"; slip: HomeSlip };
+  | { kind: "slip"; slip: WaitingSlip };
 
 /** What asks for something before it saves; it may open over _À faire_. */
 export type AskSheet =
@@ -57,7 +61,7 @@ export type AskSheet =
   | { kind: "amount"; transfer: PendingTransfer; slip: HomeSlip };
 
 /** What is saved from _À faire_ with an _Annuler_: the list would cover it. */
-const undone = (slip: HomeSlip) =>
+const undone = (slip: WaitingSlip) =>
   slip.action.kind === "validate" ||
   slip.action.kind === "cover" ||
   slip.action.kind === "transfer";
@@ -112,12 +116,12 @@ export function HomeSheets({
   onSaved,
 }: {
   data: HomeMonth;
-  slips: readonly HomeSlip[];
+  slips: readonly WaitingSlip[];
   read: Sheet<ReadSheet>;
   ask: Sheet<AskSheet>;
   writes: ReturnType<typeof useHomeWrites>;
-  act: SlipAct<HomeSlip>;
-  asks: (slip: HomeSlip) => boolean;
+  act: SlipAct<WaitingSlip>;
+  asks: (slip: WaitingSlip) => boolean;
   onReadClosed: () => void;
   /** What can be undone was saved from _À faire_: it closes. */
   onListSaved: () => void;
@@ -125,9 +129,9 @@ export function HomeSheets({
   onAskClosed: () => void;
   onAccount: (id: Id) => void;
   onTicket: (ticket: TicketView, choice: TicketAction) => void;
-  onSlip: (slip: HomeSlip, choice: SlipChoice) => void;
+  onSlip: (slip: WaitingSlip, choice: SlipChoice) => void;
   /** A slip's title pressed in the list. */
-  onReadSlip: (slip: HomeSlip) => void;
+  onReadSlip: (slip: WaitingSlip) => void;
   /** What it asked for is in the store. */
   onSaved: () => void;
 }) {
@@ -170,7 +174,7 @@ export function HomeSheets({
     const slip = opens && slips.find((s) => s.id === opens.id);
     return slip ? () => read.show({ kind: "slip", slip }) : undefined;
   };
-  const actInList: SlipAct<HomeSlip> = (slip) => {
+  const actInList: SlipAct<WaitingSlip> = (slip) => {
     const { round } = read;
     return act(slip)?.then((saved) => {
       if (saved && undone(slip) && read.isOpen(round)) onListSaved();
@@ -211,7 +215,11 @@ export function HomeSheets({
         {reading?.kind === "slip" ? (
           <SlipDetail
             slip={reading.slip}
-            choices={slipChoices(reading.slip)}
+            choices={
+              reading.slip.key === "discovery"
+                ? undefined
+                : slipChoices(reading.slip as HomeSlip)
+            }
             onChoose={(choice) => onSlip(reading.slip, choice)}
           />
         ) : null}

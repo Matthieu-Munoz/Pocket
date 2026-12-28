@@ -37,6 +37,7 @@ import {
   useState,
 } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { tried } from "@/ui/discover/tried";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { ownChangeNow } from "@/ui/pocket/own-change";
@@ -539,6 +540,7 @@ export function LineEditor({
         id: lineId ?? newLineId,
         body,
       });
+      if (scoped && only) tried("month");
       stay();
       setOnly(false);
       onSaved(line, again);

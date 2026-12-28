@@ -5,6 +5,7 @@ import {
   formatDayMonth,
   formatMoney,
   formatMonth,
+  type IsoDate,
   inMonth,
   lookout,
   type MonthKey,
@@ -35,6 +36,8 @@ import {
 import { lineEditHref } from "@/ui/activity/action-links";
 import { rawCents } from "@/ui/add/amount";
 import { useMonthsBundle, useToday } from "@/ui/close/months-store";
+import { DiscoveryMouth } from "@/ui/discover/discovery-mouth";
+import { tried } from "@/ui/discover/tried";
 import { AmountEntry } from "@/ui/objects/amount-entry";
 import { groupVars, iconOf, levelFill, percent } from "@/ui/objects/look";
 import { MONTH_COLUMN } from "@/ui/objects/page-column";
@@ -101,6 +104,7 @@ const POCKET_BLOCKS = [
 
 export function ComingContent() {
   const today = useToday();
+  useEffect(() => tried("upcoming"), []);
   const view = useMonthsBundle((s) => outlook(s, today), [today]);
   const sheet = useSheet<"project" | "spread">();
   /** The month a project just saved is in: it opens (HZ-21). */
@@ -137,6 +141,8 @@ export function ComingContent() {
         <>
           <Year
             view={view}
+            today={today}
+            project={() => sheet.show("project")}
             spread={() => sheet.show("spread")}
             landed={landed}
           />
@@ -160,10 +166,15 @@ export function ComingContent() {
 }
 function Year({
   view,
+  today,
+  project,
   spread,
   landed,
 }: {
   view: Outlook;
+  today: IsoDate;
+  /** _Essayer_, on the discovery slip: _Prévoir un projet_. */
+  project: () => void;
   spread: () => void;
   landed: { month: MonthKey } | null;
 }) {
@@ -302,6 +313,9 @@ function Year({
                 ),
               }
             : null
+        }
+        discovery={
+          <DiscoveryMouth screen="upcoming" today={today} onOpen={project} />
         }
       />
       <div className="contents expanded:col-start-2 expanded:row-start-1 expanded:row-span-2 expanded:flex expanded:min-w-0 expanded:flex-col expanded:gap-7">
@@ -763,6 +777,11 @@ function Project({
   const option =
     proposal?.option ?? choices.find((o) => o.month === target) ?? choices[0];
   const i = choices.findIndex((o) => o.month === option?.month);
+  // A price that has its answer: the project is tried.
+  const answered = !spread && option !== undefined;
+  useEffect(() => {
+    if (answered) tried("project");
+  }, [answered]);
   const title = proposal?.ticket.line.name ?? name.trim();
   const each = option ? formatMoney(option.monthly) : "";
   const lead = !option
