@@ -213,7 +213,8 @@ it("Créer opens the new pot's form and leaves the slip; Compris puts the day's 
   const p = props(view);
   const putAway = vi.fn();
   const review = vi.fn(async () => "ignore" as const);
-  const acts = slipActions(p, vi.fn(), { putAway, more: review });
+  const opens = vi.fn();
+  const acts = slipActions(p, vi.fn(), { putAway, more: review, opens });
   const slip = (key: "pot" | "day") =>
     ({
       id: `discovery:${key}`,
@@ -222,6 +223,7 @@ it("Créer opens the new pot's form and leaves the slip; Compris puts the day's 
     }) as DiscoverySlip;
   expect(acts.act(slip("pot"))).toBeUndefined();
   expect(p.onCreatePot).toHaveBeenCalledOnce();
+  expect(opens).toHaveBeenCalledOnce();
   expect(putAway).not.toHaveBeenCalled();
   await expect(acts.act(slip("day"))).resolves.toBe(true);
   expect(putAway).toHaveBeenCalledWith("day");

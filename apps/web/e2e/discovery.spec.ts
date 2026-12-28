@@ -528,6 +528,10 @@ test.describe("with savings and no pot", () => {
     await form.getByRole("button", { name: "Enregistrer" }).click();
     await expect(form).toBeHidden();
     await expect(front(page, "pot")).toHaveCount(0);
+    // The slip that opened it is gone, the focus isn't.
+    await expect(
+      page.locator(".obj-front:visible").locator("a:focus, button:focus"),
+    ).toHaveCount(1);
   });
 });
 

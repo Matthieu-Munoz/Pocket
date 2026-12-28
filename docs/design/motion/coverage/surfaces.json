@@ -4825,10 +4825,10 @@
       "accounts.remove.ignorer-and-undo-a-transfer",
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag"
     ],
-    "reason": "The discovery slip is one more slip of Comptes' stack (Home's SlipStack), with its motions; no new motion. Without a curve the slip about its days doesn't come.",
-    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed, then plan, ahead and accounts again after the last fix (49 passed); screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "reason": "The discovery slip is one more slip of Comptes' stack (Home's SlipStack), with its motions; no new motion. Without a curve the slip about its days doesn't come. A sheet its button opened, closed once the slip has gone, gives the focus to what the pocket holds (ui/discover/focus-after.ts); nothing moves.",
+    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed, then accounts and ahead again after the last fix (with discovery and first-load, 69 passed); screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "accounts",
-    "digest": "3cee30f7f0a1b5af20890339b8e08cc625d34a7cadc3ad715acc8ec01e28f86c"
+    "digest": "6873a2702d9c0d599488886079fe572a4f11a83af568f885fee5036b43f08184"
   },
   "apps/web/src/ui/accounts/comptes-screen.module.css": {
     "decision": "unchanged",
@@ -5238,10 +5238,10 @@
       "ahead.slip.leave",
       "controls.message.open"
     ],
-    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched. The project's sheet closed after its slip has gone gives the focus to the pocket's months; nothing moves.",
-    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed, then plan, ahead and accounts again after the last fix (49 passed); screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "reason": "Holds the discovery slip's place. The slip's own motion is home.slips.put-away through Home's SlipStack (receipt on ui/discover/mouth.tsx); what already moves here is untouched.",
+    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed, then accounts and ahead again after the last fix (with discovery and first-load, 69 passed); screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "ahead",
-    "digest": "ac370a0a9bf05b58a4d44c870191d7681facb1d713615cc1a3f8c503ebc0b2ce"
+    "digest": "3b88c8c902a3d60df2ca6a04634d76bcbc35a675258d41979b2484262c60ae8a"
   },
   "apps/web/src/ui/ahead/ahead-header.tsx": {
     "decision": "unchanged",
@@ -8846,10 +8846,10 @@
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion.",
+    "reason": "Home's SlipStack, object sheet and snackbar in the mouth of a pocket with no stack; no new motion. A sheet its button opened, closed once the slip has gone, gives the focus to what the pocket holds (ui/discover/focus-after.ts); nothing moves.",
     "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
     "area": "controls",
-    "digest": "5a0dfebd845454da886ecd48921af19ac9d92a00f9246df537f4c7b74cca066c"
+    "digest": "9aa90f4eee8c5986d512ed30e0291cae324250d1ed6900f4dd81a92dc2418ce3"
   },
   "apps/web/src/ui/discover/slip-sheet.tsx": {
     "decision": "reuse",

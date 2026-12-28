@@ -1310,7 +1310,7 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | _Aujourd’hui, automatique_                                                                                                                                              | Upcoming row, an automatic item due today that the phone hasn't seen logged yet                         |
 | _Calculé sur les 12 prochains mois_; at phone width with ending subscriptions: _Calculé sur les 12 prochains mois ([ligne] jusqu’à [mois])_, several joined with commas | subscription totals note                                                                                |
 | _Début du mois_, _Comptes_, _Lignes_, _À venir_                                                                                                                         | setup step names (four)                                                                                 |
-| _Reprendre les premiers pas_                                                                                                                                            | Home empty state (also in home.md)                                                                      |
+| _Reprendre les premiers pas_                                                                                                                                            | What Home’s _Reprendre_ says aloud, and Plan’s empty state (also in home.md)                            |
 
 ### Screen copy
 

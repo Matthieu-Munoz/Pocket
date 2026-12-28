@@ -4,6 +4,7 @@ import { type ReactNode, useMemo, useRef } from "react";
 import { SlipStack } from "@/ui/objects/slip-stack";
 import { useMedia } from "@/ui/system/use-compact";
 import type { DiscoveryMouthProps } from "./discovery-mouth";
+import { focusAfterSheet } from "./focus-after";
 import * as kit from "./kit";
 import { useSlipSheet } from "./slip-sheet";
 import { useSlipOf } from "./use-discovery-slip";
@@ -52,6 +53,7 @@ export default function Mouth({
       kit.putAway(action.slip);
       return Promise.resolve(true);
     }
+    if (action.slip === "project") focusAfterSheet(() => pocket.current);
     onOpen?.();
     return undefined;
   };

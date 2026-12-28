@@ -13,6 +13,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { focusAfterSheet } from "@/ui/discover/focus-after";
 import { useSlipSheet } from "@/ui/discover/slip-sheet";
 import { useDiscoverySlip } from "@/ui/discover/use-discovery-slip";
 // Not from the index: it would bring every object's code to the first load.
@@ -48,6 +49,8 @@ export function slipActions(
   discovery?: {
     putAway: (key: DiscoveryKey) => void;
     more: (slip: DiscoverySlip) => Promise<"ignore" | undefined>;
+    /** Its button is about to open a sheet. */
+    opens: () => void;
   },
 ) {
   return {
@@ -70,6 +73,7 @@ export function slipActions(
         const { slip: key } = slip.action;
         // The slip of a pot stays until there is one.
         if (!discoveryUnderstood(key)) {
+          discovery?.opens();
           onCreatePot();
           return undefined;
         }
@@ -123,6 +127,12 @@ export function ComptesPocket(props: ComptesPocketProps) {
   const actions = slipActions(props, open, {
     putAway: (key) => discovery.putAway?.(key),
     more: review.more,
+    opens: () =>
+      focusAfterSheet(
+        () =>
+          front.current?.querySelector<HTMLElement>("[data-slip-do]") ??
+          focusNext.current,
+      ),
   });
 
   // A new direct request takes precedence over a previously raised slip.
