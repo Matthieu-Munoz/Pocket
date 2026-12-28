@@ -26,8 +26,10 @@ import {
   tourText,
 } from "@pocket/shared";
 import { corner, lock, motion, size, space } from "@pocket/tokens";
+import { useFocusEffect } from "expo-router";
 import {
   type ReactNode,
+  useCallback,
   useEffect,
   useLayoutEffect,
   useReducer,
@@ -408,19 +410,24 @@ export function TourScreen({
   );
 }
 
-/** Android's back, the screen's own answer to it. */
+/**
+ * Android's back, the screen's own answer to it. Only while the tour is
+ * focused: a screen a reminder opens over it pops itself.
+ */
 function useBack(onBack: () => void) {
   const back = useRef(onBack);
   useEffect(() => {
     back.current = onBack;
   });
-  useEffect(() => {
-    const listener = BackHandler.addEventListener("hardwareBackPress", () => {
-      back.current();
-      return true;
-    });
-    return () => listener.remove();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        back.current();
+        return true;
+      });
+      return () => sub.remove();
+    }, []),
+  );
 }
 
 /**

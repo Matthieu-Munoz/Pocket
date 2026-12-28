@@ -8739,9 +8739,9 @@
       "setup.tour.empty-the-example",
       "navigation.add.second-action"
     ],
-    "reason": "The approved tour motions on token springs; Add's shortcut, the sheets and the buttons keep the app's own.",
-    "evidence": "TourScreen.test (touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "reason": "The approved tour motions on token springs; Add's shortcut, the sheets and the buttons keep the app's own. Android's back is the tour's only while it is focused: no motion changed.",
+    "evidence": "TourScreen.test (touch, TalkBack actions, back, back with a screen over the tour, reduced motion, haptics, short window and large text), on recorded hosts. Sizes and colours taken from the locked prototype's CSS, except the foot's buttons, which keep the kit's 40 dp (contract request). Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
     "area": "controls",
-    "digest": "c12b20a43fc97ace1613198561b81131ad830eeadc952ef97023badeec181fb6"
+    "digest": "6cc29f3cca2cb89274c3c4746c94d4e6d95305af420045112cc186d76d69d89e"
   }
 }

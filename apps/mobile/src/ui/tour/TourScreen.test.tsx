@@ -37,10 +37,24 @@ type Pan = Record<
 > & { testID: string; enabled?: boolean };
 const pans = vi.hoisted(() => new Map<string, Pan>());
 const haptic = vi.hoisted(() => vi.fn());
+/** Whether the tour is the screen on top: a screen may be pushed over it. */
+const top = vi.hoisted(() => ({
+  set: undefined as ((focused: boolean) => void) | undefined,
+}));
 
 vi.mock("react-native", () =>
   import("@/test/live-host").then((m) => m.reactNative),
 );
+vi.mock("expo-router", async () => {
+  const { useEffect, useState } = await import("react");
+  return {
+    useFocusEffect: (effect: () => undefined | (() => void)) => {
+      const [on, setOn] = useState(true);
+      top.set = setOn;
+      useEffect(() => (on ? effect() : undefined), [on, effect]);
+    },
+  };
+});
 vi.mock("react-native-reanimated", async () => {
   const { reanimated } = await import("@/test/motion-host");
   const { reactNative } = await import("@/test/live-host");
@@ -517,6 +531,22 @@ describe("the ways out", () => {
     await pressBack();
     expect(ways.onLeave).toHaveBeenCalledTimes(2);
     expect(left.app).toBe(0);
+  });
+
+  it("under a screen a reminder opened, Android's back is that screen's", async () => {
+    const pops = vi.fn(() => true);
+    const { BackHandler } = await import("react-native");
+    // The navigator's own listener is there before the tour's.
+    BackHandler.addEventListener("hardwareBackPress", pops);
+    await open(TWO, true);
+    await live(() => top.set?.(false));
+    await pressBack();
+    expect(pops).toHaveBeenCalledTimes(1);
+    expect(named(C.paySpoken)).toBeNull();
+    await live(() => top.set?.(true));
+    await pressBack();
+    expect(pops).toHaveBeenCalledTimes(1);
+    expect(named(C.paySpoken)).not.toBeNull();
   });
 
   it("TalkBack goes to each new gesture's sentence", async () => {
