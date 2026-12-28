@@ -44,31 +44,44 @@ describe("launchTarget (Launch opens setup only at the start-day step)", () => {
 });
 
 describe("stepGuard", () => {
-  const six = SETUP_PHASE_STEPS;
+  const steps = SETUP_PHASE_STEPS;
 
   it("shows a step setup runs today", () => {
-    expect(stepGuard("pots", setupStateOf(settings("pots")), six)).toEqual({
-      show: "pots",
+    expect(stepGuard("lines", setupStateOf(settings("lines")), steps)).toEqual({
+      show: "lines",
     });
+  });
+
+  it("an old link or a stored old step shows the plan", () => {
+    for (const old of ["pots", "groups"] as const) {
+      const state = setupStateOf(settings(old));
+      expect(stepGuard(old, state, steps)).toEqual({ show: "lines" });
+      expect(stepGuard(undefined, state, steps)).toEqual({
+        redirect: "/setup/lines",
+      });
+      expect(resumeTarget(state, steps)).toBe("/setup/lines");
+    }
   });
 
   it("lets a done step be revisited (back) and a later one opened", () => {
     expect(
-      stepGuard("start-day", setupStateOf(settings("lines")), six),
+      stepGuard("start-day", setupStateOf(settings("lines")), steps),
     ).toEqual({ show: "start-day" });
   });
 
-  it("shows step 6 every day of the month", () => {
+  it("shows the last step every day of the month", () => {
     expect(
-      stepGuard("already", setupStateOf(settings("already")), six),
+      stepGuard("already", setupStateOf(settings("already")), steps),
     ).toEqual({ show: "already" });
   });
 
   it("redirects an unknown step to the resume step, step 1 when none is stored", () => {
-    expect(stepGuard("nope", setupStateOf(settings("groups")), six)).toEqual({
-      redirect: "/setup/groups",
+    expect(
+      stepGuard("nope", setupStateOf(settings("accounts")), steps),
+    ).toEqual({
+      redirect: "/setup/accounts",
     });
-    expect(stepGuard(undefined, setupStateOf(settings(null)), six)).toEqual({
+    expect(stepGuard(undefined, setupStateOf(settings(null)), steps)).toEqual({
       redirect: "/setup/start-day",
     });
   });
@@ -78,7 +91,7 @@ describe("stepGuard", () => {
       stepGuard(
         "lines",
         setupStateOf(settings(null, "2026-12-10T10:00:00.000Z")),
-        six,
+        steps,
       ),
     ).toEqual({ redirect: SETUP_DONE_TARGET });
   });
@@ -114,12 +127,12 @@ describe("rulesForSetup", () => {
 });
 
 describe("resumeTarget (Plan's _Reprendre les premiers pas_)", () => {
-  const six = SETUP_PHASE_STEPS;
+  const steps = SETUP_PHASE_STEPS;
   it("the stored step, step 1 once left for later", () => {
-    expect(resumeTarget(setupStateOf(settings("groups")), six)).toBe(
-      "/setup/groups",
+    expect(resumeTarget(setupStateOf(settings("accounts")), steps)).toBe(
+      "/setup/accounts",
     );
-    expect(resumeTarget(setupStateOf(settings(null)), six)).toBe(
+    expect(resumeTarget(setupStateOf(settings(null)), steps)).toBe(
       "/setup/start-day",
     );
   });
@@ -127,7 +140,7 @@ describe("resumeTarget (Plan's _Reprendre les premiers pas_)", () => {
     expect(
       resumeTarget(
         setupStateOf(settings(null, "2026-12-10T10:00:00.000Z")),
-        six,
+        steps,
       ),
     ).toBeNull();
   });
@@ -142,7 +155,7 @@ describe("closeTarget (close leaves setup)", () => {
   });
 
   it("further on: keeps the stored step", () => {
-    expect(closeTarget(setupStateOf(settings("pots")))).toEqual({
+    expect(closeTarget(setupStateOf(settings("lines")))).toEqual({
       patch: null,
       to: "/",
     });

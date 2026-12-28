@@ -1,6 +1,6 @@
 // Mirrors apps/web/src/app/setup/setup-writes.ts.
-// Setup's multi-call saves (steps 2 and 4), with the API passed in so tests
-// can make a call fail partway. Each save can be pressed again after a
+// Setup's multi-call saves (steps 2 and 3), with the API or the store passed
+// in so tests can make a call fail partway. Each save can be pressed again after a
 // failure: new rows carry an id chosen once by the client, and the save first
 // reads what the server already holds, so a retry finishes the job instead of
 // creating a second copy (a lost response included). A row the server already
@@ -8,6 +8,7 @@
 // a failure, and an edit made before the retry is saved too.
 import {
   type AccountKind,
+  type AccountWithBalance,
   type ApiClient,
   ApiError,
   type Cents,
@@ -18,63 +19,25 @@ import {
   type Line,
   type LineOverride,
   type LocalState,
-  newId,
   setupAccountRemoval,
 } from "@pocket/shared";
 import { createOrPatch } from "../plan/create-or-patch";
 import { LOANS_GROUP } from "../plan/group-style";
 import type { LineBody } from "../plan/line-form";
 import { recreateLineBody } from "../plan/plan-actions";
-import type { GroupItem } from "./steps";
 
-export type GroupsApi = Pick<
-  ApiClient,
-  "groupsList" | "groupsCreate" | "groupsPatch" | "groupsDelete"
->;
+/** The store's state and a write on it, for several commands in one press. */
+export type SetupStore = {
+  run: (command: CommandInput) => Promise<unknown>;
+  state: () => LocalState;
+};
 
-/**
- * Gives each new group its id, once: the step keeps the result in state, so
- * pressing _Continuer_ again creates the same groups, not new ones.
- */
-export function withGroupIds(items: readonly GroupItem[]): GroupItem[] {
-  return items.map((item) =>
-    item.id === null ? { ...item, id: newId() } : item,
-  );
-}
-
-/**
- * Step 4's _Continuer_: creates, updates and removes groups to match the
- * list, against the groups the server holds now (items need their ids:
- * `withGroupIds`).
- */
-export async function saveGroupItems(
-  api: GroupsApi,
-  items: readonly GroupItem[],
+/** One press's commands, in order: the first refusal stops them and is thrown. */
+export async function runAll(
+  run: SetupStore["run"],
+  commands: readonly CommandInput[],
 ): Promise<void> {
-  const { groups } = await api.groupsList();
-  const stored = new Map(groups.map((g) => [g.id, g]));
-  let order = 0;
-  for (const item of items) {
-    const id = item.id;
-    if (id === null) throw new Error("Group item without an id");
-    const current = stored.get(id);
-    const { look } = item;
-    if (item.checked) {
-      const sortOrder = order++;
-      if (!current) {
-        await api.groupsCreate({ body: { id, ...look, sortOrder } });
-      } else if (
-        current.name !== look.name ||
-        current.icon !== look.icon ||
-        current.color !== look.color ||
-        current.sortOrder !== sortOrder
-      ) {
-        await api.groupsPatch({ params: { id }, body: { ...look, sortOrder } });
-      }
-    } else if (current && item.usedBy === 0) {
-      await api.groupsDelete({ params: { id } });
-    }
-  }
+  for (const command of commands) await run(command);
 }
 
 // ---- step 2: an account sheet ----
@@ -93,6 +56,17 @@ export type AccountsApi = Pick<
   | "linesDelete"
 >;
 
+/**
+ * The starting balance that makes today's the one typed. An account may have
+ * moved since it was made (_Terminer plus tard_, then Add): what moved is in
+ * today's balance already, and is counted again from the starting one.
+ */
+export const startingFor = (
+  account: Pick<AccountWithBalance, "startingBalance" | "balance"> | null,
+  today: Cents,
+): Cents =>
+  account ? account.startingBalance + (today - account.balance) : today;
+
 /** What step 2's sheet saves. */
 export type AccountSave = {
   /**
@@ -104,6 +78,7 @@ export type AccountSave = {
   account: { id: Id } | null;
   name: string;
   kind: AccountKind;
+  /** Today's balance, as typed. */
   balance: Cents;
   today: IsoDate;
   /** _Compte par défaut_ is on (not for a loan). */
@@ -126,24 +101,27 @@ export async function saveAccount(
   save: AccountSave,
 ): Promise<void> {
   const loan = save.kind === "loan";
-  const fields = { name: save.name, startingBalance: save.balance };
-  let accountId: Id;
-  if (save.account) {
-    accountId = save.account.id;
+  const accountId = save.account?.id ?? save.ids.account;
+  // As it is now: stored by an earlier press, it may have moved since.
+  const { accounts } = await api.accountsList();
+  const stored = accounts.find((a) => a.id === accountId) ?? null;
+  const fields = {
+    name: save.name,
+    startingBalance: startingFor(stored, save.balance),
+  };
+  if (stored)
     await api.accountsPatch({ params: { id: accountId }, body: fields });
-  } else {
-    const id = save.ids.account;
-    accountId = id;
-    await createOrPatch({
-      id,
-      list: async () => (await api.accountsList()).accounts,
-      create: () =>
-        api.accountsCreate({
-          body: { id, ...fields, kind: save.kind, startingDate: save.today },
-        }),
-      patch: () => api.accountsPatch({ params: { id }, body: fields }),
+  else if (save.account)
+    throw new ApiError(409, "conflict", COMPTES_COPY.goneAccount);
+  else
+    await api.accountsCreate({
+      body: {
+        id: accountId,
+        ...fields,
+        kind: save.kind,
+        startingDate: save.today,
+      },
     });
-  }
   if (!loan && save.isDefault && accountId !== save.defaultAccountId) {
     await api.settingsPatch({ body: { defaultAccountId: accountId } });
   }
@@ -181,13 +159,7 @@ export async function loansGroupId(
   return group.id;
 }
 
-// ---- steps 2, 3 and 5: a row added by mistake ----
-
-/** The store's state and a write on it, for a removal of several commands. */
-type SetupStore = {
-  run: (command: CommandInput) => Promise<unknown>;
-  state: () => LocalState;
-};
+// ---- steps 2 and 3: a row added by mistake ----
 
 /**
  * _Supprimer_ on an account or a loan, with its payment's line. The answer is
@@ -204,11 +176,8 @@ export async function removeAccount(
       "conflict",
       removal?.blocked ?? COMPTES_COPY.goneAccount,
     );
-  const all = async (commands: readonly CommandInput[]) => {
-    for (const command of commands) await run(command);
-  };
-  await all(removal.commands);
-  return () => all(removal.undo);
+  await runAll(run, removal.commands);
+  return () => runAll(run, removal.undo);
 }
 
 /**
@@ -232,13 +201,4 @@ export async function removeLine(
       });
     }
   };
-}
-
-/** _Supprimer_ on a pot: archived, its money back in _Sans poche_. The answer is its undo. */
-export async function removePot(
-  api: Pick<ApiClient, "potsArchive" | "potsUnarchive">,
-  id: Id,
-): Promise<() => Promise<unknown>> {
-  await api.potsArchive({ params: { id } });
-  return () => api.potsUnarchive({ params: { id } });
 }

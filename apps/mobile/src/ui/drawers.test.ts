@@ -42,7 +42,6 @@ describe("no drawer cuts its text", () => {
         "ui/system/ConfirmDialog.tsx ConfirmDialog",
         "ui/setup/steps/AccountsStep.tsx NewAccountSheet",
         "ui/setup/steps/LinesStep.tsx QuickLineSheet",
-        "ui/setup/steps/PotsStep.tsx NewPotSheet",
       ]),
     );
   });
