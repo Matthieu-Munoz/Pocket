@@ -43,8 +43,10 @@
       "android": "apps/mobile/src/ui/setup/SetupScreen.tsx"
     },
     "tests": [
-      "apps/web/e2e/first-load.spec.ts",
-      "apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx"
+      "apps/web/e2e/setup-flow.spec.ts",
+      "apps/web/e2e/tour.spec.ts",
+      "apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx",
+      "apps/mobile/src/ui/tour/TourScreen.test.tsx"
     ]
   },
   "home": {

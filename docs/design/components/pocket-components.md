@@ -1271,7 +1271,7 @@ Dernier paiement en février                        bodySmall
 | Current | `pocket.highlight` (the "now" mark), with the mimosa edge around it in the light | `pocket.highlight`                             |
 | To come | the divider's colour                                                             | `surfaceContainerHigh`                         |
 
-**Behavior.** Moving to the next step: the current segment takes its done colour and the highlight slides to the next one (`spring.spatial.default`), the content changes with shared axis X. Segments aren't tappable; the arrow goes to the previous step. Leaving setup keeps the position; Home offers _Reprendre_.
+**Behavior.** Moving to the next step: the current segment takes its done colour and the highlight slides to the next one (`spring.spatial.default`); on Android, in setup and the tour, each segment goes to its new colour in place. The content changes with shared axis X. Segments aren't tappable; the arrow goes to the previous step. Leaving setup keeps the position; Home offers _Reprendre_.
 
 **Accessibility.** Not a separate focus stop: the step title is the screen's heading and its label carries the progress: _Étape 3 sur 4, Ton plan._
 

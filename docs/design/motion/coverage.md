@@ -5,16 +5,23 @@
 
 The backlog contains approved interactions only. Owners link to reusable components and their screen hosts. Tests are starting points. Verification requires recorded visual, reduced and applicable physical device evidence.
 
-387 approved interactions across 18 areas. 73 registered components.
+380 approved interactions across 18 areas. 73 registered components.
 
-- web — 0 verified, 57 partial, 6 missing, 281 unverified.
-- android — 0 verified, 53 partial, 11 missing, 298 unverified.
+- web — 0 verified, 56 partial, 1 missing, 280 unverified.
+- android — 0 verified, 52 partial, 6 missing, 297 unverified.
 
 ## Outside the backlog
 
 - visibility · study · A standalone symbol study. The shipped recovery grid displays the words immediately.
 - close · retired · Retired on 18 December 2026 (D14): the month close now ends with the pocket closing (pocketClose). Haptics belong to the qualifying action only.
 - navigation.header.scroll-under-a-top-bar-and-back · retired · Retired on 16 December 2026 with the Home redesign: the header keeps the page’s colour.
+- setup.step.skip-an-optional-step · retired · Retired on 28 December 2026 with setup in four steps (onboarding design): no step is optional any more; Terminer plus tard leaves from any of them.
+- setup.insert.create-a-savings-pocket · retired · Retired on 28 December 2026 with setup in four steps (onboarding design): the savings step is gone. The usual line Épargne makes its pocket, and Comptes makes the others.
+- setup.select.choose-pocket-target-month-or-parent-account · retired · Retired on 28 December 2026 with setup in four steps (onboarding design): the savings step is gone. A pocket's target and month are set in Comptes.
+- setup.check.select-suggested-budget-groups · retired · Retired on 28 December 2026 with setup in four steps (onboarding design): the groups step is gone. The starter groups come with the first line, or with Continuer.
+- setup.picker.set-a-group-icon-and-color · retired · Retired on 28 December 2026 with setup in four steps (onboarding design): the groups step is gone. Plan has the group's sheet.
+- setup.insert.create-a-custom-group · retired · Retired on 28 December 2026 with setup in four steps (onboarding design): the groups step is gone. Plan has the group's sheet.
+- setup.expand.review-the-groups-and-their-lines · retired · Retired on 28 December 2026 with setup in four steps (onboarding design): step 3 lists every line as a flat bar, with no group to open.
 - home.detail.select-a-line-or-hors-plan · retired · Retired on 16 December 2026 with the Home redesign: a line opens in place; Opérations leads to Activité.
 - home.detail.open-a-scheduled-item · retired · Retired on 16 December 2026 with the Home redesign: a ticket opens its sheet.
 - home.banner.follow-the-priority-banner · retired · Retired on 16 December 2026 with the Home redesign: what waits is a slip on the pocket.
@@ -55,7 +62,7 @@ The backlog contains approved interactions only. Owners link to reusable compone
 
 ### Premiers pas
 
-[setup.step.continue-to-the-next-setup-step](#interaction-setup.step.continue-to-the-next-setup-step) · [setup.step.skip-an-optional-step](#interaction-setup.step.skip-an-optional-step) · [setup.step.return-to-a-previous-step](#interaction-setup.step.return-to-a-previous-step) · [setup.dialog.finish-later-or-close-setup](#interaction-setup.dialog.finish-later-or-close-setup) · [setup.radio.pick-a-start-day-or-un-autre-jour](#interaction-setup.radio.pick-a-start-day-or-un-autre-jour) · [setup.segment.choose-an-account-or-loan-type](#interaction-setup.segment.choose-an-account-or-loan-type) · [setup.field.name-the-account-and-enter-todays-balance](#interaction-setup.field.name-the-account-and-enter-todays-balance) · [setup.select.choose-a-default-account](#interaction-setup.select.choose-a-default-account) · [setup.insert.add-an-account-card-cash-balance-or-loan](#interaction-setup.insert.add-an-account-card-cash-balance-or-loan) · [setup.sheet.edit-an-existing-setup-row](#interaction-setup.sheet.edit-an-existing-setup-row) · [setup.insert.create-a-savings-pocket](#interaction-setup.insert.create-a-savings-pocket) · [setup.select.choose-pocket-target-month-or-parent-account](#interaction-setup.select.choose-pocket-target-month-or-parent-account) · [setup.check.select-suggested-budget-groups](#interaction-setup.check.select-suggested-budget-groups) · [setup.picker.set-a-group-icon-and-color](#interaction-setup.picker.set-a-group-icon-and-color) · [setup.insert.create-a-custom-group](#interaction-setup.insert.create-a-custom-group) · [setup.insert.add-a-planned-line-or-save-and-add-another](#interaction-setup.insert.add-a-planned-line-or-save-and-add-another) · [setup.expand.review-the-groups-and-their-lines](#interaction-setup.expand.review-the-groups-and-their-lines) · [setup.check.include-upcoming-bills-and-savings](#interaction-setup.check.include-upcoming-bills-and-savings) · [setup.check.mark-income-already-received-for-next-month](#interaction-setup.check.mark-income-already-received-for-next-month) · [setup.amount.correct-an-opening-balance-or-a-one-month-amount](#interaction-setup.amount.correct-an-opening-balance-or-a-one-month-amount) · [setup.finish.commencer](#interaction-setup.finish.commencer) · [setup.progress.follow-the-step](#interaction-setup.progress.follow-the-step) · [setup.step.missing](#interaction-setup.step.missing) · [setup.item.save](#interaction-setup.item.save) · [setup.tour.put-the-pay-in-the-pocket](#interaction-setup.tour.put-the-pay-in-the-pocket) · [setup.tour.colour-a-planned-line](#interaction-setup.tour.colour-a-planned-line) · [setup.tour.go-to-another-gesture](#interaction-setup.tour.go-to-another-gesture) · [setup.tour.empty-the-example](#interaction-setup.tour.empty-the-example) · [setup.plan.add-a-usual-line](#interaction-setup.plan.add-a-usual-line)
+[setup.step.continue-to-the-next-setup-step](#interaction-setup.step.continue-to-the-next-setup-step) · [setup.step.return-to-a-previous-step](#interaction-setup.step.return-to-a-previous-step) · [setup.dialog.finish-later-or-close-setup](#interaction-setup.dialog.finish-later-or-close-setup) · [setup.radio.pick-a-start-day-or-un-autre-jour](#interaction-setup.radio.pick-a-start-day-or-un-autre-jour) · [setup.segment.choose-an-account-or-loan-type](#interaction-setup.segment.choose-an-account-or-loan-type) · [setup.field.name-the-account-and-enter-todays-balance](#interaction-setup.field.name-the-account-and-enter-todays-balance) · [setup.select.choose-a-default-account](#interaction-setup.select.choose-a-default-account) · [setup.insert.add-an-account-card-cash-balance-or-loan](#interaction-setup.insert.add-an-account-card-cash-balance-or-loan) · [setup.sheet.edit-an-existing-setup-row](#interaction-setup.sheet.edit-an-existing-setup-row) · [setup.insert.add-a-planned-line-or-save-and-add-another](#interaction-setup.insert.add-a-planned-line-or-save-and-add-another) · [setup.check.include-upcoming-bills-and-savings](#interaction-setup.check.include-upcoming-bills-and-savings) · [setup.check.mark-income-already-received-for-next-month](#interaction-setup.check.mark-income-already-received-for-next-month) · [setup.amount.correct-an-opening-balance-or-a-one-month-amount](#interaction-setup.amount.correct-an-opening-balance-or-a-one-month-amount) · [setup.finish.commencer](#interaction-setup.finish.commencer) · [setup.progress.follow-the-step](#interaction-setup.progress.follow-the-step) · [setup.step.missing](#interaction-setup.step.missing) · [setup.item.save](#interaction-setup.item.save) · [setup.tour.put-the-pay-in-the-pocket](#interaction-setup.tour.put-the-pay-in-the-pocket) · [setup.tour.colour-a-planned-line](#interaction-setup.tour.colour-a-planned-line) · [setup.tour.go-to-another-gesture](#interaction-setup.tour.go-to-another-gesture) · [setup.tour.empty-the-example](#interaction-setup.tour.empty-the-example) · [setup.plan.add-a-usual-line](#interaction-setup.plan.add-a-usual-line)
 
 ### Accueil
 
@@ -332,7 +339,7 @@ Still but for the row, which opens as controls.row.add. Nothing is drawn on the 
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Keep the final state. Do not start a timeline.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-add.save.explicit"></a>
 
@@ -845,24 +852,6 @@ The row says whether it is open. At rest the panel doesn't clip, so a focus ring
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
 - Tests — [press.spec.ts](<../../../apps/web/e2e/press.spec.ts>) · [Pressable.test.tsx](<../../../apps/mobile/src/ui/system/Pressable.test.tsx>)
 
-<a id="interaction-setup.expand.review-the-groups-and-their-lines"></a>
-
-### setup.expand.review-the-groups-and-their-lines
-
-[Review the groups and their lines](../motion-library.html#interaction-setup.expand.review-the-groups-and-their-lines) · [Premiers pas](../screens/setup.md) · own · GroupHeader, TotalRow
-
-Each section opens independently
-
-Turn the chevron through 180° while the rows open from the top.
-
-- web — custom · unverified · [group-header.tsx](<../../../apps/web/src/ui/plan/group-header.tsx>) · [total-row.tsx](<../../../apps/web/src/ui/pocket/total-row.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
-- Reduced — Swap chevron direction and fade rows without changing height progressively.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
-
 <a id="interaction-home.upcoming.show-all"></a>
 
 ### home.upcoming.show-all
@@ -1240,24 +1229,6 @@ Stretch the thumb during contact. A short spring carries the thumb to its new si
 
 [Play check](../motion-library.html#sample-check) · approved · effects-default · Unchecked → Checked
 
-<a id="interaction-setup.check.select-suggested-budget-groups"></a>
-
-### setup.check.select-suggested-budget-groups
-
-[Select suggested budget groups](../motion-library.html#interaction-setup.check.select-suggested-budget-groups) · [Premiers pas](../screens/setup.md) · own · SelectionControls
-
-The group is included or removed
-
-Fill the square first, then draw the check from left to right.
-
-- web — custom · unverified · [checkbox.tsx](<../../../apps/web/src/ui/system/checkbox.tsx>) · [switch.tsx](<../../../apps/web/src/ui/system/switch.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [Checkbox.tsx](<../../../apps/mobile/src/ui/system/Checkbox.tsx>) · [Switch.tsx](<../../../apps/mobile/src/ui/system/Switch.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
-- Reduced — Fade the finished check, skipping the stroke draw.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
-
 <a id="interaction-setup.check.include-upcoming-bills-and-savings"></a>
 
 ### setup.check.include-upcoming-bills-and-savings
@@ -1274,7 +1245,7 @@ Fill the square first, then draw the check from left to right.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-setup.check.mark-income-already-received-for-next-month"></a>
 
@@ -1292,7 +1263,7 @@ Fill the square first, then draw the check from left to right.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-devices.check.se-souvenir-de-ce-navigateur"></a>
 
@@ -1370,7 +1341,7 @@ A selection dot pops into the new ring as the old one empties.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-accounts.radio.pick-an-account-type"></a>
 
@@ -1456,7 +1427,7 @@ The blue pill stretches into place. The label shifts aside as a check draws in b
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-add.segment.choose-depense-revenu-or-virement"></a>
 
@@ -1574,24 +1545,6 @@ Save the lead time and show a Home slip on the chosen date. Reuse the host treat
 
 [Play picker](../motion-library.html#sample-picker) · approved · spatial-fast · Current icon → New selection
 
-<a id="interaction-setup.picker.set-a-group-icon-and-color"></a>
-
-### setup.picker.set-a-group-icon-and-color
-
-[Set a group icon and color](../motion-library.html#interaction-setup.picker.set-a-group-icon-and-color) · [Premiers pas](../screens/setup.md) · own · Avatars
-
-The preview reflects both choices
-
-The new symbol takes the selected color. A ring settles around the choice.
-
-- web — custom · unverified · [group-avatar.tsx](<../../../apps/web/src/ui/plan/group-avatar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [GroupAvatar.tsx](<../../../apps/mobile/src/ui/pocket/GroupAvatar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
-- Reduced — Update the selected ring at full size and fade the tint.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — SEGMENT_TICK
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
-
 <a id="interaction-add.picker.hold-a-suggested-name"></a>
 
 ### add.picker.hold-a-suggested-name
@@ -1704,7 +1657,7 @@ Tint the fixed label and fade in the outside halo without shifting the text.
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-add.field.write-an-optional-note"></a>
 
@@ -1951,7 +1904,7 @@ Nothing is written. The sentence opens as controls.message.open and leaves once 
 - Access — Keep the target, field value and error association stable. Announce validation through existing channels.
 - Android feedback — REJECT
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-add.validate.continue-with-zero-or-no-amount"></a>
 
@@ -2214,25 +2167,7 @@ Expand the options from the field and replace its value on selection.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — SEGMENT_TICK
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
-
-<a id="interaction-setup.select.choose-pocket-target-month-or-parent-account"></a>
-
-### setup.select.choose-pocket-target-month-or-parent-account
-
-[Choose pocket, target month or parent account](../motion-library.html#interaction-setup.select.choose-pocket-target-month-or-parent-account) · [Premiers pas](../screens/setup.md) · own · LinePicker
-
-The projection updates
-
-Expand the options from the field and replace its value on selection.
-
-- web — custom · unverified · [line-picker.tsx](<../../../apps/web/src/ui/add/line-picker.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [WhatStep.tsx](<../../../apps/mobile/src/ui/add/WhatStep.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
-- Reduced — Fade the custom choices in place. Leave native pickers to the system.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — SEGMENT_TICK
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-add.select.open-ligne-and-choose-a-line"></a>
 
@@ -3721,7 +3656,7 @@ Lift the dialog from 96% over a fading scrim. Dismiss within 150 ms.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>) · [motion-classes.test.tsx](<../../../apps/web/src/ui/system/motion-classes.test.tsx>)
 
 <a id="interaction-add.dialog.close-a-draft-with-an-amount"></a>
 
@@ -4069,7 +4004,7 @@ The surface rises from the bottom and stays grounded. Drag it down to dismiss.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-home.sheet.open-reste-a-depenser"></a>
 
@@ -4789,7 +4724,7 @@ Lift increases 4 px and lower decreases. A brief highlighter stroke marks the up
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-home.amount.confirm-a-move-between-two-lines"></a>
 
@@ -5519,43 +5454,7 @@ Open space for the row first and fade in its content as it settles.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
-
-<a id="interaction-setup.insert.create-a-savings-pocket"></a>
-
-### setup.insert.create-a-savings-pocket
-
-[Create a savings pocket](../motion-library.html#interaction-setup.insert.create-a-savings-pocket) · [Premiers pas](../screens/setup.md) · own · Lists, TransactionRow
-
-The account gains a pocket
-
-Open space for the row first and fade in its content as it settles.
-
-- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
-- Reduced — Fade the row into its final space.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
-
-<a id="interaction-setup.insert.create-a-custom-group"></a>
-
-### setup.insert.create-a-custom-group
-
-[Create a custom group](../motion-library.html#interaction-setup.insert.create-a-custom-group) · [Premiers pas](../screens/setup.md) · own · Lists, TransactionRow
-
-The new group appears in the list
-
-Open space for the row first and fade in its content as it settles.
-
-- web — custom · unverified · [row-fades.tsx](<../../../apps/web/src/ui/system/row-fades.tsx>) · [transaction-row.tsx](<../../../apps/web/src/ui/activity/transaction-row.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [list-items.tsx](<../../../apps/mobile/src/ui/activity/list-items.tsx>) · [TransactionRow.tsx](<../../../apps/mobile/src/ui/activity/TransactionRow.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
-- Reduced — Fade the row into its final space.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-setup.insert.add-a-planned-line-or-save-and-add-another"></a>
 
@@ -5573,7 +5472,7 @@ Open space for the row first and fade in its content as it settles.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>) · [swipe-gesture.test.ts](<../../../apps/mobile/src/ui/activity/swipe-gesture.test.ts>)
 
 <a id="interaction-add.insert.choose-creer-for-a-new-name"></a>
 
@@ -6774,26 +6673,7 @@ Carry a highlighter mark to the next step. Reverse the direction on back.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
-- Gap — Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership.
-
-<a id="interaction-setup.step.skip-an-optional-step"></a>
-
-### setup.step.skip-an-optional-step
-
-[Skip an optional step](../motion-library.html#interaction-setup.step.skip-an-optional-step) · [Premiers pas](../screens/setup.md) · own · SetupProgress
-
-Setup advances without adding items
-
-Carry a highlighter mark to the next step. Reverse the direction on back.
-
-- web — custom · partial · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · partial · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
-- Reduced — Cross-fade step and marker at their final positions.
-- Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
-- Android feedback — none
-- Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 - Gap — Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership.
 
 <a id="interaction-setup.step.return-to-a-previous-step"></a>
@@ -6812,7 +6692,7 @@ Carry a highlighter mark to the next step. Reverse the direction on back.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 - Gap — Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership.
 
 <a id="interaction-setup.progress.follow-the-step"></a>
@@ -6821,17 +6701,17 @@ Carry a highlighter mark to the next step. Reverse the direction on back.
 
 [Go forward or back in setup](../motion-library.html#interaction-setup.progress.follow-the-step) · [Premiers pas](../screens/setup.md) · own · SetupProgress
 
-The highlighter mark travels to the current step
+The highlighter mark is on the current step
 
-From the step that was shown, in the direction of the move. A skipped step is drawn, not filled. The label cross-fades.
+Four segments in the bar. On the web the mark travels from the step that was shown; on Android each segment goes to its new colour in place, as the locked prototype draws it. The dialog that turns sync off keeps its own mark and label.
 
-- web — custom · unverified · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · unverified · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · unverified · [step-motion.tsx](<../../../apps/web/src/app/setup/step-motion.tsx>) · [setup-progress.tsx](<../../../apps/web/src/ui/plan/setup-progress.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [StepBar.tsx](<../../../apps/mobile/src/ui/setup/StepBar.tsx>) · [SetupProgress.tsx](<../../../apps/mobile/src/ui/setup/SetupProgress.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — Cross-fade step and marker at their final positions.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="interaction-home.step.restart-with-current-balances"></a>
 
@@ -6929,7 +6809,7 @@ Draw the acknowledgement as the action completes, then reveal the destination.
 - Access — Preserve the accessible name, touch target and keyboard or TalkBack equivalent. Announce state once.
 - Android feedback — CONFIRM
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>) · [PressBase.test.tsx](<../../../apps/mobile/src/ui/system/PressBase.test.tsx>) · [press-key.test.ts](<../../../apps/web/src/ui/system/press-key.test.ts>)
 - Gap — Immediate exit retained. Review route acknowledgement and speech on device, including retry.
 
 <a id="sample-close"></a>
@@ -7409,14 +7289,13 @@ The pocket holds 2 000 € and Continuer appears
 
 The slip follows the finger. Let go past 38 px, or tapped, it slides behind the pocket's edge and the figure counts up in the yellow stroke. Let go before, it goes back up.
 
-- web — custom · missing · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · missing · [MouthSlip.tsx](<../../../apps/mobile/src/ui/objects/MouthSlip.tsx>) · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · unverified · [pay-slip.tsx](<../../../apps/web/src/ui/tour/pay-slip.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [PaySlip.tsx](<../../../apps/mobile/src/ui/tour/PaySlip.tsx>) · [MouthSlip.tsx](<../../../apps/mobile/src/ui/objects/MouthSlip.tsx>) · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — The slip is gone and the final figure shows at once.
 - Access — The slip is a button that names its amount: a tap, a double tap with TalkBack and Enter all put it in. Speak the new sentence once.
 - Android feedback — SEGMENT_TICK
 - Interruption — A cancelled drag puts the slip back. Leaving the gesture stops the count at its final value.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
-- Gap — Being built in the onboarding round.
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 
 <a id="sample-tourColour"></a>
 
@@ -7436,14 +7315,13 @@ The line is planned and the figure falls by its amount
 
 The marker is exactly under the finger and the figure falls with it. Past a third, or tapped, the marker finishes alone. Before, it goes back.
 
-- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · unverified · [plan-lines.tsx](<../../../apps/web/src/ui/tour/plan-lines.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [PlanLines.tsx](<../../../apps/mobile/src/ui/tour/PlanLines.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — The line is full and the figure final at once. A drag still follows the finger.
 - Access — Each line is a button that names its amount. Once full it says what is left, once.
 - Android feedback — SEGMENT_TICK
 - Interruption — A cancelled drag empties the line and restores the figure.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
-- Gap — Being built in the onboarding round.
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 
 <a id="sample-tourStep"></a>
 
@@ -7463,14 +7341,13 @@ The next gesture shows on the same pocket
 
 The pocket never moves. The sentence fades in, and what the next gesture doesn't need leaves upwards.
 
-- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · unverified · [tour-screen.tsx](<../../../apps/web/src/ui/tour/tour-screen.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [TourScreen.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — The next gesture shows at once, with nothing that fades or travels.
 - Access — Focus moves to the sentence when a keyboard or TalkBack drives. The sentence is spoken once.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
-- Gap — Being built in the onboarding round.
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="sample-tourEmpty"></a>
 
@@ -7490,14 +7367,13 @@ The example is gone and setup is offered
 
 The figure falls to 0 and the yellow stroke dries from the right: the pocket is theirs to fill.
 
-- web — custom · missing · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · missing · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · unverified · [tour-figure.tsx](<../../../apps/web/src/ui/tour/tour-figure.tsx>) · [figure-motion.tsx](<../../../apps/web/src/ui/objects/figure-motion.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [TourFigure.tsx](<../../../apps/mobile/src/ui/tour/TourFigure.tsx>) · [Odometer.tsx](<../../../apps/mobile/src/ui/objects/Odometer.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — The pocket is empty at once.
 - Access — Speak À toi and its detail. Don't speak the falling figure.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
-- Gap — Being built in the onboarding round.
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>) · [home-forecast.test.ts](<../../../packages/shared/src/views/home-forecast.test.ts>) · [figure-motion-logic.test.ts](<../../../apps/web/src/ui/objects/figure-motion-logic.test.ts>)
 
 <a id="sample-usualBar"></a>
 
@@ -7517,14 +7393,13 @@ The line joins the plan and the margin follows
 
 Its button leaves the choices and its bar draws from the left, as long as its amount beside the others.
 
-- web — custom · missing · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
-- android — custom · missing · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/app/setup/steps/line-bar.tsx>) · [spending-bar.tsx](<../../../apps/web/src/ui/objects/spending-bar.tsx>) · [step-frame.tsx](<../../../apps/web/src/app/setup/steps/step-frame.tsx>)
+- android — custom · unverified · [LineBar.tsx](<../../../apps/mobile/src/ui/setup/steps/LineBar.tsx>) · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [SetupScreen.tsx](<../../../apps/mobile/src/ui/setup/SetupScreen.tsx>)
 - Reduced — The bar shows at its final length at once.
 - Access — Focus returns to the new line. The margin is spoken once, politely.
 - Android feedback — none
 - Interruption — Retarget from the painted state. Cancel obsolete callbacks. Never block input or duplicate a write.
-- Tests — [first-load.spec.ts](<../../../apps/web/e2e/first-load.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>)
-- Gap — Being built in the onboarding round.
+- Tests — [setup-flow.spec.ts](<../../../apps/web/e2e/setup-flow.spec.ts>) · [tour.spec.ts](<../../../apps/web/e2e/tour.spec.ts>) · [AccountsStep.test.tsx](<../../../apps/mobile/src/ui/setup/steps/AccountsStep.test.tsx>) · [TourScreen.test.tsx](<../../../apps/mobile/src/ui/tour/TourScreen.test.tsx>)
 
 <a id="sample-quickFlow"></a>
 

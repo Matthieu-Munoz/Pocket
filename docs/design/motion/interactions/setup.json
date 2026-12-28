@@ -25,7 +25,9 @@
       "web": "partial",
       "android": "partial"
     },
-    "gap": "Check the highlighter across actual screen changes and skipped wells, including large text and spoken step ownership."
+    "gap": "Retired on 28 December 2026 with setup in four steps (onboarding design): no step is optional any more; Terminer plus tard leaves from any of them.",
+    "status": "retired",
+    "replacement": "setup.dialog.finish-later-or-close-setup"
   },
   {
     "id": "setup.step.return-to-a-previous-step",
@@ -147,7 +149,10 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired on 28 December 2026 with setup in four steps (onboarding design): the savings step is gone. The usual line Épargne makes its pocket, and Comptes makes the others.",
+    "replacement": "setup.plan.add-a-usual-line"
   },
   {
     "id": "setup.select.choose-pocket-target-month-or-parent-account",
@@ -160,7 +165,9 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired on 28 December 2026 with setup in four steps (onboarding design): the savings step is gone. A pocket's target and month are set in Comptes."
   },
   {
     "id": "setup.check.select-suggested-budget-groups",
@@ -177,7 +184,9 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired on 28 December 2026 with setup in four steps (onboarding design): the groups step is gone. The starter groups come with the first line, or with Continuer."
   },
   {
     "id": "setup.picker.set-a-group-icon-and-color",
@@ -190,7 +199,9 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired on 28 December 2026 with setup in four steps (onboarding design): the groups step is gone. Plan has the group's sheet."
   },
   {
     "id": "setup.insert.create-a-custom-group",
@@ -203,7 +214,9 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired on 28 December 2026 with setup in four steps (onboarding design): the groups step is gone. Plan has the group's sheet."
   },
   {
     "id": "setup.insert.add-a-planned-line-or-save-and-add-another",
@@ -229,7 +242,9 @@
     "implementation": {
       "web": "unverified",
       "android": "unverified"
-    }
+    },
+    "status": "retired",
+    "gap": "Retired on 28 December 2026 with setup in four steps (onboarding design): step 3 lists every line as a flat bar, with no group to open."
   },
   {
     "id": "setup.check.include-upcoming-bills-and-savings",
@@ -296,14 +311,18 @@
     "id": "setup.progress.follow-the-step",
     "preview": "step",
     "action": "Go forward or back in setup",
-    "outcome": "The highlighter mark travels to the current step",
+    "outcome": "The highlighter mark is on the current step",
     "web": "custom",
     "android": "custom",
     "origin": "own",
-    "context": "From the step that was shown, in the direction of the move. A skipped step is drawn, not filled. The label cross-fades.",
+    "context": "Four segments in the bar. On the web the mark travels from the step that was shown; on Android each segment goes to its new colour in place, as the locked prototype draws it. The dialog that turns sync off keeps its own mark and label.",
     "implementation": {
       "web": "unverified",
       "android": "unverified"
+    },
+    "owners": {
+      "web": "apps/web/src/app/setup/step-motion.tsx",
+      "android": "apps/mobile/src/ui/setup/StepBar.tsx"
     }
   },
   {
@@ -350,10 +369,13 @@
     "access": "The slip is a button that names its amount: a tap, a double tap with TalkBack and Enter all put it in. Speak the new sentence once.",
     "interrupt": "A cancelled drag puts the slip back. Leaving the gesture stops the count at its final value.",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "unverified",
+      "android": "unverified"
     },
-    "gap": "Being built in the onboarding round."
+    "owners": {
+      "web": "apps/web/src/ui/tour/pay-slip.tsx",
+      "android": "apps/mobile/src/ui/tour/PaySlip.tsx"
+    }
   },
   {
     "id": "setup.tour.colour-a-planned-line",
@@ -366,10 +388,13 @@
     "access": "Each line is a button that names its amount. Once full it says what is left, once.",
     "interrupt": "A cancelled drag empties the line and restores the figure.",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "unverified",
+      "android": "unverified"
     },
-    "gap": "Being built in the onboarding round."
+    "owners": {
+      "web": "apps/web/src/ui/tour/plan-lines.tsx",
+      "android": "apps/mobile/src/ui/tour/PlanLines.tsx"
+    }
   },
   {
     "id": "setup.tour.go-to-another-gesture",
@@ -381,10 +406,13 @@
     "origin": "own",
     "access": "Focus moves to the sentence when a keyboard or TalkBack drives. The sentence is spoken once.",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "unverified",
+      "android": "unverified"
     },
-    "gap": "Being built in the onboarding round."
+    "owners": {
+      "web": "apps/web/src/ui/tour/tour-screen.tsx",
+      "android": "apps/mobile/src/ui/tour/TourScreen.tsx"
+    }
   },
   {
     "id": "setup.tour.empty-the-example",
@@ -396,10 +424,13 @@
     "origin": "own",
     "access": "Speak À toi and its detail. Don't speak the falling figure.",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "unverified",
+      "android": "unverified"
     },
-    "gap": "Being built in the onboarding round."
+    "owners": {
+      "web": "apps/web/src/ui/tour/tour-figure.tsx",
+      "android": "apps/mobile/src/ui/tour/TourFigure.tsx"
+    }
   },
   {
     "id": "setup.plan.add-a-usual-line",
@@ -411,9 +442,12 @@
     "origin": "own",
     "access": "Focus returns to the new line. The margin is spoken once, politely.",
     "implementation": {
-      "web": "missing",
-      "android": "missing"
+      "web": "unverified",
+      "android": "unverified"
     },
-    "gap": "Being built in the onboarding round."
+    "owners": {
+      "web": "apps/web/src/app/setup/steps/line-bar.tsx",
+      "android": "apps/mobile/src/ui/setup/steps/LineBar.tsx"
+    }
   }
 ]
