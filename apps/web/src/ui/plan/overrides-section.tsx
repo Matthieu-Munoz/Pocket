@@ -25,6 +25,7 @@ import {
 } from "@pocket/shared";
 import { type ReactNode, useId, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
+import { tried } from "@/ui/discover/tried";
 import { useLeaveGuard } from "@/ui/pocket/leave-guard";
 import { MoneyText } from "@/ui/pocket/money-text";
 import { ResultStrip } from "@/ui/pocket/result-strip";
@@ -380,6 +381,7 @@ export function OverridesSection({
           onClose={closeSheet}
           onSave={async (m, amount) => {
             await put(m, amount, mine.find((o) => o.month === m) ?? null);
+            if (amount !== 0) tried("month");
             closeSheet();
           }}
         />

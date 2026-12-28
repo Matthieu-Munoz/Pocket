@@ -55,6 +55,14 @@ export function ownChangeNow(): boolean {
   return writing > 0 || performance.now() - ended < DRAWN_MS;
 }
 
+/**
+ * Something the person just did changes what is on the screen, with no write
+ * and no figure of Home's (a discovery slip put away).
+ */
+export function landOwnChange(): void {
+  ended = performance.now();
+}
+
 /** Whether the person changed something here since the last call. */
 export function takeOwnChange(): boolean {
   const own = waiting > 0 && (writing > 0 || !stillCurrent || stillCurrent());

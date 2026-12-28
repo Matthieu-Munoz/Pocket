@@ -33,6 +33,7 @@ import {
   SaveError,
   useFutureSave,
 } from "@/ui/ahead/forecast";
+import { tried } from "@/ui/discover/tried";
 import { groupVars, iconOf, levelFill } from "@/ui/objects/look";
 import { LIST_DETAIL, MONTH_COLUMN } from "@/ui/objects/page-column";
 import { PickRow, PickRows } from "@/ui/objects/pick-row";
@@ -117,6 +118,7 @@ const actionHref = (kind: SubscriptionActionKind, id: Id) =>
 
 export function SubscriptionList() {
   const today = useToday();
+  useEffect(() => tried("subscriptions"), []);
   const view = useBundle((state) => renewals(state, today), [today]);
   return view ? <SubscriptionsScreen view={view} /> : <SubscriptionsSkeleton />;
 }
