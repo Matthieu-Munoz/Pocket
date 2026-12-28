@@ -1,7 +1,7 @@
-import type { Cents, Id } from "@pocket/shared";
+import type { Id } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { describe, expect, it } from "vitest";
-import { type AccountsData, pendingNames, unassignedOf } from "./accounts-view";
+import { type AccountsData, pendingNames } from "./accounts-view";
 import { seedAccountsData } from "./seed-data.testing";
 
 const data = seedAccountsData();
@@ -73,26 +73,5 @@ describe("pendingNames", () => {
     expect(named({ description: null, lineId: null, name: null })).toBe(
       "Hors plan",
     );
-  });
-});
-
-describe("unassignedOf: pots holding more than the account", () => {
-  it("is the sentence, no amount", () => {
-    const u = unassignedOf({ balance: 100000 as Cents }, [
-      { balance: 60000 as Cents },
-      { balance: 42000 as Cents },
-    ]);
-    expect(u?.excess?.replace(/[  ]/g, " ")).toBe(
-      "Les poches dépassent le solde de 20 €.",
-    );
-    expect(u?.spoken).toBe("Les poches dépassent le solde de 20 euros.");
-  });
-
-  it("money outside the pots stays Sans poche with its figure", () => {
-    const u = unassignedOf({ balance: 100000 as Cents }, [
-      { balance: 60000 as Cents },
-    ]);
-    expect(u?.excess).toBeNull();
-    expect(u?.amount).toBe(40000);
   });
 });

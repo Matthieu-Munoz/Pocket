@@ -58,6 +58,7 @@ export function useStepMotion(step: number, showing: boolean) {
       progress.current?.firstElementChild,
       from + 1,
       step + 1,
+      { done: "var(--color-ink)", next: "var(--color-divider)" },
     );
     const stop = sharedAxis(under, step > from ? 1 : -1);
     return () => {

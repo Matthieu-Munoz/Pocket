@@ -194,6 +194,8 @@ export function AccountsStep(props: StepData) {
     .sort((a, b) => a.sortOrder - b.sortOrder);
   const defaultId = defaultIdOf(rows, draft, props.defaultAccountId);
 
+  const solved = (id: Id) => setProblems(({ [id]: _, ...rest }) => rest);
+
   const setBalance = (
     id: Id,
     balance: Cents | null,
@@ -213,7 +215,7 @@ export function AccountsStep(props: StepData) {
   };
 
   const drop = (id: Id) => {
-    setProblems(({ [id]: _, ...rest }) => rest);
+    solved(id);
     change(({ added, balances: { [id]: __, ...balances } }) => ({
       added: added.filter((a) => a.id !== id),
       balances,
@@ -278,6 +280,7 @@ export function AccountsStep(props: StepData) {
           balances,
         })),
       );
+      solved(waiting.id);
       return;
     }
     // As it is stored: the sheet was given the balance typed in the row.
@@ -286,6 +289,7 @@ export function AccountsStep(props: StepData) {
       throw new ApiError(409, "conflict", COMPTES_COPY.goneAccount);
     await saveAccount(to, { ...save, account, balance });
     if (id === undefined) return;
+    solved(id);
     change(({ added, balances: { [id]: _, ...balances } }) => ({
       added: isDefault ? added.map((a) => ({ ...a, isDefault: false })) : added,
       balances,
@@ -356,6 +360,7 @@ export function AccountsStep(props: StepData) {
             sheet?.mode === "edit" ? defaultId : props.defaultAccountId,
         }}
         write={write}
+        unread={sheet?.mode === "edit" && problems[sheet.id] !== undefined}
         onClose={() => setSheet(null)}
         onRemove={remove}
       />
@@ -380,6 +385,7 @@ function AccountSheet({
   accounts,
   data,
   write,
+  unread,
   onClose,
   onRemove,
 }: {
@@ -387,6 +393,8 @@ function AccountSheet({
   accounts: readonly AccountWithBalance[];
   data: StepData;
   write: AccountWrite;
+  /** The row holds a balance that can't be read. */
+  unread: boolean;
   onClose: () => void;
   onRemove: (id: Id, kind: AccountKind) => void;
 }) {
@@ -410,6 +418,7 @@ function AccountSheet({
           }
           preset={account ? undefined : "loan"}
           editBalance
+          balanceUnread={unread}
           monthStart={false}
           write={write}
           data={data}

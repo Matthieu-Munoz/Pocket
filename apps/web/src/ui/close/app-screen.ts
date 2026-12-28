@@ -16,6 +16,7 @@ const RETURN_SCREENS = [
   "/reports",
   "/subscriptions",
   "/settings",
+  "/decouvrir",
 ];
 
 /**

@@ -66,6 +66,8 @@ export function MoneyField({
   if (value !== lastValue) {
     setLastValue(value);
     setPasteError(null);
+    // Said of the text it replaces.
+    setBlurError(null);
     const current = readMoneyInput(text, { allowZero, allowNegative });
     if (!("cents" in current) || current.cents !== value) {
       setText(formatMoneyInput(value));

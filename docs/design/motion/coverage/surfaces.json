@@ -4162,7 +4162,7 @@
     "digest": "482bf067c4681fd55b9bc427fff1bcc9f3a5b67fe66c247451151fb35ea42278"
   },
   "apps/web/src/app/globals.css": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.tooltip.hover-or-focus-an-icon-button",
@@ -4181,10 +4181,10 @@
       "controls.value.update",
       "navigation.header.keep-the-page-colour"
     ],
-    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added. The remembered sidebar width is set still on load and glides only on a press; the selected item goes back to the top as the dock's does; the sync item gets the shared state layer. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. Motion round, 24 Dec 2026: the only ticket and the sentence that says nothing is ahead give way to each other by the approved row and message motions, through the shared parts. Resting look unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. navigation-shell tests, e2e shell and bars. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched. home-motion.wiring.test.ts in Chromium (50, 6 new): own change, sync, reduced motion, Back, Annuler midway; 15 resting comparisons identical from 320 to 1280. Merged with the actions round, 24 Dec 2026: every web unit test with a database (3579) and the Accueil, Plan, Comptes and first-load browser specs (127) pass; not watched.",
+    "reason": "A type utility for setup's step title is added; nothing that moves.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "controls",
-    "digest": "1cd2406993dcb10cf53bc8273ccc003997c356b915bacb2057019914d9ad3d03",
+    "digest": "b835b7edd561e10e452cd9e786a1d8dfa272ed0270387951d97166e76fa905a9",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -4343,7 +4343,7 @@
     "digest": "12d75c02aefedd40bbd57a2bd4957fd0e1559a7bc1c9c2382ab151c2d95c9cfc"
   },
   "apps/web/src/app/setup/setup-step.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.step.return-to-a-previous-step",
@@ -4352,10 +4352,10 @@
       "controls.skeleton.give-way",
       "setup.step.continue-to-the-next-setup-step"
     ],
-    "reason": "Four segments in the bar, moved by the same moveSetupMark; the step slides under it. The title takes its type role.",
-    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check.",
+    "reason": "The step title's size at rest only (25/31, 22/27 at 360).",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "88841a770d26e7d6ebdd3d8dbebcd3d75afd7b25848fb4dfb2f1423aa20845c6"
+    "digest": "1d056edb42e71914be566a404ef15fbac24765ff065b42480052e69811ae5391"
   },
   "apps/web/src/app/setup/start-day/page.tsx": {
     "decision": "reuse",
@@ -4382,10 +4382,10 @@
       "setup.step.missing",
       "controls.message.open"
     ],
-    "reason": "The balance takes the field's own in-row size instead of restyling its insides, a refused paste keeps its message, and a balance typed is today's even once the account has moved. No motion changes.",
-    "evidence": "Fix round, 28 Dec 2026: setup-edits e2e 11 of 11 and setup-flow 5 of 5 on a production build in Chromium; field and drafts unit tests pass. The balance rows measured before and after at 390, 1280, 320 and 250 px, light and dark, at rest and in error (reduced motion): same boxes, type and colours, but for the unseen label's own type. No motion recording, no Safari or Firefox, no screen reader.",
+    "reason": "The sheet of a row in error asks for the balance again, and saving it closes the row's message as retyping does. No movement changed.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "b2131eee71fbcf674c0b96f4d47cceb9fbcae9392d60fae67c9cf5d8a9bc9ab5"
+    "digest": "8904b897172861b53f6a831b40e4dd13ba24cf35379293b4d234d02a8ee00d9c"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
     "decision": "unchanged",
@@ -4920,7 +4920,7 @@
     "digest": "removed"
   },
   "apps/web/src/ui/accounts/dialogs.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.dialog.close-an-edited-form",
@@ -4932,18 +4932,18 @@
       "controls.dependent.open",
       "controls.message.open"
     ],
-    "reason": "Only tells an emptied amount from one a refused paste holds back; no motion here changes. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The account form can ask again for a balance that couldn't be read. No movement changed.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "accounts",
-    "digest": "89b18778a7642ae5d8e0f81df7c6748d6589f15de73c99439f37642f257475dc"
+    "digest": "e7972cfd8d1f2f56f220cb0ab9d2ee6cd076a2c48ae8d97fdeaecc03c5ef6c08"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "Finish round (D16, AUDIT/finish/SUMMARY.md): resting layout, colour, shape or wording only; the file's motion is kept as it was (same triggers, tokens and reduced-motion fallback).",
-    "evidence": "Finish round (AUDIT/finish): unit tests (web, mobile, shared) and the web E2E suite pass; pnpm motion:test passes; resting before/after captures, web 390/1440 light and dark and Android emulator light and dark, in AUDIT/finish/gallery.html. No device motion recording.",
+    "reason": "The nested pot rows, unused since setup has no Poches step, are gone; the avatars stay as they were.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "accounts",
-    "digest": "115f478e01f7f7f35597cd82305d24580a3cb09ad112f4ac25d11580063cac9f"
+    "digest": "81a273525accaaf36b66ffdefaa4a82777edb3e043232439b5f76cbc38479c78"
   },
   "apps/web/src/ui/accounts/pending.tsx": {
     "decision": "reuse",
@@ -6406,15 +6406,15 @@
     "digest": "ef85a178a95eb88dad93ff5dbf40aaa58b4744a52a3554e4867501c6b482134a"
   },
   "apps/web/src/ui/plan/setup-progress.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.progress.follow-the-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The mark fades from the segments' own colours at rest (ink, divider) in place of the kit's; same spring, same reduced form.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "e62945a1de9cb87cdcb7fc3a680459393aa6cf2506c339363ea1ffd9145f5267"
+    "digest": "57aa897e03d189cad63dc9b5735244efb934b22332a4484de1d92d8bb8d110cd"
   },
   "apps/web/src/ui/pocket/empty-lock.tsx": {
     "decision": "extend",
@@ -6989,10 +6989,10 @@
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Chromium wiring tests (typed-sums: refusal, gap of 12 px in a grid and a column) and e2e (typed-amounts and the round's nine other specs) passed. No motion recording, no screen reader. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "An amount changed from outside also closes the message said of the text it replaces, as a retyped one does. No movement changed.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "controls",
-    "digest": "17543f1c9f9083d0b2132114fbcd1281201f283e021790325ec086bd7cfb14be"
+    "digest": "126d14478f9ccd6b7cd63d420d4145f5c1559f2e85762266b2c18161ea038403"
   },
   "apps/web/src/ui/system/motion-clock.ts": {
     "decision": "reuse",
@@ -8142,16 +8142,16 @@
     "digest": "7495667e2d76b8fd95e5bbc5c6f03454b418fbf947f08dc22db51b78cb4799d4"
   },
   "apps/web/src/app/setup/step-motion.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "setup.progress.follow-the-step",
       "setup.step.return-to-a-previous-step",
       "setup.step.continue-to-the-next-setup-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "The mark fades from the segments' own colours at rest (ink, divider) in place of the kit's; same spring, same reduced form.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "7527b902ed9d93682df78e3312b73a6c850a6280e36d133315ce941ab81cca9c"
+    "digest": "d38baa13d19f56d414deeef7f17744c86a311fda1a1de5ba105922d76cf1552f"
   },
   "apps/web/src/ui/system/glide-box.tsx": {
     "decision": "extend",
@@ -8403,15 +8403,15 @@
     "digest": "cfe3cc55a1079ab7818521d751f3b2a9d3a59363514ed83224faef045bb583f6"
   },
   "apps/web/src/ui/discover/discover.css": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.arrival.open-a-new-destination",
       "controls.skeleton.give-way"
     ],
-    "reason": "A list of links in ink or pencil: it shows at once and nothing moves on it but the shared state layer and the purchase sheet it opens, unchanged.",
-    "evidence": "discover-screen.test, tour.spec (axe, 320 px), captures light and dark. Sizes compared with the locked prototype.",
+    "reason": "The rule between two rows sits on the item, so it stays straight; nothing moves.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "settings",
-    "digest": "7906007effdd808553d847d6d8b77caa11327af94327ba5945925361049e3ba7"
+    "digest": "8836fb541da7b023835efa5ae21e651409414b345849788e966d34dae7b0abd5"
   },
   "apps/web/src/ui/tour/pay-slip.tsx": {
     "decision": "reuse",

@@ -253,6 +253,7 @@ describe("an in-app entry (WC6)", () => {
   const origin = "http://localhost:3000";
   it("is one of the app's screens, on this site", () => {
     expect(appScreenOf(`${origin}/settings`, origin)).toBe("/settings");
+    expect(appScreenOf(`${origin}/decouvrir`, origin)).toBe("/decouvrir");
     expect(appScreenOf(`${origin}/`, origin)).toBe("/");
     expect(appScreenOf(`${origin}/connexion`, origin)).toBeNull();
     expect(appScreenOf("https://example.com/settings", origin)).toBeNull();

@@ -8,12 +8,17 @@ import { reducedMotion, webSpring } from "@/ui/system/web-motion";
  * step `to`): the lit segment comes from step `from`, the one it leaves takes
  * its colour back, the label fades in. Reduced motion: both change colour in
  * place. SetupProgress plays it when its `current` changes; Premiers pas,
- * where each step is a page of its own, calls it with the step it left.
+ * where each step is a page of its own, calls it with the step it left and
+ * its own segments' colours at rest (`rest`).
  */
 export function moveSetupMark(
   progress: Element | null | undefined,
   from: number,
   to: number,
+  rest = {
+    done: "var(--color-primary)",
+    next: "var(--color-surface-container-high)",
+  },
 ): Animation[] {
   const [label, track] = progress?.children ?? [];
   const mark = track?.children[to - 1];
@@ -22,8 +27,7 @@ export function moveSetupMark(
   const fade = webSpring("effects-default");
   const away =
     left.getBoundingClientRect().left - mark.getBoundingClientRect().left;
-  const was =
-    to > from ? "var(--color-surface-container-high)" : "var(--color-primary)";
+  const was = to > from ? rest.next : rest.done;
   const lit = { zIndex: 1, backgroundColor: "var(--color-highlight)" };
   return [
     label.animate([{ opacity: 0 }, {}], fade),

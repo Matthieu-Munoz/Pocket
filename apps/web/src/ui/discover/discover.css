@@ -54,7 +54,7 @@
     }
   }
 
-  li + li > .disc-row {
+  li + li:has(> .disc-row) {
     border-block-start: var(--spacing-hairline) solid var(--color-rule);
   }
 

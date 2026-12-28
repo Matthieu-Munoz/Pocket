@@ -344,7 +344,7 @@ test.describe("setup begun, then left", () => {
       await expect(page).toHaveURL(/\/setup\/start-day$/);
       await next(page).click();
       await expect(page).toHaveURL(/\/setup\/accounts$/);
-      await page.getByText("Terminer plus tard").click();
+      await button(page, "Terminer plus tard").click();
       await expect(page).toHaveURL(/:\d+\/$/);
       await playedAgain(page);
       await button(page, "Passer").click();

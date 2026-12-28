@@ -120,6 +120,20 @@
   font-variation-settings: var(--text-headline-small--font-variation-settings);
 }
 
+/* Setup's step title, as locked (prototypes/decouverte): 25/31, and 22/27 on
+   a phone of 360 or less. A step of the headlines, not a role of its own. */
+@utility step-title {
+  font-size: calc(var(--text-headline-small) + 1px);
+  line-height: 1.9375rem;
+  font-weight: var(--text-headline-small--font-weight);
+  font-variation-settings: var(--text-headline-small--font-variation-settings);
+
+  @media (width <= 22.5rem) {
+    font-size: calc(var(--text-headline-small) - 2px);
+    line-height: 1.6875rem;
+  }
+}
+
 @utility text-headline-small-compact {
   font-variation-settings: var(
     --text-headline-small-compact--font-variation-settings

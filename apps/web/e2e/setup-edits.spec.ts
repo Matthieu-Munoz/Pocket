@@ -154,6 +154,43 @@ test("a refused paste in an empty balance isn't 0: Continuer says why and saves 
   await expect(card).toHaveValue("0");
 });
 
+test("the sheet of a row in error: renaming asks for the balance, and saving one clears the error", async ({
+  page,
+}) => {
+  await page.goto("/setup/accounts");
+  const cash = main(page).getByRole("textbox", {
+    name: "Espèces",
+    exact: true,
+  });
+  await cash.fill("");
+  await paste(cash, "+1 482,35 €");
+  await button(page, "Continuer").click();
+  await expect(cash).toHaveAccessibleDescription("Indique un montant");
+
+  await main(page)
+    .getByRole("button", { name: /^Espèces/ })
+    .click();
+  const sheet = page.getByRole("dialog");
+  const balance = sheet.getByRole("textbox", { name: /Solde aujourd/ });
+  // Not 0: it would be written over the stored balance.
+  await expect(balance).toHaveValue("");
+  await sheet.getByRole("textbox", { name: "Nom" }).fill("Porte-monnaie");
+  await sheet.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(balance).toBeFocused();
+  await balance.fill("1482,35");
+  await sheet.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(sheet).toHaveCount(0);
+
+  const renamed = main(page).getByRole("textbox", {
+    name: "Porte-monnaie",
+    exact: true,
+  });
+  await expect(renamed).toHaveValue(/^1\s?482,35$/);
+  await expect(renamed).not.toHaveAccessibleDescription("Indique un montant");
+  await button(page, "Continuer").click();
+  await expect(page).toHaveURL("/setup/lines");
+});
+
 test.describe("an account that has already moved", () => {
   test.use({
     seed: firstMonthWorld({

@@ -231,6 +231,7 @@ export function AccountForm({
   onSavingsSaved,
   preset,
   editBalance = false,
+  balanceUnread = false,
   monthStart: withMonthStart = true,
   announces = false,
   write: writeAccount = saveAccountForm,
@@ -245,6 +246,8 @@ export function AccountForm({
   preset?: AccountKind;
   /** The balance is shown and saved when editing too (setup). */
   editBalance?: boolean;
+  /** What was typed for it elsewhere can't be read: asked again, never 0. */
+  balanceUnread?: boolean;
   /** Shows _Début du mois_ (Comptes). */
   monthStart?: boolean;
   /** Says what it saved, with _Annuler_ (Comptes' own dialogs). */
@@ -283,9 +286,10 @@ export function AccountForm({
         )));
   const initialName = account?.name ?? ACCOUNT_KIND_LABELS[kind];
   const [name, setName] = useState(initialName);
-  const [balance, setBalance] = useState<Cents | null>(
-    account ? account.balance : null,
+  const [initialBalance] = useState<Cents | null>(
+    account && !balanceUnread ? account.balance : null,
   );
+  const [balance, setBalance] = useState(initialBalance);
   const [balanceError, setBalanceError] = useState<string | null>(null);
   const payment = useOptionalAmount(null);
   const monthly = payment.input.value;
@@ -306,8 +310,7 @@ export function AccountForm({
   const dirty =
     kind !== initialKind ||
     name !== initialName ||
-    (withBalance &&
-      (balance !== (account?.balance ?? null) || balanceError !== null)) ||
+    (withBalance && (balance !== initialBalance || balanceError !== null)) ||
     payment.dirty ||
     dueDay !== "" ||
     endMonth !== "" ||
