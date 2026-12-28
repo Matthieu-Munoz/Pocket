@@ -1,255 +1,423 @@
 "use client";
 
 import {
+  ACCOUNT_KIND_LABELS,
   ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
   accountRowView,
+  type Cents,
   COMPTES_COPY,
   type Id,
   setupAccountRemoval,
 } from "@pocket/shared";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { AccountForm, type AccountWrite } from "@/ui/accounts/dialogs";
 import { useStoreWriter } from "@/ui/plan/local-data";
 import { MoneyText } from "@/ui/pocket/money-text";
-import { Button } from "@/ui/system/button";
+import { ownChange } from "@/ui/pocket/own-change";
 import { Dialog } from "@/ui/system/dialog";
+import { useInvalidSubmit } from "@/ui/system/form-feedback";
 import { Icon } from "@/ui/system/icon";
-import { IconButton } from "@/ui/system/icon-button";
 import type { IconName } from "@/ui/system/icon-names";
+import { MoneyField } from "@/ui/system/money-field";
 import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
+import {
+  type AccountRow,
+  type AccountsDraft,
+  accountRows,
+  defaultIdOf,
+  kindsLeft,
+  newDraft,
+  saveAccountDrafts,
+  startingDraft,
+} from "../account-drafts";
+import { useSetupDraft } from "../setup-draft";
 import { removeAccount, saveAccount } from "../setup-writes";
+import { Pick, Picks } from "./pick";
 import { RemoveButton, useRemoval } from "./removal";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
 
-/** Account types (09-content § Accounts), their icons (07-iconography) and add chips. */
-export const ACCOUNT_KIND_LOOK: Record<
-  AccountKind,
-  { label: string; chip: string; icon: IconName }
-> = {
-  current: {
-    label: "Compte courant",
-    chip: "Compte courant",
-    icon: "account_balance",
-  },
-  savings: { label: "Compte épargne", chip: "Compte épargne", icon: "savings" },
-  mealVoucher: {
-    label: "Carte titres-restaurant",
-    chip: "Titres-restaurant",
-    icon: "restaurant",
-  },
-  cash: { label: "Espèces", chip: "Espèces", icon: "payments" },
-  loan: { label: "Prêt", chip: "Prêt", icon: "account_balance" },
+/** Each type's icon (07-iconography) and the words of its choice. */
+const KIND_LOOK: Record<AccountKind, { pick: string; icon: IconName }> = {
+  current: { pick: "Compte courant", icon: "account_balance" },
+  savings: { pick: "Compte épargne", icon: "savings" },
+  mealVoucher: { pick: "Titres-restaurant", icon: "restaurant" },
+  cash: { pick: "Espèces", icon: "payments" },
+  loan: { pick: "Prêt", icon: "request_quote" },
 };
 
-const KIND_ORDER: readonly AccountKind[] = [
-  "current",
-  "savings",
-  "mealVoucher",
-  "cash",
-  "loan",
-];
-
-type Sheet =
-  | { mode: "new"; kind: AccountKind }
-  | { mode: "edit"; account: AccountWithBalance };
+const fieldId = (id: Id) => `solde-${id}`;
+const pickId = (kind: AccountKind) => `ajouter-${kind}`;
 
 /**
- * The accounts added so far, then the loans under a small _Prêts_ heading: a
- * debt isn't read as money you have (audit S7). A meta never repeats the
- * name: _Compte courant_ reads _par défaut_ alone (S8), as in Comptes.
+ * A balance in its row: the money field at the prototype's size, the line
+ * under it taking room only when it has something to say.
+ */
+const ROW_FIELD =
+  "w-32.5! shrink-0 [&>label]:sr-only [&>div:nth-of-type(1)]:min-h-11.5 [&_input]:px-3! [&_input]:pe-1! [&_input]:py-0! [&_input]:text-amount-account! [&_input+span]:pe-3! [&_input+span]:text-amount-body! [&>div:nth-of-type(2)]:mt-0 [&>div:nth-of-type(2)]:min-h-0";
+
+const NAME =
+  "state-layer -mx-1 flex min-h-11 min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-2.25rem)] justify-center rounded-small px-1 text-start text-body-large text-on-surface";
+
+/**
+ * The accounts with their balance to type, then the loans under a small
+ * _Prêts_ heading: a debt isn't read as money you have (audit S7). The name
+ * opens the account's sheet.
  */
 export function AccountList({
-  accounts,
-  defaultAccountId,
-  onEdit,
+  rows,
+  loans,
+  defaultId,
+  problems = {},
+  saving = false,
+  onOpen,
+  onBalance,
 }: {
-  accounts: readonly AccountWithBalance[];
-  defaultAccountId: Id | null;
-  onEdit: (account: AccountWithBalance) => void;
+  rows: readonly AccountRow[];
+  loans: readonly AccountWithBalance[];
+  defaultId: Id | null;
+  /** What is wrong with a balance, by account, once _Continuer_ is pressed. */
+  problems?: Readonly<Record<Id, string>>;
+  saving?: boolean;
+  onOpen: (id: Id) => void;
+  onBalance: (id: Id, cents: Cents | null, problem: string | null) => void;
 }) {
-  const id = useId();
-  const sorted = [...accounts].sort((a, b) => a.sortOrder - b.sortOrder);
-  const own = sorted.filter((a) => a.kind !== "loan");
-  const loans = sorted.filter((a) => a.kind === "loan");
-  const row = (account: AccountWithBalance) => {
-    const meta =
-      account.kind === "loan"
-        ? "Reste à payer"
-        : accountRowView(account, {
-            isDefault: account.id === defaultAccountId,
-            potCount: 0,
-          }).meta;
-    return (
-      <li
-        key={account.id}
-        data-row=""
-        className="relative flex items-center pe-1"
+  const heading = useId();
+  const currents = rows.filter((r) => r.kind === "current").length;
+  const line = (
+    { id, kind, name }: Pick<AccountRow, "id" | "kind" | "name">,
+    meta: string | null,
+    end: ReactNode,
+  ) => (
+    <li
+      key={id}
+      data-row=""
+      className="flex min-h-14 items-center gap-3 border-rule border-t px-1.5 py-1 first:border-t-0 max-narrow:flex-wrap"
+    >
+      <Icon name={KIND_LOOK[kind].icon} className="text-on-surface" />
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className={NAME}
+        onClick={() => onOpen(id)}
       >
-        {/* The row opens its sheet, as the pots' and the lines' do (SY-37). */}
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          className="state-layer flex min-h-list-two-line min-w-0 flex-1 items-center gap-3 rounded-medium ps-4 pe-3 text-start max-narrow:flex-wrap max-narrow:gap-y-0 max-narrow:ps-0"
-          onClick={() => onEdit(account)}
-        >
-          {/* The Account avatar (pocket-components § Avatars). */}
-          <span className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container">
-            <Icon name={ACCOUNT_KIND_LOOK[account.kind].icon} />
+        <span className="wrap-break-word">{name}</span>
+        {meta ? (
+          <span className="text-object-detail text-pencil leading-[1.125rem]!">
+            {meta}
           </span>
-          {/* A phone at 200 %: the amount and its pencil under the name. */}
-          <span className="flex min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-3.25rem)]">
-            <span className="truncate text-body-large text-on-surface max-compact-small:whitespace-normal">
-              {account.name}
-            </span>
-            {meta ? (
-              <span className="text-body-medium text-on-surface-variant">
-                {meta}
-              </span>
-            ) : null}
-          </span>
-          <MoneyText
-            cents={account.balance}
-            className="max-narrow:me-auto max-narrow:ms-13"
-          />
-        </button>
-        <span className="max-narrow:absolute max-narrow:end-1 max-narrow:bottom-0">
-          <IconButton
-            icon="edit"
-            label={`Modifier le solde de ${account.name}`}
-            onClick={() => onEdit(account)}
-          />
-        </span>
-      </li>
-    );
-  };
+        ) : null}
+      </button>
+      {end}
+    </li>
+  );
   return (
     <RowFades scope="accounts" rows="[data-row]" own>
-      {own.length > 0 ? (
-        <ul className="flex flex-col">{own.map(row)}</ul>
-      ) : null}
+      <ul className="flex flex-col">
+        {rows.map((row) =>
+          line(
+            row,
+            accountRowView(row.account, {
+              // The one current account needs no word on it.
+              isDefault:
+                row.id === defaultId &&
+                (row.kind !== "current" || currents > 1),
+              potCount: 0,
+            }).meta,
+            <MoneyField
+              id={fieldId(row.id)}
+              className={ROW_FIELD}
+              label={row.name}
+              hint="0"
+              hintAtRest
+              value={row.balance}
+              allowZero
+              allowNegative
+              readOnly={saving}
+              errorText={problems[row.id] ?? null}
+              onValueChange={(cents, problem, { text }) =>
+                // Left empty, it is 0.
+                onBalance(row.id, cents, text.trim() === "" ? null : problem)
+              }
+            />,
+          ),
+        )}
+      </ul>
       {loans.length > 0 ? (
-        <section aria-labelledby={id} className="mt-4 flex flex-col">
-          <h2 id={id} className="px-4 text-title-small text-on-surface">
+        <section aria-labelledby={heading} className="mt-4 flex flex-col">
+          <h2 id={heading} className="px-1.5 text-title-small text-on-surface">
             {ACCOUNTS_COPY.sections.loans}
           </h2>
-          <ul className="flex flex-col">{loans.map(row)}</ul>
+          <ul className="flex flex-col">
+            {loans.map((loan) =>
+              line(
+                loan,
+                ACCOUNTS_COPY.remaining,
+                <MoneyText
+                  cents={loan.balance}
+                  className="max-narrow:ms-auto"
+                />,
+              ),
+            )}
+          </ul>
         </section>
       ) : null}
     </RowFades>
   );
 }
 
+type Sheet = { mode: "loan" } | { mode: "edit"; id: Id };
+
 /**
- * Step 2, _Comptes_: the accounts with today's balance, the default account,
- * the loans (with their bill line in _Prêts_). At least one account to go on.
+ * Step 2, _Tes comptes aujourd’hui_: each account with today's balance, the
+ * other kinds added in one tap, a loan through its sheet. They are drafts
+ * until _Continuer_ (`account-drafts.ts`). At least one account to go on.
  */
 export function AccountsStep(props: StepData) {
-  const { accounts, defaultAccountId } = props;
+  const { accounts, today } = props;
   const { busy, advance, errorBox } = useSetupNav("accounts");
-  const [sheet, setSheet] = useState<Sheet | null>(null);
   const store = useStoreWriter();
   const removal = useRemoval();
-  const addId = useId();
-  const remove = (id: Id) => {
-    setSheet(null);
-    void removal(
-      COMPTES_COPY.accountDeleted,
-      () => removeAccount(store, id),
-      addId,
+  const invalid = useInvalidSubmit();
+  const [sheet, setSheet] = useState<Sheet | null>(null);
+  const [blank, setBlank] = useState(() => newDraft("current"));
+  const [kept, setKept] = useSetupDraft("accounts");
+  const [problems, setProblems] = useState<Record<Id, string>>({});
+  const [told, setTold] = useState(false);
+
+  const draft = kept ?? startingDraft(accounts, blank);
+  const change = (next: (now: AccountsDraft) => AccountsDraft) =>
+    setKept((now) => next(now ?? startingDraft(accounts, blank)));
+  const rows = accountRows(accounts, draft, today);
+  const loans = accounts
+    .filter((a) => a.kind === "loan")
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+  const defaultId = defaultIdOf(rows, draft, props.defaultAccountId);
+
+  const setBalance = (
+    id: Id,
+    balance: Cents | null,
+    problem: string | null,
+  ) => {
+    setProblems(({ [id]: _, ...rest }) =>
+      problem === null ? rest : { ...rest, [id]: problem },
+    );
+    change(({ added, balances }) =>
+      added.some((a) => a.id === id)
+        ? {
+            added: added.map((a) => (a.id === id ? { ...a, balance } : a)),
+            balances,
+          }
+        : { added, balances: { ...balances, [id]: balance } },
     );
   };
+
+  const drop = (id: Id) => {
+    setProblems(({ [id]: _, ...rest }) => rest);
+    change(({ added, balances: { [id]: __, ...balances } }) => ({
+      added: added.filter((a) => a.id !== id),
+      balances,
+    }));
+  };
+
+  const add = (kind: AccountKind) => {
+    if (kind === "loan") return setSheet({ mode: "loan" });
+    const account = newDraft(kind);
+    // Kept here until _Continuer_, and the person's own all the same.
+    void ownChange(async () =>
+      change(({ added, balances }) => ({
+        added: [...added, account],
+        balances,
+      })),
+    );
+    requestAnimationFrame(() =>
+      document.getElementById(fieldId(account.id))?.focus(),
+    );
+  };
+
+  const remove = (id: Id, kind: AccountKind) => {
+    setSheet(null);
+    if (!store.state().get("account", id)) {
+      void ownChange(async () => drop(id));
+      requestAnimationFrame(() =>
+        document.getElementById(pickId(kind))?.focus({ preventScroll: true }),
+      );
+      return;
+    }
+    void removal(
+      COMPTES_COPY.accountDeleted,
+      async () => {
+        const undo = await removeAccount(store, id);
+        drop(id);
+        return undo;
+      },
+      pickId(kind),
+    );
+  };
+
+  const write: AccountWrite = async (to, save) => {
+    if (save.balance === null) return;
+    const { name, balance, isDefault } = save;
+    const id = save.account?.id;
+    const waiting = draft.added.find((a) => a.id === id);
+    if (waiting) {
+      await ownChange(async () =>
+        change(({ added, balances }) => ({
+          added: added.map((a) =>
+            a.id === id
+              ? {
+                  ...a,
+                  name,
+                  balance,
+                  isDefault: isDefault && id !== props.defaultAccountId,
+                }
+              : isDefault
+                ? { ...a, isDefault: false }
+                : a,
+          ),
+          balances,
+        })),
+      );
+      return;
+    }
+    await saveAccount(to, { ...save, balance });
+    if (id === undefined) return;
+    change(({ added, balances: { [id]: _, ...balances } }) => ({
+      added: isDefault ? added.map((a) => ({ ...a, isDefault: false })) : added,
+      balances,
+    }));
+  };
+
+  const go = () => {
+    const wrong = rows.filter((r) => problems[r.id] !== undefined);
+    if (wrong.length > 0) {
+      setTold(true);
+      invalid.report(wrong.map((r) => fieldId(r.id)));
+      return;
+    }
+    setTold(false);
+    // Kept with its ids: another press after a failure makes no second copy.
+    setKept(() => draft);
+    void advance(
+      () =>
+        saveAccountDrafts(store, draft, {
+          accounts,
+          today,
+          defaultAccountId: props.defaultAccountId,
+        }),
+      () => {
+        setKept(() => null);
+        setBlank(newDraft("current"));
+      },
+    );
+  };
+
   return (
     <>
       {errorBox}
+      {invalid.region}
       <AccountList
-        accounts={accounts}
-        defaultAccountId={defaultAccountId}
-        onEdit={(account) => setSheet({ mode: "edit", account })}
+        rows={rows}
+        loans={loans}
+        defaultId={defaultId}
+        problems={told ? problems : undefined}
+        saving={busy}
+        onOpen={(id) => setSheet({ mode: "edit", id })}
+        onBalance={setBalance}
       />
-
-      {/* Assist chips, one per account type (setup.md § Step 2). */}
-      <div className="mt-4 flex flex-wrap gap-2">
-        {KIND_ORDER.map((kind, i) => (
-          <Button
+      <Picks>
+        {kindsLeft(rows).map((kind) => (
+          <Pick
             key={kind}
-            id={i === 0 ? addId : undefined}
-            variant="tonal"
-            icon="add"
-            aria-haspopup="dialog"
-            onClick={() => setSheet({ mode: "new", kind })}
+            id={pickId(kind)}
+            icon={KIND_LOOK[kind].icon}
+            sheet={kind === "loan"}
+            onClick={() => {
+              if (!busy) add(kind);
+            }}
           >
-            {ACCOUNT_KIND_LOOK[kind].chip}
-          </Button>
+            {KIND_LOOK[kind].pick}
+          </Pick>
         ))}
-      </div>
+      </Picks>
 
       <AccountSheet
         sheet={sheet}
-        data={props}
+        accounts={[...loans, ...rows.map((row) => row.account)]}
+        data={{
+          ...props,
+          // A loan's payment is stored at once, and can only name an account
+          // that is: with none, it goes by the default one.
+          defaultAccountId:
+            sheet?.mode === "edit" ? defaultId : props.defaultAccountId,
+        }}
+        write={write}
         onClose={() => setSheet(null)}
         onRemove={remove}
       />
 
       <StepButtons
-        step="accounts"
         busy={busy}
-        missing={accounts.length === 0 ? "Ajouter un compte" : null}
-        onContinue={() => void advance("continue")}
+        missing={
+          rows.length === 0 && loans.length === 0 ? "Ajouter un compte" : null
+        }
+        onContinue={go}
       />
     </>
   );
 }
 
-/** Setup's writer: a starting balance, edited before the first month. */
-const saveSetupAccount: AccountWrite = async (store, save) => {
-  if (save.balance === null) return;
-  await saveAccount(store, { ...save, balance: save.balance });
-};
-
 /**
- * The chip's sheet, titled with its type (setup.md § Step 2): Comptes' own
- * account form (WS-02) with the type preset, the balance editable and
- * setup's writer.
+ * Comptes' own account form (WS-02): the account whose name was pressed, or a
+ * new loan; its balance is a starting one and stays editable.
  */
 function AccountSheet({
   sheet,
+  accounts,
   data,
+  write,
   onClose,
   onRemove,
 }: {
   sheet: Sheet | null;
+  accounts: readonly AccountWithBalance[];
   data: StepData;
+  write: AccountWrite;
   onClose: () => void;
-  onRemove: (id: Id) => void;
+  onRemove: (id: Id, kind: AccountKind) => void;
 }) {
-  const title =
-    sheet === null
-      ? ""
-      : sheet.mode === "edit"
-        ? sheet.account.name
-        : ACCOUNT_KIND_LOOK[sheet.kind].label;
+  const account =
+    sheet?.mode === "edit"
+      ? (accounts.find((a) => a.id === sheet.id) ?? null)
+      : null;
+  const open = sheet?.mode === "loan" || account !== null;
   return (
-    <Dialog open={sheet !== null} onClose={onClose} title={title} form>
-      {sheet ? (
+    <Dialog
+      open={open}
+      onClose={onClose}
+      title={account?.name ?? ACCOUNT_KIND_LABELS.loan}
+      form
+    >
+      {open ? (
         <AccountForm
-          key={sheet.mode === "edit" ? sheet.account.id : sheet.kind}
+          key={account?.id ?? "loan"}
           sheet={
-            sheet.mode === "edit"
-              ? sheet
-              : { mode: "new", loan: sheet.kind === "loan" }
+            account ? { mode: "edit", account } : { mode: "new", loan: true }
           }
-          preset={sheet.mode === "new" ? sheet.kind : undefined}
+          preset={account ? undefined : "loan"}
           editBalance
           monthStart={false}
-          write={saveSetupAccount}
+          write={write}
           data={data}
           onDone={onClose}
         >
-          {sheet.mode === "edit" ? (
-            <RemoveAccount id={sheet.account.id} onRemove={onRemove} />
+          {account ? (
+            <RemoveAccount
+              id={account.id}
+              onRemove={() => onRemove(account.id, account.kind)}
+            />
           ) : null}
         </AccountForm>
       ) : null}
@@ -258,13 +426,7 @@ function AccountSheet({
 }
 
 /** _Supprimer_ (SY-32), or why it stays: a pot, a line or the default account. */
-function RemoveAccount({
-  id,
-  onRemove,
-}: {
-  id: Id;
-  onRemove: (id: Id) => void;
-}) {
+function RemoveAccount({ id, onRemove }: { id: Id; onRemove: () => void }) {
   const { state } = useStoreWriter();
   const [refused, setRefused] = useState<string | null>(null);
   return (
@@ -273,7 +435,7 @@ function RemoveAccount({
         onClick={() => {
           const blocked = setupAccountRemoval(state(), id)?.blocked ?? null;
           setRefused(blocked);
-          if (blocked === null) onRemove(id);
+          if (blocked === null) onRemove();
         }}
       />
       <Reveal show={refused !== null}>

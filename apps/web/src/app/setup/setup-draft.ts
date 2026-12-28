@@ -1,20 +1,20 @@
 "use client";
-// What was changed on a step and not saved yet (setup.md § States): step 4's
-// groups wait for _Continuer_, step 6's corrections for _Commencer_. Kept in
+// What was changed on a step and not saved yet (setup.md § States): step 2's
+// accounts wait for _Continuer_, the last step's corrections for _Commencer_. Kept in
 // memory for as long as the tab's store is open, so _Retour_, another step or
 // _Terminer plus tard_ loses nothing; never written to the disk. A reload
 // asks first (`useReloadGuard`).
 import { useCallback, useEffect, useState } from "react";
 import { useOptionalStoreActions } from "@/local";
+import { type AccountsDraft, hasAccountDraft } from "./account-drafts";
 import type { BeginDraft } from "./first-month";
-import type { GroupItem } from "./setup-steps";
 
 type SetupDrafts = {
-  groups: readonly GroupItem[] | null;
+  accounts: AccountsDraft | null;
   begin: BeginDraft | null;
 };
 
-const none = (): SetupDrafts => ({ groups: null, begin: null });
+const none = (): SetupDrafts => ({ accounts: null, begin: null });
 
 /** By the open store: another Pocket's setup never sees these. */
 const kept = new WeakMap<object, SetupDrafts>();
@@ -29,7 +29,7 @@ export function draftsOf(store: object): SetupDrafts {
 }
 
 export const hasDraft = (drafts: SetupDrafts): boolean =>
-  drafts.groups !== null || drafts.begin !== null;
+  hasAccountDraft(drafts.accounts) || drafts.begin !== null;
 
 /**
  * A step's unsaved changes, and their setter, which answers

@@ -99,8 +99,6 @@ const EMPTY: Visit[] = [
   { slug: "unlock", url: "/unlock", note: "signed in, the store locked" },
   { slug: "setup-start-day", url: "/setup/start-day" },
   { slug: "setup-accounts", url: "/setup/accounts" },
-  { slug: "setup-pots", url: "/setup/pots" },
-  { slug: "setup-groups", url: "/setup/groups" },
   { slug: "setup-lines", url: "/setup/lines" },
 ];
 

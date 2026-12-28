@@ -1023,13 +1023,17 @@ test.describe("premiers pas", () => {
         for: 900,
       });
       await p.tap("accounts: Espèces", button(page, "Espèces", true));
+      await page.getByRole("textbox", { name: "Espèces" }).fill("12");
+      await p.tap(
+        "accounts: the name opens the sheet",
+        button(page, "Espèces", true),
+      );
       await dialog(page).getByLabel("Nom").fill("");
       await p.tap(
         "account sheet: save with an error",
         button(dialog(page), "Enregistrer"),
       );
       await dialog(page).getByLabel("Nom").fill("Tirelire");
-      await dialog(page).getByLabel("Solde aujourd’hui").fill("12");
       await p.settle();
       await p.tap("account sheet: save", button(dialog(page), "Enregistrer"), {
         for: 1000,
@@ -1037,20 +1041,17 @@ test.describe("premiers pas", () => {
       await p.tap("accounts: Continuer", button(page, "Continuer"), {
         for: 900,
       });
-      await sheet(p, "Créer une poche", button(page, "Créer une poche"));
-      await p.tap("pots: Continuer", button(page, "Continuer"), { for: 900 });
-      // A group with lines stays ticked: one that can change.
-      const box = page.locator("label:has(input[type=checkbox]:enabled)");
-      await p.when("groups: untick one", box, async () => {
-        await p.tap("groups: untick one", box.first());
-        await p.tap("groups: tick it back", box.first());
-      });
-      await p.tap("groups: Continuer", button(page, "Continuer"), { for: 900 });
-      await sheet(
-        p,
-        "Ajouter une ligne",
-        button(page, /^Ajouter une ligne dans/),
+      const usual = page.locator("[id^=habituelle-]").first();
+      await p.tap("a usual line: open", usual);
+      await dialog(page).getByRole("textbox", { name: "Montant" }).fill("60");
+      await p.tap(
+        "a usual line: add",
+        button(dialog(page), "Ajouter au plan"),
+        {
+          for: 900,
+        },
       );
+      await sheet(p, "Autre ligne", button(page, "Autre ligne"));
       await p.tap("lines: Continuer", button(page, "Continuer"), { for: 900 });
       await p.back("review: back to lines");
     });

@@ -13,16 +13,12 @@ import { describe, expect, it } from "vitest";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { emptyLineForm, validateLineForm } from "@/ui/plan/line-form";
 import { commandResult, type Run } from "@/ui/plan/local-data";
-import { initialGroupItems } from "./setup-steps";
 import {
   type AccountSave,
   removeAccount,
   removeLine,
-  removePot,
   type SetupStore,
   saveAccount,
-  saveGroupItems,
-  withGroupIds,
 } from "./setup-writes";
 
 const NOW = "2026-12-08T10:00:00.000Z";
@@ -88,83 +84,6 @@ const loans: Group = {
   color: "ardoise",
   sortOrder: 0,
 };
-
-describe("step 4's save survives a failure partway (review: non-idempotent write)", () => {
-  for (const stored of [false, true]) {
-    it(`the 6th create fails ${stored ? "after the server stored it" : "before it reaches the server"}; Continuer again stores each group once`, async () => {
-      const server = fakeServer({ groups: [loans] });
-      // The step's state, as GroupsStep holds it between two presses.
-      let items = initialGroupItems([loans], []);
-      const pressContinue = async () => {
-        items = withGroupIds(items);
-        await saveGroupItems(server.store, items);
-      };
-
-      server.failOn("create", 6, stored);
-      await expect(pressContinue()).rejects.toThrow();
-      server.heal();
-      await pressContinue();
-
-      const ordered = [...server.groups].sort(
-        (a, b) => a.sortOrder - b.sortOrder,
-      );
-      expect(ordered.map((g) => g.name)).toEqual([
-        "Logement",
-        "Courses",
-        "Transport",
-        "Abonnements",
-        "Sorties",
-        "Santé",
-        "Animaux",
-        "Cadeaux",
-        "Épargne",
-        "Revenus",
-        "Prêts",
-      ]);
-    });
-  }
-
-  it("a group renamed between the two presses keeps its new name", async () => {
-    const server = fakeServer({ groups: [loans] });
-    let items = initialGroupItems([loans], []);
-    const pressContinue = async () => {
-      items = withGroupIds(items);
-      await saveGroupItems(server.store, items);
-    };
-    server.failOn("create", 6, true);
-    await expect(pressContinue()).rejects.toThrow();
-    server.heal();
-    items = items.map((i) =>
-      i.look.name === "Logement"
-        ? { ...i, look: { ...i.look, name: "Maison" } }
-        : i,
-    );
-    await pressContinue();
-    const names = server.groups.map((g) => g.name);
-    expect(names).toContain("Maison");
-    expect(names).not.toContain("Logement");
-    expect(names).toHaveLength(11);
-  });
-
-  it("an unchecked group removed before the failure isn't deleted twice", async () => {
-    const sorties: Group = { ...loans, id: newId(), name: "Sorties" };
-    // Prêts moves up once Sorties is gone: a patch after the delete.
-    const prets: Group = { ...loans, sortOrder: 1 };
-    const server = fakeServer({ groups: [sorties, prets] });
-    let items = initialGroupItems([sorties, prets], []).map((i) =>
-      i.look.name === "Sorties" ? { ...i, checked: false } : i,
-    );
-    const pressContinue = async () => {
-      items = withGroupIds(items);
-      await saveGroupItems(server.store, items);
-    };
-    server.failOn("patch", 1, true);
-    await expect(pressContinue()).rejects.toThrow();
-    server.heal();
-    await pressContinue();
-    expect(server.groups.map((g) => g.name)).toEqual(["Prêts"]);
-  });
-});
 
 // Prêt auto: 3 240 € left, 216 € a month on the 10th (setup.md § Step 2).
 type Sheet = {
@@ -464,8 +383,8 @@ describe("a single create retried after a lost response (review: duplicate rows)
   });
 });
 
-// SY-33, SY-34: added by mistake, removed from its own sheet.
-describe("a line or a pot removed in setup", () => {
+// SY-34: added by mistake, removed from its own sheet.
+describe("a line removed in setup", () => {
   const world = () => {
     const local = new TestStore(exampleWorld, "2026-12-08" as IsoDate);
     const store: SetupStore = {
@@ -503,18 +422,6 @@ describe("a line or a pot removed in setup", () => {
       sortOrder: line.sortOrder,
     });
     expect(amounts()).toEqual(before);
-  });
-
-  it("takes the pot away, and Annuler brings it back", async () => {
-    const { local, store } = world();
-    const pot = local.all("pot").find((p) => p.archivedAt === null);
-    if (!pot) throw new Error("no pot");
-    const archived = () =>
-      local.all("pot").find((p) => p.id === pot.id)?.archivedAt;
-    const undo = await removePot(store, pot.id);
-    expect(archived()).not.toBeNull();
-    await undo();
-    expect(archived()).toBeNull();
   });
 });
 

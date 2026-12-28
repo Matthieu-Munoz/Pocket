@@ -1,33 +1,23 @@
 "use client";
 
 import {
+  flowStepLabel,
   monthInputWithRules,
+  SETUP_FLOW,
+  type SetupFlowStep,
   settingsBundle,
   setupBundle,
 } from "@pocket/shared";
 import { useRouter } from "next/navigation";
 import { useEffect } from "react";
 import { useLoadedBundle, useLocalToday } from "@/ui/plan/local-data";
-import { SetupProgress } from "@/ui/plan/setup-progress";
-import { cx } from "@/ui/system/cx";
-import { Announce } from "./announce";
 import { useReloadGuard } from "./setup-draft";
-import {
-  SETUP_PHASE_STEPS,
-  type SetupPhaseStep,
-  STEP_HELP,
-  STEP_TITLES,
-  skippedAnnouncement,
-  skippedSteps,
-  stepLabel,
-  stepRedirect,
-} from "./setup-steps";
+import { STEP_HELP, STEP_TITLES } from "./setup-steps";
+import { StepBar } from "./step-bar";
 import { useStepMotion } from "./step-motion";
 import { AccountsStep } from "./steps/accounts-step";
 import { BeginStep } from "./steps/begin-step";
-import { GroupsStep } from "./steps/groups-step";
 import { LinesStep } from "./steps/lines-step";
-import { PotsStep } from "./steps/pots-step";
 import { StartDayStep } from "./steps/start-day-step";
 
 /**
@@ -35,7 +25,7 @@ import { StartDayStep } from "./steps/start-day-step";
  * unknown step is the router's real 404, not a not-found streamed with 200),
  * from the local store: the skeleton until it can be read.
  */
-export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
+export function SetupStepPage({ step }: { step: SetupFlowStep }) {
   const today = useLocalToday();
   useReloadGuard();
   const data = useLoadedBundle(
@@ -44,7 +34,7 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
       return {
         ...bundle,
         restart: settingsBundle(state, { today }).restart !== null,
-        // Step 5's editor is Plan's locked one, which reads the month.
+        // Step 3's bars and Plan's locked editor read the month.
         input:
           step === "lines"
             ? monthInputWithRules(state, bundle.rules, bundle.current)
@@ -61,17 +51,13 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
   const done = data !== null && data.settings.setupDoneAt !== null;
   const restart = done && step === "already" && data.restart;
   const away = done && !restart;
-  const elsewhere = data && !away ? stepRedirect(step, data.groups) : null;
   useEffect(() => {
     if (away) router.replace("/");
-    else if (elsewhere) router.replace(elsewhere);
-  }, [away, elsewhere, router]);
-  const showing = data !== null && !away && !elsewhere;
-  const motion = useStepMotion(SETUP_PHASE_STEPS.indexOf(step), showing);
+  }, [away, router]);
+  const showing = data !== null && !away;
+  const motion = useStepMotion(SETUP_FLOW.indexOf(step), showing);
   if (!data || !showing) return <StepSkeleton />;
 
-  const skipped = restart ? [] : skippedSteps(step, data);
-  const last = step === SETUP_PHASE_STEPS.at(-1);
   const common = {
     today: data.today,
     current: data.current,
@@ -84,62 +70,50 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
     defaultAccountId: data.settings.defaultAccountId,
   };
 
+  // Next keeps the steps left mounted: each has an id of its own.
+  const content = `contenu-${step}`;
   return (
-    <div ref={motion.page} className="flex flex-col">
-      {restart ? null : (
-        <div ref={motion.progress}>
-          <SetupProgress
-            current={SETUP_PHASE_STEPS.indexOf(step) + 1}
-            total={SETUP_PHASE_STEPS.length}
-            skipped={skipped.map((s) => SETUP_PHASE_STEPS.indexOf(s) + 1)}
-          />
-        </div>
-      )}
-      <div ref={motion.body} className="flex flex-col">
-        <h1
-          className={cx(
-            "text-headline-medium text-on-surface",
-            !restart && "mt-8",
-          )}
-        >
+    <div ref={motion.page} className="flex flex-1 flex-col">
+      <a
+        href={`#${content}`}
+        className="sr-only z-(--z-gate) rounded-full bg-primary-container px-4 py-2.5 text-label-large text-on-primary-container focus:not-sr-only focus:fixed focus:start-2 focus:top-2"
+      >
+        Aller au contenu
+      </a>
+      <StepBar step={step} restart={restart} progress={motion.progress} />
+      <div
+        ref={motion.body}
+        id={content}
+        tabIndex={-1}
+        className="flex flex-1 flex-col outline-none"
+      >
+        <h1 className="mx-1 mt-1.5 text-headline-small text-on-surface">
           {restart ? null : (
-            <span className="sr-only">{`${stepLabel(step)}, `}</span>
+            <span className="sr-only">{`${flowStepLabel(step)}, `}</span>
           )}
           {STEP_TITLES[step]}
         </h1>
         {step === "already" ? null : (
-          <p className="mt-2 text-body-medium text-on-surface-variant">
+          <p className="mx-1 mt-1 mb-3.5 text-object-label-loose text-pencil leading-[1.3125rem]!">
             {STEP_HELP[step]}
           </p>
         )}
-        {last && skipped.length > 0 ? (
-          <Announce text={skippedAnnouncement(skipped)} />
-        ) : null}
-        {/* On the plain surface: a form page, no card (setup.md § Web layout). */}
-        {step === "already" ? (
+        {step === "start-day" ? (
+          <StartDayStep
+            today={data.today}
+            startDay={
+              data.hasRules
+                ? (data.rules[data.rules.length - 1]?.startDay ?? 5)
+                : 5
+            }
+          />
+        ) : step === "accounts" ? (
+          <AccountsStep {...common} />
+        ) : step === "already" ? (
           <BeginStep today={data.today} restart={restart} />
-        ) : (
-          <div className="mt-6 flex flex-col">
-            {step === "start-day" ? (
-              <StartDayStep
-                today={data.today}
-                startDay={
-                  data.hasRules
-                    ? (data.rules[data.rules.length - 1]?.startDay ?? 5)
-                    : 5
-                }
-              />
-            ) : step === "accounts" ? (
-              <AccountsStep {...common} />
-            ) : step === "pots" ? (
-              <PotsStep {...common} />
-            ) : step === "groups" ? (
-              <GroupsStep {...common} />
-            ) : data.input ? (
-              <LinesStep {...common} input={data.input} />
-            ) : null}
-          </div>
-        )}
+        ) : data.input ? (
+          <LinesStep {...common} input={data.input} />
+        ) : null}
       </div>
     </div>
   );
@@ -148,10 +122,11 @@ export function SetupStepPage({ step }: { step: SetupPhaseStep }) {
 function StepSkeleton() {
   return (
     <div aria-hidden data-skeleton="" className="flex flex-col gap-4">
-      <div className="h-4 w-24 rounded-small bg-surface-container-high" />
-      <div className="h-1 w-full rounded-full bg-surface-container-high" />
-      <div className="mt-6 h-8 w-72 rounded-small bg-surface-container-high" />
-      <div className="h-4 w-96 max-w-full rounded-small bg-surface-container-high" />
+      <div className="flex h-14 items-center px-9">
+        <div className="h-1.5 w-full rounded-full bg-surface-container-high" />
+      </div>
+      <div className="mx-1 h-7 w-72 max-w-full rounded-small bg-surface-container-high" />
+      <div className="mx-1 h-4 w-96 max-w-full rounded-small bg-surface-container-high" />
     </div>
   );
 }

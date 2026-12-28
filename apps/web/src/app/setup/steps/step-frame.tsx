@@ -10,17 +10,16 @@ import type {
   MonthKey,
   MonthStartRule,
   PotWithBalance,
+  SetupFlowStep,
 } from "@pocket/shared";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type ReactNode, useCallback, useRef, useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useRun } from "@/ui/plan/local-data";
-import { Button, buttonClasses } from "@/ui/system/button";
-import { cx } from "@/ui/system/cx";
+import { Button } from "@/ui/system/button";
 import { useKeyboardInset } from "@/ui/system/dialog";
 import { FormError } from "@/ui/system/form-feedback";
-import { nextStep, previousStep, type SetupPhaseStep } from "../setup-steps";
+import { nextStep } from "../setup-steps";
 import { usePinnedBar } from "./use-pinned-bar";
 
 /** What every step after the first reads (server-loaded by the page). */
@@ -45,10 +44,10 @@ export type StepData = {
  * above the step's fields. `done` runs once the next step is stored too, before
  * it opens: what a retry of `save` needs is let go there, not in `save`.
  */
-export function useSetupNav(step: SetupPhaseStep) {
+export function useSetupNav(step: SetupFlowStep) {
   const router = useRouter();
   const run = useRun();
-  const [busy, setBusy] = useState<"continue" | "skip" | null>(null);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const last = useRef<() => void>(() => {});
   // Retry holds an earlier render’s callback. Guard the write synchronously.
@@ -58,38 +57,45 @@ export function useSetupNav(step: SetupPhaseStep) {
     setError(apiErrorMessage(failure));
   }, []);
 
-  const advance = useCallback(
-    async (
-      kind: "continue" | "skip",
-      save?: () => Promise<unknown>,
-      done?: () => void,
-    ) => {
+  /** One press's writes: a failure is said above the step, with _Réessayer_. */
+  const attempt = useCallback(
+    async (work: () => Promise<unknown>) => {
       if (advancing.current) return;
       advancing.current = true;
-      last.current = () => void advance(kind, save, done);
-      setBusy(kind);
+      last.current = () => void attempt(work);
       setError(null);
       try {
-        if (save && (await save()) === false) return;
-        const next = nextStep(step);
-        if (next) {
-          await run({ type: "setup.patch", body: { step: next } });
-          done?.();
-          router.push(`/setup/${next}`);
-        }
+        await work();
       } catch (error) {
         fail(error);
       } finally {
         advancing.current = false;
-        setBusy(null);
       }
     },
-    [step, router, run, fail],
+    [fail],
+  );
+
+  const advance = useCallback(
+    (save?: () => Promise<unknown>, done?: () => void) =>
+      attempt(async () => {
+        setBusy(true);
+        try {
+          if (save && (await save()) === false) return;
+          const next = nextStep(step);
+          if (!next) return;
+          await run({ type: "setup.patch", body: { step: next } });
+          done?.();
+          router.push(`/setup/${next}`);
+        } finally {
+          setBusy(false);
+        }
+      }),
+    [step, router, run, attempt],
   );
 
   const errorBox = <FormError message={error} onRetry={() => last.current()} />;
 
-  return { busy, advance, fail, router, errorBox };
+  return { busy, advance, attempt, fail, router, errorBox };
 }
 
 /**
@@ -106,84 +112,52 @@ export function pressContinue(
 }
 
 /**
- * The buttons at the bottom of a step (setup.md § Web layout): _Retour_ from
- * step 2, _Passer_ where the step is optional, _Continuer_ (on the last step,
- * `continueLabel`). At the bottom of the content, not sticky, except with
- * `pinned` (steps 5 and 6): `before` (the Result strip) and the buttons stay
- * at the window's bottom while the step scrolls under them, above the
- * on-screen keyboard.
+ * A step's foot (onboarding design § Setup): `before` (the pinned figure of
+ * steps 3 and 4) and the one button, at the window's bottom while the step
+ * scrolls under them, above the on-screen keyboard. Going back and leaving
+ * are in the bar.
  */
 export function StepButtons({
-  step,
   busy,
   onContinue,
-  onSkip,
   missing = null,
   continueLabel = "Continuer",
-  backHref,
   before,
-  pinned = false,
 }: {
-  step: SetupPhaseStep;
-  busy: "continue" | "skip" | null;
+  busy: boolean;
   onContinue: () => void;
-  onSkip?: () => void;
-  /** What the step still needs; said above the buttons once _Continuer_ is pressed. */
+  /** What the step still needs; said above the button once it is pressed. */
   missing?: string | null;
   /** The last step's: _Commencer_, _Repartir d’aujourd’hui_. */
   continueLabel?: string;
-  /** _Retour_'s page, when it isn't the step before (the restart). */
-  backHref?: string;
-  /** Above the buttons (step 5's margin, step 6's _Reste à dépenser_). */
+  /** Above the button (step 3's margin, step 4's _Reste à dépenser_). */
   before?: ReactNode;
-  /** Pinned to the window's bottom with `before` (steps 5 and 6). */
-  pinned?: boolean;
 }) {
-  const previous = previousStep(step);
-  const back = backHref ?? (previous ? `/setup/${previous}` : null);
   const ref = useRef<HTMLDivElement>(null);
-  useKeyboardInset(ref, pinned);
-  usePinnedBar(ref, pinned);
+  useKeyboardInset(ref, true);
+  usePinnedBar(ref);
   const [told, setTold] = useState(false);
   return (
-    <div
-      ref={ref}
-      data-pinned={pinned ? "" : undefined}
-      className={
-        pinned
-          ? "sticky bottom-[var(--keyboard-inset,0px)] z-(--z-sticky) -mx-4 mt-10 flex flex-col border-divider border-t bg-surface px-4 pb-4 medium:-mx-6 medium:px-6 expanded:-mx-8 expanded:px-8"
-          : "mt-10 flex flex-col gap-4"
-      }
-    >
-      {before}
-      <FormError
-        message={told ? missing : null}
-        className={pinned ? undefined : "[--reveal-gap:--spacing(4)]"}
-      />
+    <>
+      <div aria-hidden className="min-h-5 flex-1" />
       <div
-        className={cx(pinned && "mt-2", "flex flex-wrap items-center gap-2")}
+        ref={ref}
+        data-pinned=""
+        className={`sticky bottom-[var(--keyboard-inset,0px)] z-(--z-sticky) -mx-4 flex flex-col bg-surface px-4${before ? " border-rule border-t" : ""}`}
       >
-        {back ? (
-          <Link
-            href={back}
-            className={buttonClasses({ variant: "text", flush: "start" })}
+        {before}
+        <FormError message={told ? missing : null} />
+        <div className="flex min-h-21 items-center justify-end pt-2.5 pb-4.5">
+          <Button
+            size="medium"
+            className="font-[550]! narrow:h-12!"
+            loading={busy}
+            onClick={() => pressContinue(missing, onContinue, setTold)}
           >
-            Retour
-          </Link>
-        ) : null}
-        <span className="flex-1" />
-        {onSkip ? (
-          <Button variant="text" loading={busy === "skip"} onClick={onSkip}>
-            Passer
+            {continueLabel}
           </Button>
-        ) : null}
-        <Button
-          loading={busy === "continue"}
-          onClick={() => pressContinue(missing, onContinue, setTold)}
-        >
-          {continueLabel}
-        </Button>
+        </div>
       </div>
-    </div>
+    </>
   );
 }
