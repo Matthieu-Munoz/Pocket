@@ -27,19 +27,24 @@ const settings = (
 
 const rules: MonthStartRule[] = [{ fromMonth: m("2026-12"), startDay: 5 }];
 
-describe("launchTarget (Launch opens setup only at the start-day step)", () => {
-  it("opens step 1 while step 1 hasn't been saved", () => {
-    expect(launchTarget(settings("start-day"))).toBe("/setup/start-day");
+describe("launchTarget (a launch opens the tour, then setup, until step 1 is saved)", () => {
+  const seen = { tour: true };
+  const unseen = { tour: false };
+
+  it("opens the tour on a phone that hasn't seen it, setup after", () => {
+    expect(launchTarget(settings("start-day"), unseen)).toBe("/tour");
+    expect(launchTarget(settings("start-day"), seen)).toBe("/setup/start-day");
   });
 
-  it("doesn't open an unfinished setup further on (resumed from Plan or Home)", () => {
-    expect(launchTarget(settings("lines"))).toBeNull();
-    expect(launchTarget(settings("accounts"))).toBeNull();
-  });
-
-  it("doesn't open setup once left for later or finished", () => {
-    expect(launchTarget(settings(null))).toBeNull();
-    expect(launchTarget(settings(null, "2026-12-10T10:00:00.000Z"))).toBeNull();
+  it("opens neither once step 1 is saved, left for later or finished", () => {
+    for (const record of [seen, unseen]) {
+      expect(launchTarget(settings("lines"), record)).toBeNull();
+      expect(launchTarget(settings("accounts"), record)).toBeNull();
+      expect(launchTarget(settings(null), record)).toBeNull();
+      expect(
+        launchTarget(settings(null, "2026-12-10T10:00:00.000Z"), record),
+      ).toBeNull();
+    }
   });
 });
 
