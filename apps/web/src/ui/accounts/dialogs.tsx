@@ -945,11 +945,7 @@ export function ArchivedDialog({
               <ul className="flex flex-col ps-6">
                 {pots.map((pot) => (
                   <li key={pot.id} className={ARCHIVED_ROW}>
-                    <PotAvatar
-                      icon={pot.icon}
-                      color={potColor(pot, data)}
-                      size="dense"
-                    />
+                    <PotAvatar icon={pot.icon} color={potColor(pot, data)} />
                     {archivedDetails("pot", pot, account)}
                   </li>
                 ))}

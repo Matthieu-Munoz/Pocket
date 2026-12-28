@@ -303,7 +303,7 @@ export function SheetButton({
   disabled?: boolean;
   /** A Pocket object's button, as wide as its label. */
   object?: boolean;
-  /** In a first-run sheet (the tour's, setup's): 48 high. */
+  /** In a first-run sheet the lock draws (the tour's, a usual line's): 48 high. */
   foot?: boolean;
 }) {
   const [guard] = useState(pressOnce);

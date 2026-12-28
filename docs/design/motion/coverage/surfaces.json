@@ -2940,7 +2940,7 @@
     "digest": "54da70d540c0ae7b25ab614f818a57b463f05452ed04d05ee9296590e111dc26"
   },
   "apps/mobile/src/ui/setup/SetupScreen.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "setup.step.continue-to-the-next-setup-step",
       "setup.step.return-to-a-previous-step",
@@ -2952,8 +2952,8 @@
       "controls.arrival.open-a-new-destination",
       "setup.progress.follow-the-step"
     ],
-    "reason": "Android's back answers only while setup is on top, as the tour's; nothing drawn changed.",
-    "evidence": "SetupScreen.test, the phone's back on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "reason": "The round's setup: four segments in the bar, each going to its new colour in place; the step before and Terminer plus tard are the bar's buttons. Android's back answers only while setup is on top.",
+    "evidence": "SetupScreen.test: the bar's back, the phone's back, and the phone's back with a screen over setup on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "setup",
     "digest": "0d23df56a30554b8ba218eff83fe5c97690cf409311eb7db7e869633c5586abd"
   },
@@ -3014,7 +3014,7 @@
       "setup.step.missing"
     ],
     "reason": "A loan's row waits, as the others, while a save is on; no motion changed.",
-    "evidence": "AccountsStep.test on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "evidence": "AccountsStep.test on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "setup",
     "digest": "a5b9fae505bf5b0889e6baa8c2417d5e2fd6aa33d19a75d10495b84e18735bca"
   },
@@ -3254,7 +3254,7 @@
       "controls.pending.submit-a-slow-request"
     ],
     "reason": "The first-run foot's size, for a text button and in a sheet too; the press and the progress are the same.",
-    "evidence": "Button.test, the drawn sizes on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "evidence": "Button.test, the drawn sizes on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "controls",
     "digest": "c3f28f4458e7ad0becfb22d2beff63219bc03eff460186946ea8e9b48f53a04c"
   },
@@ -3370,9 +3370,9 @@
       "controls.message.open"
     ],
     "reason": "Its button takes the first-run size where asked; the sheet's motions are untouched.",
-    "evidence": "FormSheet and tour tests on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "evidence": "LinesStep and TourScreen tests: the button's size where the lock draws it on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "controls",
-    "digest": "5b98f59513a89fed7f2cc7638d0583ed32b198ee7a08a45294e6ed77ecd7ddee"
+    "digest": "72eeb99d351a44bf6f156f29cf9a4e9e66438783bd429c82e871d6212eb062f8"
   },
   "apps/mobile/src/ui/system/Icon.tsx": {
     "area": "controls",
@@ -4332,7 +4332,7 @@
     "digest": "12d75c02aefedd40bbd57a2bd4957fd0e1559a7bc1c9c2382ab151c2d95c9cfc"
   },
   "apps/web/src/app/setup/setup-step.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.step.return-to-a-previous-step",
@@ -4341,7 +4341,7 @@
       "controls.skeleton.give-way",
       "setup.step.continue-to-the-next-setup-step"
     ],
-    "reason": "The step title's size at rest only (25/31, 22/27 at 360).",
+    "reason": "The round's step frame: four segments, the mark travelling from the step that was shown, the title at 25/31 (22/27 at 360) at rest.",
     "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
     "area": "setup",
     "digest": "1d056edb42e71914be566a404ef15fbac24765ff065b42480052e69811ae5391"
@@ -4371,10 +4371,10 @@
       "setup.step.missing",
       "controls.message.open"
     ],
-    "reason": "The sheet of a row in error asks for the balance again, and saving it closes the row's message as retyping does. No movement changed.",
-    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
+    "reason": "A stored balance that can't be read isn't kept: the stored one shows again on the way back. The sheet of a row in error asks for the balance. No movement changed.",
+    "evidence": "web unit tests of setup, accounts, close and system (838 passed), web typecheck, and e2e setup-edits on a production build (12 passed), 28 Dec 2026. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "8904b897172861b53f6a831b40e4dd13ba24cf35379293b4d234d02a8ee00d9c"
+    "digest": "780b4d3919043ec15da47f89911b0eea459afc31a3d7c8702640e1d848e3db31"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
     "decision": "unchanged",
@@ -4904,18 +4904,18 @@
       "controls.dependent.open",
       "controls.message.open"
     ],
-    "reason": "The account form can ask again for a balance that couldn't be read. No movement changed.",
-    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
+    "reason": "The account form can ask again for a balance that couldn't be read; a pocket's avatar has one size. No movement changed.",
+    "evidence": "web unit tests of setup, accounts, close and system (838 passed), web typecheck, and e2e setup-edits on a production build (12 passed), 28 Dec 2026. No moving capture, screen reader or device check.",
     "area": "accounts",
-    "digest": "e7972cfd8d1f2f56f220cb0ab9d2ee6cd076a2c48ae8d97fdeaecc03c5ef6c08"
+    "digest": "29dd5aa15639b14e2ffac2c3bad9612ee6c885020d58d26ac99878cc8472b79b"
   },
   "apps/web/src/ui/accounts/parts.tsx": {
     "decision": "unchanged",
     "ids": ["controls.focus.tab-or-shift-tab-through-actions"],
-    "reason": "The nested pot rows, unused since setup has no Poches step, are gone; the avatars stay as they were.",
-    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
+    "reason": "The nested pocket rows, and the avatars' unused sizes and selected look, are gone; what is drawn stays as it was.",
+    "evidence": "web unit tests of setup, accounts, close and system (838 passed), web typecheck, and e2e setup-edits on a production build (12 passed), 28 Dec 2026. No moving capture, screen reader or device check.",
     "area": "accounts",
-    "digest": "81a273525accaaf36b66ffdefaa4a82777edb3e043232439b5f76cbc38479c78"
+    "digest": "c123da60d5b68c18c74066ddebfa5976adf75b6dace9f742b705a2c2d815c824"
   },
   "apps/web/src/ui/accounts/pending.tsx": {
     "decision": "reuse",
@@ -8616,7 +8616,7 @@
       "controls.snack.undo-a-recent-change"
     ],
     "reason": "Its button is the locked 48 high; the bar still waits behind the sheet and draws as it leaves.",
-    "evidence": "LinesStep.test on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "evidence": "LinesStep.test on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "setup",
     "digest": "13bc7cbbf82ae35f68691a2687ea40abc748d74cfb98d9a5d6b21625565ff860"
   },
@@ -8697,8 +8697,8 @@
   "apps/mobile/src/ui/tour/TestSheet.tsx": {
     "decision": "reuse",
     "ids": ["controls.result.update"],
-    "reason": "Its button is the locked 48 high; the finger holds the slider against the sheet's scroll.",
-    "evidence": "TourScreen.test on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "reason": "Its button is the locked 48 high. The finger asks to keep the slider against the sheet's scroll, as the accounts' day reader does; whether the native sheet lets it is still to see in the emulator.",
+    "evidence": "TourScreen.test: the slider and the button's size on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "setup",
     "digest": "45617808d10a78708c0259b4797d555c3a773d2e044183dcf6596737e5ee0bee"
   },
@@ -8747,8 +8747,8 @@
   "apps/mobile/src/ui/tour/SpendingLines.tsx": {
     "decision": "reuse",
     "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Home's level and hatch on the example's lines; under reduced motion the hatch is there at once, as Home's.",
-    "evidence": "TourScreen.test, reduced motion included on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "reason": "Home's level and hatch on the example's lines. Under reduced motion the hatch is there at once, as chapter 06 asks; Home's own still fades there, from before this round.",
+    "evidence": "TourScreen.test: a line overspent under reduced motion draws its hatch with nothing animated on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "controls",
     "digest": "14a5928408fb7d88abb312c6649f9bb92161145f24a1a316aa5da8cb139cece7"
   },
@@ -8770,7 +8770,7 @@
       "navigation.add.second-action"
     ],
     "reason": "The approved tour motions; the foot's buttons at the locked 48; Add's pill is gone once chosen or put away, and takes TalkBack's focus when a tap shows it.",
-    "evidence": "TourScreen.test, the focus and the menu included on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
+    "evidence": "TourScreen.test: the tap, the hold after a tap, back, TalkBack's own menu and its focus on the pill on 28 Dec 2026 (mobile system, tour, setup and kit-literals suites, 865 passed). Recorded hosts only: no emulator, moving capture or TalkBack check yet.",
     "area": "controls",
     "digest": "5ff1ac1698d4852b0b7e94f82585d050d4e4b0d1d0b096fdc67890d2a5638a6c"
   }

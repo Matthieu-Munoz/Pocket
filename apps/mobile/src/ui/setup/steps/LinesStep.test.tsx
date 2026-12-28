@@ -320,7 +320,11 @@ describe("the usual lines", () => {
     await open();
     await press("Salaire");
     expect(seen.sheet).toEqual({ title: "Salaire", dirty: false });
-    expect(seen.buttons.get(COPY.addToPlan)?.disabled).toBe(true);
+    // The lock's 48 high.
+    expect(seen.buttons.get(COPY.addToPlan)).toMatchObject({
+      disabled: true,
+      foot: true,
+    });
     await keys("2100");
     expect(seen.sheet?.dirty).toBe(true);
     await press(COPY.dayEarlier);

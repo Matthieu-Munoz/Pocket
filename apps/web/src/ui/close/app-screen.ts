@@ -6,7 +6,7 @@
 /**
  * The app's own screens the close may return to (the (app) routes):
  * Home, Plan, Activity, Comptes, À venir, reports, subscriptions,
- * settings. Never the sign-in, the setup, a close or a form.
+ * settings, Découvrir Pocket. Never the sign-in, the setup, a close or a form.
  */
 const RETURN_SCREENS = [
   "/plan",

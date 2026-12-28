@@ -111,6 +111,12 @@ export function onScreen(name: string) {
   if (!props) throw new Error(`"${name}" isn't on screen`);
   return props;
 }
+/** The view that answers `prop` and has no name of its own (a finger followed). */
+export function answering(prop: string) {
+  const found = all().findLast(({ props }) => props[prop] !== undefined);
+  if (!found) throw new Error(`nothing answers ${prop}`);
+  return found.props;
+}
 
 const event = { nativeEvent: {} };
 /** A tap, or TalkBack's double tap. */

@@ -33,6 +33,7 @@ import {
   newDraft,
   saveAccountDrafts,
   startingDraft,
+  withBalance,
 } from "../account-drafts";
 import { useSetupDraft } from "../setup-draft";
 import { removeAccount, saveAccount } from "../setup-writes";
@@ -204,14 +205,7 @@ export function AccountsStep(props: StepData) {
     setProblems(({ [id]: _, ...rest }) =>
       problem === null ? rest : { ...rest, [id]: problem },
     );
-    change(({ added, balances }) =>
-      added.some((a) => a.id === id)
-        ? {
-            added: added.map((a) => (a.id === id ? { ...a, balance } : a)),
-            balances,
-          }
-        : { added, balances: { ...balances, [id]: balance } },
-    );
+    change((now) => withBalance(now, id, balance, problem));
   };
 
   const drop = (id: Id) => {
@@ -325,7 +319,9 @@ export function AccountsStep(props: StepData) {
       {errorBox}
       {invalid.region}
       <AccountList
-        rows={rows}
+        rows={rows.map((row) =>
+          problems[row.id] === undefined ? row : { ...row, balance: null },
+        )}
         loans={loans}
         defaultId={defaultId}
         problems={told ? problems : undefined}

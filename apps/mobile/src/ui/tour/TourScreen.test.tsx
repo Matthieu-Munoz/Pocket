@@ -16,6 +16,7 @@ import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   act,
+  answering,
   focused,
   left,
   named,
@@ -110,6 +111,10 @@ vi.mock("../system/useReducedMotion", () => ({
   useReducedMotion: () => phone.reduced,
 }));
 vi.mock("../system/haptics", () => ({ haptic }));
+vi.mock("../objects/FadedHatch", async () => {
+  const { View } = (await import("@/test/live-host")).reactNative;
+  return { FadedHatch: () => <View testID="hatch" /> };
+});
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/Tooltip", () => ({
   usePlainTooltip: () => ({ show: () => {}, tooltip: null }),
@@ -137,8 +142,16 @@ vi.mock("../system/FormSheet", async () => {
         {p.keypad?.(0)}
       </View>
     ),
-    SheetButton: (p: { label: string; onPress: () => void }) => (
-      <Pressable accessibilityLabel={p.label} onPress={p.onPress} />
+    SheetButton: (p: {
+      label: string;
+      foot?: boolean;
+      onPress: () => void;
+    }) => (
+      <Pressable
+        testID={p.foot ? `48 ${p.label}` : undefined}
+        accessibilityLabel={p.label}
+        onPress={p.onPress}
+      />
     ),
   };
 });
@@ -414,6 +427,25 @@ describe("gesture 4: test a purchase", () => {
     await wait(1000);
     expect(named(sheet)).not.toBeNull();
     expect(named(C.test)).toBeNull();
+    expect(named(`48 ${C.understood}`)).not.toBeNull();
+  });
+
+  it("held after a tap, sliding away and lifting puts it back", async () => {
+    await open(FOUR);
+    await press(C.addExpense);
+    const at = (name: string, pageX: number) =>
+      live(() =>
+        (answering(name)[name] as (e: unknown) => void)({
+          nativeEvent: { pageX, pageY: 700, touches: [{}] },
+        }),
+      );
+    await at("onTouchStart", 200);
+    await wait(500);
+    expect(named(C.test)).not.toBeNull();
+    await at("onTouchMove", 20);
+    await at("onTouchEnd", 20);
+    await wait(1000);
+    expect(named(C.test)).toBeNull();
   });
 
   it("TalkBack has it in Add's own actions; the price is adjustable", async () => {
@@ -582,6 +614,12 @@ it("with animations removed, everything is there at once", async () => {
   await wait(0);
   await press(C.continue);
   expect(named(C.progress(2))).not.toBeNull();
+  expect(named("hatch")).toBeNull();
+  await press(C.addExpense);
+  for (const key of ["9", "0", "0"]) await press(`touche ${key}`);
+  await press("Courses");
+  expect(texts()).toContain("dépassé");
+  expect(named("hatch")).not.toBeNull();
   const { moves } = await import("@/test/motion-host");
   expect(moves.filter((m) => m.how !== "set")).toEqual([]);
 });

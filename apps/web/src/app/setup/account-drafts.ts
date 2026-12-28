@@ -83,6 +83,28 @@ export function hasAccountDraft(draft: AccountsDraft | null): boolean {
   );
 }
 
+/**
+ * A balance typed in its row. A stored one that can't be read (`problem`)
+ * doesn't wait here: the stored one shows again, never 0.
+ */
+export const withBalance = (
+  { added, balances }: AccountsDraft,
+  id: Id,
+  balance: Cents | null,
+  problem: string | null,
+): AccountsDraft => {
+  if (added.some((a) => a.id === id))
+    return {
+      added: added.map((a) => (a.id === id ? { ...a, balance } : a)),
+      balances,
+    };
+  const { [id]: _, ...rest } = balances;
+  return {
+    added,
+    balances: problem === null ? { ...rest, [id]: balance } : rest,
+  };
+};
+
 export type AccountRow = {
   id: Id;
   kind: AccountKind;

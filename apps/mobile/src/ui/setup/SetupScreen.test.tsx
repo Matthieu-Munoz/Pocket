@@ -15,6 +15,8 @@ const seen = vi.hoisted(() => ({
   stored: [] as unknown[],
   restart: false,
   hardware: null as (() => boolean) | null,
+  /** Whether setup is the screen on top. */
+  onTop: null as ((on: boolean) => void) | null,
   data: null as unknown,
 }));
 const nothing = () => null;
@@ -25,7 +27,11 @@ vi.mock("react-native", () =>
     BackHandler: {
       addEventListener: (_: string, fn: () => boolean) => {
         seen.hardware = fn;
-        return { remove() {} };
+        return {
+          remove() {
+            if (seen.hardware === fn) seen.hardware = null;
+          },
+        };
       },
     },
   })),
@@ -34,14 +40,17 @@ vi.mock("react-native-reanimated", () =>
   import("@/test/motion-host").then((m) => m.reanimated),
 );
 vi.mock("expo-router", async () => {
-  const { useEffect } = await import("react");
+  const { useEffect, useState } = await import("react");
   const go =
     (how: string) =>
     (...to: unknown[]) =>
       void seen.went.push([how, ...to]);
   return {
-    useFocusEffect: (effect: () => undefined | (() => void)) =>
-      useEffect(effect, [effect]),
+    useFocusEffect: (effect: () => undefined | (() => void)) => {
+      const [on, setOn] = useState(true);
+      seen.onTop = setOn;
+      useEffect(() => (on ? effect() : undefined), [on, effect]);
+    },
     router: {
       setParams: go("setParams"),
       replace: go("replace"),
@@ -121,6 +130,16 @@ it("back, the bar's or the phone's, puts the step before in this screen", async 
   expect(seen.went).toEqual([["setParams", { step: "accounts" }]]);
   await live(() => seen.hardware?.());
   expect(seen.went.slice(1)).toEqual([["setParams", { step: "accounts" }]]);
+  await root.unmount();
+});
+
+it("under a screen a reminder opened, the phone's back is that screen's", async () => {
+  const root = await mount(<SetupScreen param="lines" />);
+  await live(() => seen.onTop?.(false));
+  expect(seen.hardware).toBeNull();
+  await live(() => seen.onTop?.(true));
+  await live(() => seen.hardware?.());
+  expect(seen.went).toEqual([["setParams", { step: "accounts" }]]);
   await root.unmount();
 });
 

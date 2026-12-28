@@ -19,6 +19,7 @@ import {
   newDraft,
   saveAccountDrafts,
   startingDraft,
+  withBalance,
 } from "./account-drafts";
 import type { SetupStore } from "./setup-writes";
 
@@ -157,6 +158,26 @@ describe("step 2's rows", () => {
     expect(
       hasAccountDraft({ added: [], balances: { [newId()]: 5 as Cents } }),
     ).toBe(true);
+  });
+});
+
+describe("a balance typed in its row", () => {
+  const stored = newId();
+  const empty: AccountsDraft = { added: [], balances: {} };
+
+  it("waits for Continuer, 0 when it is left empty", () => {
+    const typed = withBalance(empty, stored, 14000 as Cents, null);
+    expect(typed.balances).toEqual({ [stored]: 14000 });
+    expect(withBalance(typed, stored, null, null).balances).toEqual({
+      [stored]: null,
+    });
+  });
+
+  it("that can't be read, doesn't: the stored one shows again, never 0", () => {
+    const typed = withBalance(empty, stored, 14000 as Cents, null);
+    expect(withBalance(typed, stored, null, "Montant illisible")).toEqual(
+      empty,
+    );
   });
 });
 

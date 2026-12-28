@@ -16,56 +16,36 @@ export const ACCOUNT_ICONS: Record<AccountKind, IconName> = {
 
 /**
  * The account avatar (pocket-components § Avatars): the type's icon on
- * `secondaryContainer`; selected in the list-detail pane, on `surface`.
+ * `secondaryContainer`.
  */
-export function AccountAvatar({
-  kind,
-  selected = false,
-  size = "row",
-}: {
-  kind: AccountKind;
-  selected?: boolean;
-  /** `dense`: 32px, a pending row's source and destination. */
-  size?: "row" | "dense";
-}) {
+export function AccountAvatar({ kind }: { kind: AccountKind }) {
   return (
     <span
       aria-hidden
-      className={cx(
-        "grid shrink-0 place-items-center rounded-full",
-        size === "row" ? "size-avatar" : "size-avatar-dense",
-        selected
-          ? "bg-surface text-on-surface"
-          : "bg-secondary-container text-on-secondary-container",
-      )}
+      className="grid size-avatar shrink-0 place-items-center rounded-full bg-secondary-container text-on-secondary-container"
     >
-      <Icon name={ACCOUNT_ICONS[kind]} size={size === "row" ? 24 : 20} />
+      <Icon name={ACCOUNT_ICONS[kind]} size={24} />
     </span>
   );
 }
 
-/** A pot's avatar: pocket-shaped, its icon on its group's fill. */
+/** A pot's avatar, 32px: pocket-shaped, its icon on its group's fill. */
 export function PotAvatar({
   icon,
   color,
-  size = "row",
 }: {
   icon: string;
   color: GroupColor;
-  size?: "row" | "dense";
 }) {
   return (
     <span aria-hidden className="shrink-0">
       <PocketShape
         tone={color}
-        topRadius={size === "row" ? 8 : 6}
-        depth={size === "row" ? 10 : 8}
-        className={cx(
-          "grid place-items-center",
-          size === "row" ? "size-avatar" : "size-avatar-dense",
-        )}
+        topRadius={6}
+        depth={8}
+        className="grid size-avatar-dense place-items-center"
       >
-        <Icon name={icon as IconName} size={size === "row" ? 24 : 20} />
+        <Icon name={icon as IconName} size={20} />
       </PocketShape>
     </span>
   );
