@@ -8,6 +8,7 @@
 // before the retry is saved too.
 import {
   type AccountKind,
+  type AccountWithBalance,
   ApiError,
   type Cents,
   COMPTES_COPY,
@@ -36,6 +37,22 @@ export async function runAll(
 
 // ---- step 2: an account sheet ----
 
+type StoredAccount = Pick<
+  AccountWithBalance,
+  "id" | "startingBalance" | "balance"
+>;
+
+/**
+ * The starting balance that makes today's the one typed. An account may have
+ * moved since it was made (_Terminer plus tard_, then Add): what moved is in
+ * today's balance already, and is counted again from the starting one.
+ */
+export const startingFor = (
+  account: StoredAccount | null,
+  today: Cents,
+): Cents =>
+  account ? account.startingBalance + (today - account.balance) : today;
+
 /** What step 2's sheet saves. */
 export type AccountSave = {
   /**
@@ -43,10 +60,11 @@ export type AccountSave = {
    * once when the sheet opens: pressing _Enregistrer_ again reuses them.
    */
   ids: { account: Id; group: Id; line: Id };
-  /** The stored account when editing one. */
-  account: { id: Id } | null;
+  /** The stored account when editing one, with its balance as it is now. */
+  account: StoredAccount | null;
   name: string;
   kind: AccountKind;
+  /** Today's balance, as typed. */
   balance: Cents;
   today: IsoDate;
   /** _Compte par défaut_ is on (not for a loan). */
@@ -70,7 +88,10 @@ export async function saveAccount(
 ): Promise<void> {
   const { run, state } = store;
   const loan = save.kind === "loan";
-  const fields = { name: save.name, startingBalance: save.balance };
+  const fields = {
+    name: save.name,
+    startingBalance: startingFor(save.account, save.balance),
+  };
   let accountId: Id;
   if (save.account) {
     accountId = save.account.id;

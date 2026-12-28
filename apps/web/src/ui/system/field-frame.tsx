@@ -117,6 +117,12 @@ export type FieldFrameProps = {
    */
   dense?: boolean;
   /**
+   * The field at the end of a list row that shows its name (setup's
+   * balances): 46px tall and 130px wide, its label out of sight, and the
+   * line under it takes room only when it has something to say.
+   */
+  inRow?: boolean;
+  /**
    * Visually hidden label (search, whose placeholder names it); shown on a
    * phone at 200 % (under 300px), where no placeholder fits whole.
    */
@@ -158,6 +164,7 @@ export function FieldFrame({
   live = "polite",
   short = false,
   dense = false,
+  inRow = false,
   hideLabel = false,
   shape = "medium",
   height = "standard",
@@ -176,20 +183,25 @@ export function FieldFrame({
   return (
     <div
       className={cx(
-        "flex w-full flex-col",
+        "flex flex-col",
+        inRow ? "w-32.5 shrink-0" : "w-full",
         short ? "max-w-90" : "max-w-[68ch]",
         className,
       )}
     >
       <label
         htmlFor={id}
-        className={cx(
-          "mb-2 text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
-          look.label,
-          "max-narrow:wrap-break-word",
-          hideLabel && "sr-only max-narrow:not-sr-only max-narrow:mb-2",
-          dense && "narrow:pointer-fine:sr-only",
-        )}
+        className={
+          inRow
+            ? "sr-only"
+            : cx(
+                "mb-2 text-label-large font-medium transition-colors duration-(--duration-effects-fast) ease-(--easing-effects-fast)",
+                look.label,
+                "max-narrow:wrap-break-word",
+                hideLabel && "sr-only max-narrow:not-sr-only max-narrow:mb-2",
+                dense && "narrow:pointer-fine:sr-only",
+              )
+        }
       >
         {name}
         {optional ? (
@@ -211,7 +223,11 @@ export function FieldFrame({
         {...handlers}
         className={cx(
           "relative flex",
-          height === "header" ? "min-h-touch-target" : "min-h-text-field",
+          inRow
+            ? "min-h-11.5"
+            : height === "header"
+              ? "min-h-touch-target"
+              : "min-h-text-field",
           dense && "pointer-fine:min-h-text-field-dense",
           multiline ? "items-stretch" : "items-center",
           shape === "pill" ? "rounded-full" : "rounded-medium",
@@ -252,7 +268,9 @@ export function FieldFrame({
         </Reveal>
       </div>
       {hideSupporting ? null : (
-        <div className="mt-1 flex min-h-4 gap-4 text-body-small">
+        <div
+          className={cx("flex gap-4 text-body-small", !inRow && "mt-1 min-h-4")}
+        >
           <p
             id={`${id}-support`}
             aria-live={live}

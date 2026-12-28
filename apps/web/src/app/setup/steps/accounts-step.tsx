@@ -5,6 +5,7 @@ import {
   ACCOUNTS_COPY,
   type AccountKind,
   type AccountWithBalance,
+  ApiError,
   accountRowView,
   type Cents,
   COMPTES_COPY,
@@ -50,13 +51,6 @@ const KIND_LOOK: Record<AccountKind, { pick: string; icon: IconName }> = {
 
 const fieldId = (id: Id) => `solde-${id}`;
 const pickId = (kind: AccountKind) => `ajouter-${kind}`;
-
-/**
- * A balance in its row: the money field at the prototype's size, the line
- * under it taking room only when it has something to say.
- */
-const ROW_FIELD =
-  "w-32.5! shrink-0 [&>label]:sr-only [&>div:nth-of-type(1)]:min-h-11.5 [&_input]:px-3! [&_input]:pe-1! [&_input]:py-0! [&_input]:text-amount-account! [&_input+span]:pe-3! [&_input+span]:text-amount-body! [&>div:nth-of-type(2)]:mt-0 [&>div:nth-of-type(2)]:min-h-0";
 
 const NAME =
   "state-layer -mx-1 flex min-h-11 min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-2.25rem)] justify-center rounded-small px-1 text-start text-body-large text-on-surface";
@@ -128,7 +122,7 @@ export function AccountList({
             }).meta,
             <MoneyField
               id={fieldId(row.id)}
-              className={ROW_FIELD}
+              inRow
               label={row.name}
               hint="0"
               hintAtRest
@@ -137,9 +131,13 @@ export function AccountList({
               allowNegative
               readOnly={saving}
               errorText={problems[row.id] ?? null}
-              onValueChange={(cents, problem, { text }) =>
-                // Left empty, it is 0.
-                onBalance(row.id, cents, text.trim() === "" ? null : problem)
+              onValueChange={(cents, problem, { text, refused }) =>
+                // Left empty, it is 0; not when a refused paste left it so.
+                onBalance(
+                  row.id,
+                  cents,
+                  !refused && text.trim() === "" ? null : problem,
+                )
               }
             />,
           ),
@@ -282,7 +280,11 @@ export function AccountsStep(props: StepData) {
       );
       return;
     }
-    await saveAccount(to, { ...save, balance });
+    // As it is stored: the sheet was given the balance typed in the row.
+    const account = accounts.find((a) => a.id === id) ?? null;
+    if (id !== undefined && !account)
+      throw new ApiError(409, "conflict", COMPTES_COPY.goneAccount);
+    await saveAccount(to, { ...save, account, balance });
     if (id === undefined) return;
     change(({ added, balances: { [id]: _, ...balances } }) => ({
       added: isDefault ? added.map((a) => ({ ...a, isDefault: false })) : added,

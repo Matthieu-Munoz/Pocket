@@ -4364,12 +4364,13 @@
       "controls.row.receive",
       "setup.insert.add-an-account-card-cash-balance-or-loan",
       "setup.field.name-the-account-and-enter-todays-balance",
-      "setup.step.missing"
+      "setup.step.missing",
+      "controls.message.open"
     ],
-    "reason": "A kind added in one tap opens its row through RowFades, as the person's own change; the field takes the focus.",
-    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check.",
+    "reason": "The balance takes the field's own in-row size instead of restyling its insides, a refused paste keeps its message, and a balance typed is today's even once the account has moved. No motion changes.",
+    "evidence": "Fix round, 28 Dec 2026: setup-edits e2e 11 of 11 and setup-flow 5 of 5 on a production build in Chromium; field and drafts unit tests pass. The balance rows measured before and after at 390, 1280, 320 and 250 px, light and dark, at rest and in error (reduced motion): same boxes, type and colours, but for the unseen label's own type. No motion recording, no Safari or Firefox, no screen reader.",
     "area": "setup",
-    "digest": "fd67ad8afd8b6936bd150fec48a1568784077527ff7347302df4dd59bbca21f4"
+    "digest": "b2131eee71fbcf674c0b96f4d47cceb9fbcae9392d60fae67c9cf5d8a9bc9ab5"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
     "decision": "unchanged",
@@ -6362,12 +6363,12 @@
     "digest": "7430b070584cb716e5cc9a36d251612f0034489f4d8bf533b9a9409080679fc5"
   },
   "apps/web/src/ui/plan/pot-tile.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.state.layer", "controls.button.press"],
-    "reason": "Setup keeps nested rows, with the same wording as Comptes for the amount outside pots.",
-    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
+    "reason": "Removed with setup's Poches step, its only user. Comptes' own parts (ui/accounts/parts.tsx) hold the pot's bar and avatar, and are PotTile's web owner now.",
+    "evidence": "tokens-usage RC17 passes; no import is left.",
     "area": "plan",
-    "digest": "a181586d5af2709bb9795b7248bc66135e76d887a31f291228762a33ad6c0e72"
+    "digest": "removed"
   },
   "apps/web/src/ui/plan/set-aside-dialog.tsx": {
     "decision": "extend",
@@ -6912,16 +6913,17 @@
     "digest": "8b8c5ba9c256b66d1485f85318c6d43e778783683cb074a239ebdb198c91dc11"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.dependent.open",
-      "controls.message.open"
+      "controls.message.open",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "A size for an amount in a list row (inRow). The border, halo and message move as before; the other fields' markup is unchanged.",
+    "evidence": "Fix round, 28 Dec 2026: setup-edits e2e 11 of 11 and setup-flow 5 of 5 on a production build in Chromium; field and drafts unit tests pass. The balance rows measured before and after at 390, 1280, 320 and 250 px, light and dark, at rest and in error (reduced motion): same boxes, type and colours, but for the unseen label's own type. No motion recording, no Safari or Firefox, no screen reader.",
     "area": "controls",
-    "digest": "101b29c778385729a15ddcc5fa2fb41bcf747c10fef08c3d5dbd63f61e5d8e2d"
+    "digest": "0b86c9cc37391ba85ce07f1883c9aecdb7670af23f5ddece3c769e7b0f5ec1f5"
   },
   "apps/web/src/ui/system/form-error.tsx": {
     "decision": "unchanged",
@@ -7130,16 +7132,16 @@
     "digest": "4dfe7bd9c2a7c1c260cb607d4ec934d380e55a07aa16baea2ead60fd8e89bb41"
   },
   "apps/web/src/ui/system/text-field.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "A size for an amount in a list row (inRow). The border, halo and message move as before; the other fields' markup is unchanged.",
+    "evidence": "Fix round, 28 Dec 2026: setup-edits e2e 11 of 11 and setup-flow 5 of 5 on a production build in Chromium; field and drafts unit tests pass. The balance rows measured before and after at 390, 1280, 320 and 250 px, light and dark, at rest and in error (reduced motion): same boxes, type and colours, but for the unseen label's own type. No motion recording, no Safari or Firefox, no screen reader.",
     "area": "controls",
-    "digest": "5ff53a6251103aa963fc22a1ac6236ece4eaa8c4c06b30f15b26936dacc94ad5"
+    "digest": "0b634f09b22ae627cef86a123490409289c953aff7389ad4f207c2643291812b"
   },
   "apps/web/src/ui/system/tooltip-dismissal.tsx": {
     "decision": "reuse",

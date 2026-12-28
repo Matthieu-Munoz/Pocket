@@ -11,7 +11,7 @@ import {
   type IsoDateTime,
   newId,
 } from "@pocket/shared";
-import { type SetupStore, saveAccount } from "./setup-writes";
+import { type SetupStore, saveAccount, startingFor } from "./setup-writes";
 
 export type AccountDraft = {
   id: Id;
@@ -151,12 +151,13 @@ export async function saveAccountDrafts(
     defaultAccountId: Id | null;
   },
 ): Promise<void> {
-  const { today, defaultAccountId } = now;
+  const { accounts, today, defaultAccountId } = now;
   for (const { id, kind, name, balance, isDefault } of added) {
     await saveAccount(store, {
       // Only a loan makes a group and a line, and a loan has its own sheet.
       ids: { account: id, group: id, line: id },
-      account: null,
+      // Stored already by a press that failed further on.
+      account: accounts.find((a) => a.id === id) ?? null,
       name,
       kind,
       balance: balance ?? 0,
@@ -166,14 +167,14 @@ export async function saveAccountDrafts(
       loanLine: null,
     });
   }
-  for (const account of now.accounts) {
+  for (const account of accounts) {
     if (!(account.id in balances)) continue;
-    const startingBalance = balances[account.id] ?? 0;
-    if (startingBalance !== account.balance)
+    const typed = balances[account.id] ?? 0;
+    if (typed !== account.balance)
       await store.run({
         type: "account.patch",
         id: account.id,
-        body: { startingBalance },
+        body: { startingBalance: startingFor(account, typed) },
       });
   }
 }

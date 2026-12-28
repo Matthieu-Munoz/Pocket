@@ -4,6 +4,7 @@
 // its pot Épargne générale, and five lines.
 // Screenshots with E2E_SHOTS set: 390 and 1280 px, light and dark.
 import type { Locator, Page } from "@playwright/test";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { firstMonthWorld } from "../src/ui/first-month/first-month.testing";
 import {
   expect,
@@ -14,7 +15,9 @@ import {
   tabTo,
   test,
 } from "./fixtures";
+import { worldTransaction } from "./store";
 
+const { compteCourant } = exampleIds.accounts;
 const world = firstMonthWorld({ current: 115000, cash: 5000 });
 
 test.use({
@@ -104,6 +107,101 @@ test("a stored balance typed again is saved at Continuer; what isn't one says wh
   await expect(cash).toHaveValue("75");
   await page.reload();
   await expect(cash).toHaveValue("75");
+});
+
+/** A paste, without the system's clipboard. */
+async function paste(field: Locator, text: string) {
+  await field.focus();
+  await field.evaluate((el, text) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(el, text);
+    el.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }),
+    );
+  }, text);
+}
+
+test("a refused paste in an empty balance isn't 0: Continuer says why and saves nothing", async ({
+  page,
+}) => {
+  await page.goto("/setup/accounts");
+  const balance = (name: string) =>
+    main(page).getByRole("textbox", { name, exact: true });
+  const cash = balance("Espèces");
+  await button(page, "Titres-restaurant").click();
+  const card = balance("Carte titres-restaurant");
+  await paste(card, "1482,35 EUR");
+  await expect(card).toHaveValue("");
+  await cash.fill("");
+  await paste(cash, "+1 482,35 €");
+  await expect(cash).toHaveValue("");
+  await button(page, "Continuer").click();
+  await expect(cash).toBeFocused();
+  for (const field of [cash, card])
+    await expect(field).toHaveAccessibleDescription("Indique un montant");
+  await expect(page).toHaveURL("/setup/accounts");
+
+  // Typed over, or cleared for good, they go on.
+  await cash.fill("75");
+  await card.fill("1");
+  await card.fill("");
+  await button(page, "Continuer").click();
+  await expect(page).toHaveURL("/setup/lines");
+  await page.getByRole("link", { name: "Étape précédente" }).click();
+  await expect(cash).toHaveValue("75");
+  await expect(card).toHaveValue("0");
+});
+
+test.describe("an account that has already moved", () => {
+  test.use({
+    seed: firstMonthWorld({
+      current: 100000,
+      cash: 5000,
+      transactions: [
+        worldTransaction({
+          id: "0193a5b2-7c00-7000-8000-0000000f0001",
+          amount: 5000,
+          accountId: compteCourant,
+          date: "2026-12-15",
+          createdAt: "2026-12-15T12:00:00.000Z",
+          updatedAt: "2026-12-15T12:00:00.000Z",
+        }),
+      ],
+    }),
+  });
+
+  test("its balance today is what is typed, and a new name leaves it alone", async ({
+    page,
+  }) => {
+    await page.goto("/setup/accounts");
+    const balance = (name: string) =>
+      main(page).getByRole("textbox", { name, exact: true });
+    const sheet = page.getByRole("dialog");
+    await expect(balance("Compte courant")).toHaveValue("950");
+    await button(main(page), "Compte courant").click();
+    await sheet.getByLabel("Nom").fill("Compte commun");
+    await button(sheet, "Enregistrer").click();
+    await expect(sheet).toBeHidden();
+    await expect(balance("Compte commun")).toHaveValue("950");
+
+    // Typed in the row, then named again before _Continuer_.
+    await balance("Compte commun").fill("900");
+    await button(main(page), /^Compte commun/).click();
+    await expect(sheet.getByLabel("Solde aujourd’hui")).toHaveValue("900");
+    await sheet.getByLabel("Nom").fill("Compte joint");
+    await button(sheet, "Enregistrer").click();
+    await expect(sheet).toBeHidden();
+    await expect(balance("Compte joint")).toHaveValue("900");
+
+    await balance("Compte joint").fill("880");
+    await button(page, "Continuer").click();
+    await expect(page).toHaveURL("/setup/lines");
+    await page.reload();
+    await page.getByRole("link", { name: "Étape précédente" }).click();
+    await expect(balance("Compte joint")).toHaveValue("880");
+  });
 });
 
 test("an account made by mistake goes and comes back; one in use says why (SY-32)", async ({

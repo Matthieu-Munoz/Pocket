@@ -1,5 +1,6 @@
 import {
   type AccountWithBalance,
+  accountBalance,
   type Cents,
   type CommandInput,
   type Id,
@@ -43,8 +44,28 @@ function world() {
     accounts: () =>
       local.all("account").map((a) => ({
         ...a,
-        balance: a.startingBalance,
+        balance: accountBalance(a, local.all("transaction")),
       })) as AccountWithBalance[],
+    /** An expense on an account, as Home's + stores one. */
+    spend: (accountId: Id, amount: number) => {
+      const id = newId();
+      if (local.all("monthStartRule").length === 0)
+        commandResult(
+          local.run({ type: "settings.startDay", body: { startDay: 1 } }),
+        );
+      commandResult(
+        local.run({
+          type: "transaction.upsert",
+          id,
+          body: {
+            type: "expense",
+            amount: amount as Cents,
+            accountId,
+            date: TODAY,
+          },
+        }),
+      );
+    },
     defaultId: () => local.all("settings")[0]?.defaultAccountId ?? null,
     failAt: (n: number, stored: boolean) => {
       left = n;
@@ -204,6 +225,35 @@ describe("step 2's Continuer", () => {
       },
     });
     expect(summary(w).map((a) => a[2])).toEqual([0, 5000]);
+  });
+
+  it("an account that has moved ends at the balance typed, not that less its movements", async () => {
+    const w = world();
+    const kept = draft();
+    await save(w, kept);
+    const [current, savings] = w.accounts();
+    w.spend(current?.id as Id, 5000);
+    w.spend(savings?.id as Id, 1000);
+    expect(summary(w).map((a) => a[2])).toEqual([143235, -1000]);
+    await save(w, {
+      added: [],
+      balances: {
+        [current?.id as Id]: 90000 as Cents,
+        [savings?.id as Id]: null,
+      },
+    });
+    expect(summary(w).map((a) => a[2])).toEqual([90000, 0]);
+  });
+
+  it("nor does one still among the drafts after a failure halfway", async () => {
+    const w = world();
+    const kept = draft();
+    w.failAt(2, false);
+    await expect(save(w, kept)).rejects.toThrow();
+    w.failAt(Number.POSITIVE_INFINITY, false);
+    w.spend(kept.added[0]?.id as Id, 5000);
+    await save(w, kept);
+    expect(summary(w).map((a) => a[2])).toEqual([148235, 0]);
   });
 
   it("the one chosen by default is", async () => {
