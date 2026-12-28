@@ -2930,20 +2930,19 @@
     "digest": "dfad6f8cf341de8c2b7cede2d425c2cf580a5a7c5f9ba43484a5c8736b1b2e17"
   },
   "apps/mobile/src/ui/setup/SetupProgress.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
+      "setup.progress.follow-the-step",
       "setup.step.continue-to-the-next-setup-step",
-      "setup.step.skip-an-optional-step",
-      "setup.step.return-to-a-previous-step",
-      "setup.progress.follow-the-step"
+      "setup.step.return-to-a-previous-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Setup draws its own bar now; this one only serves sync's turn-off steps and keeps its motion.",
+    "evidence": "SetupProgress.test and the sync-mode tests. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "9c363e18311ddcf839d42ded5d42d98de7378c6f8abda67df912236daea14507"
+    "digest": "54da70d540c0ae7b25ab614f818a57b463f05452ed04d05ee9296590e111dc26"
   },
   "apps/mobile/src/ui/setup/SetupScreen.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "setup.step.continue-to-the-next-setup-step",
       "setup.step.skip-an-optional-step",
@@ -2956,13 +2955,13 @@
       "controls.arrival.open-a-new-destination",
       "setup.progress.follow-the-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Four segments in the bar, each fading from its own resting colour; Retour and Terminer plus tard are the bar's buttons.",
+    "evidence": "StepBar.test, SetupScreen.test (back, the phone's back). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "544cb76f8aa8b72541644eb247a7a57cb7a463f14e47e04b7cc3eca2770d02a3"
+    "digest": "d76c144429847470ed1f9ff992ae8953b774ed035ef703af4cb3aa0df2e4bd9e"
   },
   "apps/mobile/src/ui/setup/frame.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "setup.step.continue-to-the-next-setup-step",
       "setup.finish.commencer",
@@ -2972,12 +2971,13 @@
       "controls.message.open",
       "controls.save.accepted",
       "controls.save.refused",
-      "setup.step.missing"
+      "setup.step.missing",
+      "setup.step.return-to-a-previous-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "The step slides under the bar as before; the title takes the locked size and Passer is gone.",
+    "evidence": "frame.test, steps-motion.test (direction, reduced motion, focus). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "0ad65717525918c4fd95a21392c50c28dbd9a0c5bd0088720646496845beb9c4"
+    "digest": "cf1125f277c36215ec3ea89e7bbeff902e0928e30163dbac0690b271c60e5e13"
   },
   "apps/mobile/src/ui/setup/removal.tsx": {
     "decision": "extend",
@@ -2994,7 +2994,7 @@
     "digest": "b82fe3881515edfa7b19e131a4c68dab1df25c418e8026d10d03fa8657acb2b9"
   },
   "apps/mobile/src/ui/setup/steps/AccountsStep.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.months.choose-a-form-month",
       "setup.sheet.edit-an-existing-setup-row",
@@ -3010,15 +3010,19 @@
       "controls.row.receive",
       "controls.save.accepted",
       "controls.value.update",
-      "setup.item.save"
+      "setup.item.save",
+      "setup.insert.add-an-account-card-cash-balance-or-loan",
+      "setup.field.name-the-account-and-enter-todays-balance",
+      "setup.select.choose-a-default-account",
+      "setup.step.missing"
     ],
-    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion. An account that can't be removed keeps its sheet open and says why through the existing FormError (Reveal), with REJECT. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "removal.test (the sheet, the typed name and the reason stay), AccountsStep.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "An account is added in one tap as a row that opens (RowMotion), its balance typed there; the name opens the native sheet.",
+    "evidence": "AccountsStep.test (real store), steps-motion.test (own row opens, a synced one fades). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "e46ace74b611229abf83827c58b5607ce14486d30aef0416227e7cd11edb4675"
+    "digest": "bfc715ba4145ce249907576872c65a64becf446d2bc629b572a008693f2c0982"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.result.update",
       "setup.step.return-to-a-previous-step",
@@ -3029,13 +3033,13 @@
       "controls.save.refused",
       "controls.value.update"
     ],
-    "reason": "Réessayer sends the amounts on screen; nothing drawn changes. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "BeginStep retry test passes on Android; web by typecheck and the shared pattern only. No capture or device check for this change. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Only adapted to the frame's new props; the step is as it was.",
+    "evidence": "BeginStep.test, frame.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "dc49085384ca966a66075d24335df6f84d94e70cf9d1b6b5e1dc1de8a74c1223"
+    "digest": "2ea68bce68944ca39201d81cfa6110d2b9f9e6c3428e14e45c1e59e61bdc6c67"
   },
   "apps/mobile/src/ui/setup/steps/GroupsStep.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "setup.sheet.edit-an-existing-setup-row",
       "setup.check.select-suggested-budget-groups",
@@ -3044,10 +3048,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Removed: setup has four steps (onboarding round, decision 10); an old step opens the plan's.",
+    "evidence": "steps.test, SetupScreen.test (old steps). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "a487d2ac69ebe0dfa5da21ae89410c08de7328e127446d7eefabf7d865cad094"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/setup/steps/LinesStep.tsx": {
     "decision": "reuse",
@@ -3064,15 +3068,18 @@
       "controls.save.accepted",
       "controls.save.refused",
       "controls.value.update",
-      "setup.item.save"
+      "setup.item.save",
+      "setup.plan.add-a-usual-line",
+      "setup.insert.add-a-planned-line-or-save-and-add-another",
+      "controls.result.update"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "A usual line's bar waits empty behind its sheet and draws to its length as it leaves; at its final length at once under reduced motion. The margin dips in place and is said once settled. Other lines keep Plan's editor.",
+    "evidence": "LinesStep.test (real store: empty then drawn, reduced motion, focus on the new bar, retry), LineBar.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "f7ff83b569de1e6569c29531c399bd29c5c40c270101ef54cbe1019c2431c50f"
+    "digest": "35525e3bf6054a906d9ae68f28035eaf395b0eadb087b7cf605acaa8866c5968"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.months.choose-a-form-month",
       "setup.sheet.edit-an-existing-setup-row",
@@ -3088,22 +3095,23 @@
       "controls.save.refused",
       "setup.item.save"
     ],
-    "reason": "Setup's sheets gain a removal, field errors and a field chain; rows leave by the list's existing motion. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "AccountsStep.test, removal.test, saves.test, steps-motion.test. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Removed: setup has four steps (onboarding round, decision 10); an old step opens the plan's.",
+    "evidence": "steps.test, SetupScreen.test (old steps). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "48f47023e7e98c824c8424e309efe61db05ada13452c668d3a7623ac41392f1f"
+    "digest": "removed"
   },
   "apps/mobile/src/ui/setup/steps/StartDayStep.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.dependent.open",
       "controls.message.open",
-      "controls.value.update"
+      "controls.value.update",
+      "setup.radio.pick-a-start-day-or-un-autre-jour"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Only adapted to the frame's new props; the step is as it was.",
+    "evidence": "steps-motion.test (Un autre jour opens and closes). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "setup",
-    "digest": "f8642c664d143e17f61fb94a5dde1a98fcd621a87417bd1d0a43b57f3d1e1b9e"
+    "digest": "cc1afb1173b843ddd90fa22af4436fb7d97f95474f27a6a8442e0c07c4af51cf"
   },
   "apps/mobile/src/ui/splash/AnimatedSplash.tsx": {
     "area": "home",
@@ -3233,16 +3241,16 @@
     "digest": "2149932d760b7e4de428fc45614efee176a7dfc980ef63bd2829fb069e2fbd72"
   },
   "apps/mobile/src/ui/system/AmountField.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.value.update",
       "controls.message.open"
     ],
-    "reason": "A refused paste holds its amount back until the next edit; its message and the total open, close and cross-fade as before. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A short box for a row (label spoken only) and an empty answer; focus, message and value move as before.",
+    "evidence": "AmountField.test, FieldFrame.test, TextField.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "controls",
-    "digest": "dd3c16a4f6c33fec84031e74e8459f289ead51af1fee1c1bcd268c817dd99803"
+    "digest": "9f2762d1a643bd3c0f1d9be177aa58ab00eceab1bc90d4b4e6145d8080fdef37"
   },
   "apps/mobile/src/ui/system/BottomBar.tsx": {
     "decision": "reuse",
@@ -3256,17 +3264,17 @@
     "digest": "9d6b0d8387d2a7a7e20f4e74f3bab9392cfd7ec3b23358ae96794b9773c1c13a"
   },
   "apps/mobile/src/ui/system/Button.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.button.press",
       "controls.button.cancel",
       "controls.details.open",
       "controls.pending.submit-a-slow-request"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "A larger size for the foot of the first run; the press is the same.",
+    "evidence": "Button and kit tests. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "controls",
-    "digest": "49809ccc63897c786f41db8396d6404e62948195c6e8c2b848ec63959bd46842"
+    "digest": "81af1d5ca17f692a9998bb54ae5ac8cb42f1d2cb1cb8c42d64ed721e1e4956ff"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "decision": "extend",
@@ -3339,17 +3347,17 @@
     "digest": "8c3b2954bd7b4aae2a5a48215cc68d60a5c0e05059388e09785fc8d6a65f705e"
   },
   "apps/mobile/src/ui/system/FieldFrame.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.button.press",
       "controls.message.open",
       "controls.value.update"
     ],
-    "reason": "The line under a field cross-fades for every new message, an error to another too; InlineTextField joins a form's chain. Same transitions. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "FieldFrame.test and InlineTextField.test. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A short box for a row (label spoken only) and an empty answer; focus, message and value move as before.",
+    "evidence": "AmountField.test, FieldFrame.test, TextField.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "controls",
-    "digest": "c2ef6857e80eb27c4544ece1a11e64ab5c1fee9dd6074106790ffc473a7edc50"
+    "digest": "5306b00264f3c3c769d9efc2dbe889a39c7477d83cc40f5bc7e328e220198989"
   },
   "apps/mobile/src/ui/system/FieldRow.tsx": {
     "decision": "unchanged",
@@ -3593,12 +3601,15 @@
     "digest": "22fab19947803515c2405a4460711345b069ba305c218c4e22508164e4da8c54"
   },
   "apps/mobile/src/ui/system/TextField.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.field.focus-type-in-or-clear-a-text-field"],
-    "reason": "Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "decision": "unchanged",
+    "ids": [
+      "controls.field.focus-type-in-or-clear-a-text-field",
+      "controls.message.open"
+    ],
+    "reason": "A short box for a row (label spoken only) and an empty answer; focus, message and value move as before.",
+    "evidence": "AmountField.test, FieldFrame.test, TextField.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
     "area": "controls",
-    "digest": "a5b4f4668ee44d8a61c63555097b1ea25b5b3b1b1cf392be565bbff722c7ef85"
+    "digest": "9ec8c79ca39e3b4eb58e1e181308aaced169191e8ccd26040bf61d6b427581dc"
   },
   "apps/mobile/src/ui/system/Tooltip.tsx": {
     "decision": "extend",
@@ -8608,5 +8619,63 @@
     "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
     "area": "setup",
     "digest": "c817c596236c9f41a1a20cf7f409454123f6f4ac3eaf749447a2e892ee1378ce"
+  },
+  "apps/mobile/src/ui/setup/StepBar.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.progress.follow-the-step",
+      "setup.step.continue-to-the-next-setup-step",
+      "setup.step.return-to-a-previous-step",
+      "setup.dialog.finish-later-or-close-setup"
+    ],
+    "reason": "Four segments in the bar, each fading from its own resting colour; Retour and Terminer plus tard are the bar's buttons.",
+    "evidence": "StepBar.test, SetupScreen.test (back, the phone's back). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "area": "setup",
+    "digest": "68f9e5c4a3ed264fcb9f35bed9b6a72f6c94c9fa07af221ce7c83d07d8dcddd8"
+  },
+  "apps/mobile/src/ui/setup/steps/LineBar.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.plan.add-a-usual-line",
+      "setup.insert.add-a-planned-line-or-save-and-add-another",
+      "controls.result.update",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "A usual line's bar waits empty behind its sheet and draws to its length as it leaves; at its final length at once under reduced motion. The margin dips in place and is said once settled. Other lines keep Plan's editor.",
+    "evidence": "LinesStep.test (real store: empty then drawn, reduced motion, focus on the new bar, retry), LineBar.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "area": "setup",
+    "digest": "6c7f7464a5ad304a7bbe7127250b3a380eee5e401d88b247bc6f5eddd0151b0e"
+  },
+  "apps/mobile/src/ui/setup/steps/UsualSheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.plan.add-a-usual-line",
+      "setup.insert.add-a-planned-line-or-save-and-add-another",
+      "controls.result.update",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "A usual line's bar waits empty behind its sheet and draws to its length as it leaves; at its final length at once under reduced motion. The margin dips in place and is said once settled. Other lines keep Plan's editor.",
+    "evidence": "LinesStep.test (real store: empty then drawn, reduced motion, focus on the new bar, retry), LineBar.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "area": "setup",
+    "digest": "d7b3becb1012d4b067457bdfbc97b092d74faf7a777bc182c5cc6c4a1b9747df"
+  },
+  "apps/mobile/src/ui/setup/steps/Pick.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.state.layer",
+      "setup.segment.choose-an-account-or-loan-type"
+    ],
+    "reason": "The prototype's dashed choices: a pressed ground and a 2 dp press, the press still under reduced motion.",
+    "evidence": "AccountsStep.test and LinesStep.test press them; the press itself has no test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "area": "setup",
+    "digest": "7e37224237164212b9506ee57b1f5fde9cf3a3bd4c6d0978de7a2f66c94d8b93"
+  },
+  "apps/mobile/src/ui/setup/test-world.tsx": {
+    "decision": "none",
+    "ids": ["setup.item.save"],
+    "reason": "Test only: a real local store for the steps' tests. It draws nothing.",
+    "evidence": "Imported by *.test files only. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "area": "setup",
+    "digest": "ea209142b69ca22682667c0a5ed609581a644045f6707d04fad983864bb897f6"
   }
 }
