@@ -60,7 +60,7 @@
     "id": "setup.radio.pick-a-start-day-or-un-autre-jour",
     "preview": "radio",
     "action": "Pick a start day or Un autre jour",
-    "outcome": "A custom day field appears if needed",
+    "outcome": "The chosen row's own day list fades in if needed",
     "web": "custom",
     "android": "custom",
     "origin": "own",

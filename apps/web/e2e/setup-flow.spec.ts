@@ -138,6 +138,24 @@ test.describe("an empty Pocket", () => {
     expect(Math.abs((await middle(day)) - (await middle(other)))).toBeLessThan(
       2,
     );
+    // Large text too: the list hides none of its words.
+    const size = page.viewportSize();
+    await page.setViewportSize({ width: 360, height: 800 });
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+    const words = await main(page)
+      .getByText("Un autre jour", { exact: true })
+      .evaluate((el) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        return range.getBoundingClientRect().right;
+      });
+    expect(words).toBeLessThanOrEqual((await day.boundingBox())?.x ?? 0);
+    await page.evaluate(() => {
+      document.documentElement.style.fontSize = "";
+    });
+    if (size) await page.setViewportSize(size);
     await day.selectOption("12");
     await expect(main(page)).toContainText("du 12 ");
     await expectAccessible(page, "step 1, another day");

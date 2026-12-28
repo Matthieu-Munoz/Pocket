@@ -357,3 +357,12 @@ describe("restartOffer", () => {
     });
   });
 });
+
+it("a name after _de_ elides before a vowel, not before _y_ and one", () => {
+  const said = FIRST_MONTH_COPY.editAmount;
+  expect(["Épargne", "Yoga", "Loyer"].map(said)).toEqual([
+    "Modifier le montant d’Épargne",
+    "Modifier le montant de Yoga",
+    "Modifier le montant de Loyer",
+  ]);
+});

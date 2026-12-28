@@ -1331,7 +1331,7 @@ A selection dot pops into the new ring as the old one empties.
 
 [Pick a start day or Un autre jour](../motion-library.html#interaction-setup.radio.pick-a-start-day-or-un-autre-jour) · [Premiers pas](../screens/setup.md) · own · SelectionControls, LeftoverChoice
 
-A custom day field appears if needed
+The chosen row's own day list fades in if needed
 
 A selection dot pops into the new ring as the old one empties.
 

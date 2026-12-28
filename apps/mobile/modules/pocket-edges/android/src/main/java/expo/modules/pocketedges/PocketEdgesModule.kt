@@ -23,8 +23,16 @@ class PocketEdgesModule : Module() {
 }
 
 class EdgesView(context: Context, appContext: AppContext) : ExpoView(context, appContext) {
+  // An ExpoView is a LinearLayout, which would put its children in a row:
+  // React Native measures and places them, as in its own views.
+  override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+    setMeasuredDimension(
+      MeasureSpec.getSize(widthMeasureSpec),
+      MeasureSpec.getSize(heightMeasureSpec),
+    )
+  }
+
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-    super.onLayout(changed, l, t, r, b)
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
       systemGestureExclusionRects = listOf(Rect(0, 0, width, height))
     }

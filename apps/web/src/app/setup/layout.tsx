@@ -5,10 +5,15 @@ import { KeyRoot } from "@/keys/root";
 import { EmojiReady } from "@/ui/emoji/emoji-ready";
 import { LeaveGuardProvider } from "@/ui/pocket/leave-guard";
 import { OfflineBanner } from "@/ui/pocket/offline-banner";
+import { cx } from "@/ui/system/cx";
 import { SnackbarProvider } from "@/ui/system/snackbar";
 import { SetupVisit } from "./step-motion";
 
 export const metadata: Metadata = { title: "Premiers pas" };
+
+/** From 600px on the tour's own ground, as locked. */
+const GROUND =
+  "bg-(--setup-page) [--setup-page:var(--color-surface)] medium:[--setup-page:var(--color-path)] medium:dark:[--setup-page:var(--color-surface-container-low)]";
 
 /**
  * Premiers pas on web (onboarding design § Setup): one page as tall as the
@@ -22,7 +27,7 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
   return (
     <SnackbarProvider>
       <EmojiReady />
-      <StreamedPages fallback={<div className="min-h-dvh bg-surface" />}>
+      <StreamedPages fallback={<div className={cx("min-h-dvh", GROUND)} />}>
         <KeyRoot>
           <LeaveGuardProvider>
             <SetupPage>{children}</SetupPage>
@@ -36,8 +41,7 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
 function SetupPage({ children }: { children: ReactNode }) {
   return (
     // A step slides in from past the edge: the page doesn't scroll sideways.
-    // From 600px on the tour's own ground, as locked.
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-(--setup-page) [--setup-page:var(--color-surface)] medium:[--setup-page:var(--color-path)] medium:dark:[--setup-page:var(--color-surface-container-low)]">
+    <div className={cx("flex min-h-dvh flex-col overflow-x-clip", GROUND)}>
       <SetupVisit />
       <OfflineBanner />
       <main className="mx-auto flex w-full max-w-140 flex-1 flex-col px-4">

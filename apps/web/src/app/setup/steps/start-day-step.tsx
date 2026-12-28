@@ -51,7 +51,11 @@ export function StartDayStep({
       <div className="relative">
         <RadioGroup<Choice>
           legend={ACCOUNT_MONTH_COPY.label}
-          className="-mx-4 [&>label+label]:after:absolute [&>label+label]:after:inset-x-4 [&>label+label]:after:top-0 [&>label+label]:after:h-px [&>label+label]:after:bg-rule [&>legend]:sr-only"
+          className={cx(
+            // Its words keep clear of the list in their row.
+            choice === "other" && "[&>label:last-of-type]:pe-21",
+            "-mx-4 [&>label+label]:after:absolute [&>label+label]:after:inset-x-4 [&>label+label]:after:top-0 [&>label+label]:after:h-px [&>label+label]:after:bg-rule [&>legend]:sr-only",
+          )}
           value={choice}
           onChange={setChoice}
           options={[

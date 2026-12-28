@@ -120,7 +120,8 @@ const DAY_VERB: Partial<Record<LineKind, string>> = {
   savings: "versé",
 };
 
-const VOWEL = /^[aeiouyàâéèêëîïôûù]/i;
+/** _d’Yvetot_, but _de yoga_: a y before a vowel is no vowel. */
+const VOWEL = /^(?:[aeiouàâéèêëîïôûùœæ]|y(?![aeiouéèê]))/i;
 
 /** _de mars_, _d’avril_: French elides _de_ before a vowel. */
 export function withDe(word: string): string {
