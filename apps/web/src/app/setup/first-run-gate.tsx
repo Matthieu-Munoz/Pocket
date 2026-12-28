@@ -3,7 +3,7 @@
 import { type LocalState, settingsResponseOf } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { usePathname } from "@/lib/route";
-import { useDiscovery, useTourLater } from "@/ui/discover/device-record";
+import { useTourDevice } from "@/ui/discover/device-store";
 import { useFirstPullDone, useLoadedState } from "@/ui/plan/local-data";
 import { firstRunRedirect } from "./first-run";
 import { OpenSetup } from "./open-setup";
@@ -43,18 +43,16 @@ export function firstRunHref(
 /**
  * The first-run check (setup.md § Entry points), from the local store: a
  * Pocket whose setup hasn't begun opens the tour, then Premiers pas at step
- * 1. The page
- * still renders, hidden, so `next dev` can validate it; until the store can
- * be read the page shows its own skeleton.
+ * 1. The page still renders, hidden, so `next dev` can validate it; until the
+ * store can be read the page shows its own skeleton.
  */
 export function FirstRunGate({ children }: { children: ReactNode }) {
   const state = useLoadedState();
   const pulled = useFirstPullDone();
   const pathname = usePathname();
-  const { tour } = useDiscovery();
-  const later = useTourLater();
+  const device = useTourDevice();
   if (!state) return children;
-  const setup = firstRunHref(state, pulled, { tour, later }, pathname);
+  const setup = firstRunHref(state, pulled, device, pathname);
   if (!setup) return children;
   return (
     <>

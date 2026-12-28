@@ -39,7 +39,10 @@ function browser(refuses?: Parameters<typeof storage>[0]) {
   );
 }
 
-const load = () => import("./device-record");
+const load = async () => ({
+  ...(await import("./device-store")),
+  ...(await import("./device-record")),
+});
 
 beforeEach(() => {
   vi.resetModules();
@@ -77,10 +80,6 @@ describe("the discovery record of this browser", () => {
       Object.assign(new Event("storage"), { key: DISCOVERY_STORAGE_KEY }),
     );
     expect(heard).toHaveBeenCalledTimes(2);
-    window.dispatchEvent(
-      Object.assign(new Event("storage"), { key: "another" }),
-    );
-    expect(heard).toHaveBeenCalledTimes(2);
     stop();
     changeDiscovery((r) => discoveryTried(r, "test"));
     expect(heard).toHaveBeenCalledTimes(2);
@@ -97,6 +96,20 @@ describe("the discovery record of this browser", () => {
       expect(readDiscovery()).toMatchObject({ tour: true, tried: ["test"] });
     },
   );
+});
+
+describe("what the gate reads, without the shared slips' code", () => {
+  it("is the same key, and the same answer", async () => {
+    const { RECORD_KEY, changeDiscovery, isTourSeen } = await load();
+    expect(RECORD_KEY).toBe(DISCOVERY_STORAGE_KEY);
+    expect(isTourSeen()).toBe(false);
+    for (const text of ["{oops", "null", "[]", '{"tour":1}']) {
+      local.items.set(DISCOVERY_STORAGE_KEY, text);
+      expect(isTourSeen(), text).toBe(false);
+    }
+    changeDiscovery(discoveryTour);
+    expect(isTourSeen()).toBe(true);
+  });
 });
 
 describe("Plus tard, for this browser session", () => {

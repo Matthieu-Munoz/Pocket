@@ -1,21 +1,35 @@
 "use client";
 // What this browser remembers of the tour and the discovery slips
 // (onboarding design § Data): one record beside Home's tips, never synced.
-// Where storage refuses, it lasts as long as the page.
 import {
   DISCOVERY_EMPTY,
-  DISCOVERY_STORAGE_KEY,
   type DiscoveryRecord,
   parseDiscovery,
 } from "@pocket/shared";
 import { useSyncExternalStore } from "react";
+import {
+  CHANGED,
+  LATER_KEY,
+  RECORD_KEY,
+  readText,
+  refused,
+  subscribeDiscovery,
+} from "./device-store";
 
-const CHANGED = "pocket:discovery";
-/** _Plus tard_ at the end of the tour: the gate stays quiet until the tab closes. */
-const LATER = "pocket.tour.later";
+function write(
+  storage: "localStorage" | "sessionStorage",
+  key: string,
+  text: string,
+) {
+  try {
+    window[storage].setItem(key, text);
+    delete refused[key];
+  } catch {
+    refused[key] = text;
+  }
+  window.dispatchEvent(new Event(CHANGED));
+}
 
-/** What storage refused to take: it stands for the record until it does. */
-let refused: string | null = null;
 let last: { text: string | null; record: DiscoveryRecord } = {
   text: null,
   record: DISCOVERY_EMPTY,
@@ -23,11 +37,7 @@ let last: { text: string | null; record: DiscoveryRecord } = {
 
 /** The record as it is now: the same object until it changes. */
 export function readDiscovery(): DiscoveryRecord {
-  let text = refused;
-  if (text === null)
-    try {
-      text = window.localStorage.getItem(DISCOVERY_STORAGE_KEY);
-    } catch {}
+  const text = readText();
   if (text !== last.text) last = { text, record: parseDiscovery(text) };
   return last.record;
 }
@@ -38,28 +48,7 @@ export function changeDiscovery(
 ): void {
   const now = readDiscovery();
   const next = step(now);
-  if (next === now) return;
-  const text = JSON.stringify(next);
-  try {
-    window.localStorage.setItem(DISCOVERY_STORAGE_KEY, text);
-    refused = null;
-  } catch {
-    refused = text;
-  }
-  window.dispatchEvent(new Event(CHANGED));
-}
-
-export function subscribeDiscovery(listener: () => void): () => void {
-  const other = ({ key }: StorageEvent) => {
-    // null: the whole storage was cleared.
-    if (key === DISCOVERY_STORAGE_KEY || key === null) listener();
-  };
-  window.addEventListener(CHANGED, listener);
-  window.addEventListener("storage", other);
-  return () => {
-    window.removeEventListener(CHANGED, listener);
-    window.removeEventListener("storage", other);
-  };
+  if (next !== now) write("localStorage", RECORD_KEY, JSON.stringify(next));
 }
 
 /** The record, followed. */
@@ -70,25 +59,5 @@ export const useDiscovery = (): DiscoveryRecord =>
     () => DISCOVERY_EMPTY,
   );
 
-let later = false;
-
-/** Whether _Plus tard_ was said in this browser session. */
-export function isTourLater(): boolean {
-  if (later) return true;
-  try {
-    return window.sessionStorage.getItem(LATER) !== null;
-  } catch {
-    return false;
-  }
-}
-
-export function tourLater(): void {
-  later = true;
-  try {
-    window.sessionStorage.setItem(LATER, "1");
-  } catch {}
-  window.dispatchEvent(new Event(CHANGED));
-}
-
-export const useTourLater = (): boolean =>
-  useSyncExternalStore(subscribeDiscovery, isTourLater, () => false);
+/** _Plus tard_: the gate leaves the app open until the tab closes. */
+export const tourLater = () => write("sessionStorage", LATER_KEY, "1");

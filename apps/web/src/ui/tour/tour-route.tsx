@@ -17,10 +17,10 @@ import { FIRST_SETUP_STEP } from "@/app/setup/first-run";
 import { previousEntryUrl } from "@/ui/close/app-screen";
 import {
   changeDiscovery,
-  isTourLater,
   readDiscovery,
   tourLater,
 } from "@/ui/discover/device-record";
+import { isTourLater } from "@/ui/discover/device-store";
 import { useHomeDevice } from "@/ui/home/home-device";
 import {
   useFirstPullDone,

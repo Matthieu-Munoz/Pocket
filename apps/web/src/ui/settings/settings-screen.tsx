@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  DISCOVER_COPY,
   FIRST_MONTH_COPY,
   type Id,
   KEYS_COPY,
@@ -54,6 +53,12 @@ import {
 const loadStartDay = () => import("./start-day-dialog");
 
 /**
+ * _Découvrir Pocket_'s row, in the server's words: read here, they would
+ * bring every feature's into this page's code.
+ */
+export type DiscoverRow = { title: string; detail: string };
+
+/**
  * Réglages on the web (settings.md § Web layout): _Budget_ (the start day,
  * the default account), _Rappels_ (one sentence: the web has no
  * notifications), _Synchronisation_ and _Appareils_ (the keys' sections),
@@ -66,10 +71,12 @@ const loadStartDay = () => import("./start-day-dialog");
 export function SettingsScreen({
   data,
   version,
+  discover,
 }: {
   data: SettingsData | null;
   /** Pocket's version: the footer keeps it while the store's rows wait. */
   version: string;
+  discover: DiscoverRow;
 }) {
   const snackbar = useSnackbar();
   const [startDayOpen, setStartDayOpen] = useState(false);
@@ -107,6 +114,7 @@ export function SettingsScreen({
     return (
       <SettingsFrame
         waiting
+        discover={discover}
         budget={
           <>
             <BudgetSkeleton />
@@ -123,6 +131,7 @@ export function SettingsScreen({
   const day = latestStartDay(data.rules);
   return (
     <SettingsFrame
+      discover={discover}
       budget={
         <>
           {startDay ? (
@@ -180,12 +189,14 @@ export function SettingsScreen({
  */
 function SettingsFrame({
   waiting = false,
+  discover,
   budget,
   exports,
   footer,
   children,
 }: {
   waiting?: boolean;
+  discover: DiscoverRow;
   budget: ReactNode;
   exports: ReactNode;
   footer: string | null;
@@ -247,9 +258,9 @@ function SettingsFrame({
             className="flex min-h-list-one-line items-center gap-2 rounded-medium text-body-large"
           >
             <span className="flex min-w-0 flex-1 flex-col">
-              {DISCOVER_COPY.title}
+              {discover.title}
               <span className="text-body-medium text-on-surface-variant">
-                {DISCOVER_COPY.rowDetail}
+                {discover.detail}
               </span>
             </span>
             <Icon name="chevron_right" className="text-on-surface-variant" />
@@ -449,12 +460,18 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
  * settled (Compte Google meanwhile works). `version`: Pocket's, read on the
  * server.
  */
-export function SettingsRoute({ version }: { version: string }) {
+export function SettingsRoute({
+  version,
+  discover,
+}: {
+  version: string;
+  discover: DiscoverRow;
+}) {
   const today = useToday();
   const syncedAt = useStoreSelect((s) => s.sync?.lastSyncedAt ?? null);
   const data = useMonthsBundle(
     (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
     [today, version, syncedAt],
   );
-  return <SettingsScreen data={data} version={version} />;
+  return <SettingsScreen data={data} version={version} discover={discover} />;
 }

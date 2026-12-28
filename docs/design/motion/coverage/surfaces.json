@@ -4033,9 +4033,18 @@
     "digest": "7e175417974808b04bd54899d02134eb33d7a8a4bccb764738f474489a7344f4"
   },
   "apps/web/src/app/(app)/settings/page.tsx": {
+    "decision": "unchanged",
+    "ids": [
+      "settings.select.choose-a-new-budget-start-day",
+      "settings.select.change-the-default-payment-account",
+      "controls.skeleton.give-way",
+      "controls.row.wait-for-its-value",
+      "controls.dependent.open"
+    ],
+    "reason": "One more row, a link, whose words come from the server, and an anchor on Mes données: nothing moves differently.",
+    "evidence": "settings-screen.test, setup-settings-keys.wiring.test (nothing moves as the store answers). No moving capture.",
     "area": "settings",
-    "digest": "ef15a1dc45dfa0e6029b1ea81fdf3d1eb65760d16b9e580db6ac784cfed30c60",
-    "baseline": true
+    "digest": "22e862295ff80e8363cd3625963b11d08a512d16e610f9d9ac392e1dd30124bf"
   },
   "apps/web/src/app/(app)/subscriptions/page.tsx": {
     "decision": "unchanged",
@@ -4272,7 +4281,7 @@
     "reason": "The gate now answers the tour first, once per browser; it draws and moves nothing itself.",
     "evidence": "first-run-gate.test, device-record.test. No moving capture.",
     "area": "setup",
-    "digest": "22149efc864c1e958b37e84bcebb97f7b0676cd614eb2b0092a1ca1aba262010"
+    "digest": "348d9126745fd04e3b33bed7de4dd5626e65468d8b783128fa25ca1d885c51ad"
   },
   "apps/web/src/app/setup/groups/page.tsx": {
     "decision": "reuse",
@@ -6679,10 +6688,10 @@
       "controls.row.wait-for-its-value",
       "controls.dependent.open"
     ],
-    "reason": "One more row, a link, and an anchor on Mes données: nothing moves differently.",
-    "evidence": "settings-screen.test. No moving capture.",
+    "reason": "One more row, a link, whose words come from the server, and an anchor on Mes données: nothing moves differently.",
+    "evidence": "settings-screen.test, setup-settings-keys.wiring.test (nothing moves as the store answers). No moving capture.",
     "area": "settings",
-    "digest": "990a3a53dacfd88fec45e55b67645f7ff0b1fa4697a2db75b8fc7c5822adb2a4"
+    "digest": "ec8a86f51d0f4122cc4998f1808a0735db24dd7c9ce3040f49ec8ca80612b2b4"
   },
   "apps/web/src/ui/settings/start-day-dialog.tsx": {
     "decision": "extend",
@@ -8480,7 +8489,7 @@
     "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
     "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
     "area": "setup",
-    "digest": "0045868c2be6e39fd8927d902033504d685b2df481baf753d3b0678940fb475d"
+    "digest": "a074710ee029abb4c5e75f26850c0d2c182d40a84efe499f3d0fc22c626c0719"
   },
   "apps/web/src/ui/tour/tour-screen.tsx": {
     "decision": "reuse",
