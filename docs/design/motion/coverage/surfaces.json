@@ -4264,15 +4264,15 @@
     "baseline": true
   },
   "apps/web/src/app/setup/first-run-gate.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.arrival.open-a-new-destination"
     ],
-    "reason": "No movement changed: titles, the theme colour, an import and the idle fetch only.",
-    "evidence": "web typecheck and unit suites; e2e shell and first-load. No moving capture, screen reader or phone browser check.",
+    "reason": "The gate now answers the tour first, once per browser; it draws and moves nothing itself.",
+    "evidence": "first-run-gate.test, device-record.test. No moving capture.",
     "area": "setup",
-    "digest": "a87ebc1f0a0819b05e79909e161b7589a3f6fbdc32f423a8970dc4875bcb56ce"
+    "digest": "22149efc864c1e958b37e84bcebb97f7b0676cd614eb2b0092a1ca1aba262010"
   },
   "apps/web/src/app/setup/groups/page.tsx": {
     "decision": "reuse",
