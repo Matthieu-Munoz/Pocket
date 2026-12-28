@@ -389,6 +389,91 @@ test("every gesture passes axe, at a phone's width and with large text", async (
   await check("À toi");
 });
 
+test("with the text doubled nothing leaves the page, breaks a word or covers another", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const double = () =>
+    page.evaluate(() => {
+      document.documentElement.style.fontSize = "200%";
+    });
+  const shoot = async (name: string) => {
+    if (SHOTS) await page.screenshot({ path: `${SHOTS}/double-${name}.png` });
+  };
+  /** What is drawn ends inside what holds it. */
+  const inside = (what: string, holder: string) =>
+    expect
+      .poll(() =>
+        page.evaluate(
+          ([what, holder]) =>
+            [...document.querySelectorAll<HTMLElement>(what)]
+              .map((el) => {
+                const range = document.createRange();
+                range.selectNodeContents(el);
+                const box = el.closest(holder)?.getBoundingClientRect();
+                return range.getBoundingClientRect().right - (box?.right ?? 0);
+              })
+              .filter((over) => over > 0),
+          [what, holder] as const,
+        ),
+      )
+      .toEqual([]);
+  await opened(page);
+  await double();
+  await expectNoSidewaysScroll(page, "gesture 1");
+  await inside(".tour-pay-amount", ".tour-pay");
+  await shoot("1");
+  await button(page, /^Glisser le salaire/).click();
+  await next(page).click();
+  await inside(".tour-line-end", ".tour-line");
+  // Each name on one line.
+  const tall = () =>
+    page
+      .locator(".tour-line-name")
+      .evaluateAll((names) => names.filter((n) => n.clientHeight > 60).length);
+  await expect.poll(tall).toBe(0);
+  await shoot("2");
+  for (const line of LINES)
+    await button(page, new RegExp(`^Prévoir ${line}`)).click();
+  await next(page).click();
+  await button(page, "Ajouter une dépense").click();
+  await button(page, "9").click();
+  await button(page, "0").click();
+  await button(page, "0").click();
+  await button(page, "Courses").click();
+  await expect.poll(tall).toBe(0);
+  await shoot("3");
+  await next(page).click();
+  await button(page, "Ajouter une dépense").click();
+  await button(page, "Tester un achat").click();
+  await button(page, "Compris").click();
+  await next(page).click();
+  const months = page.getByRole("slider", { name: "Mois" });
+  for (const key of ["Home", "ArrowRight", "ArrowRight", "End"]) {
+    await months.press(key);
+    await inside(".tour-saved", ".obj-front");
+    await expectNoSidewaysScroll(page, `gesture 5, ${key}`);
+    // The names that show don't touch.
+    await expect
+      .poll(() =>
+        page.locator(".tour-month").evaluateAll((all) => {
+          const ends = all
+            .filter((m) => getComputedStyle(m).color !== "rgba(0, 0, 0, 0)")
+            .map((m) => {
+              const range = document.createRange();
+              range.selectNode(m.lastChild as Node);
+              return range.getBoundingClientRect();
+            });
+          return ends.filter(
+            (e, i) => i > 0 && e.left < (ends[i - 1]?.right ?? 0),
+          ).length;
+        }),
+      )
+      .toBe(0);
+    await shoot(`5-${key}`);
+  }
+});
+
 test("a short window scrolls the pocket and keeps the button in sight", async ({
   page,
 }) => {

@@ -4171,10 +4171,10 @@
       "controls.value.update",
       "navigation.header.keep-the-page-colour"
     ],
-    "reason": "A type utility for setup's step title is added; nothing that moves.",
-    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check.",
+    "reason": "A type utility for setup's step title is added; nothing that moves. Add's pills are hidden with Add on Home before setup; nothing moves.",
+    "evidence": "web unit suite and typecheck; e2e setup-edits, setup-flow, tour, first-load, first-month and dialogs, all passing on a production build. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "controls",
-    "digest": "b835b7edd561e10e452cd9e786a1d8dfa272ed0270387951d97166e76fa905a9",
+    "digest": "6de88cc653d3d7e0cdae53ee0920e5d939cf51566efa68cb29821c4ef0d6c5a8",
     "legacy": ["transition-delay: 500ms"]
   },
   "apps/web/src/app/kit/gallery.tsx": {
@@ -4297,10 +4297,10 @@
       "controls.dialog.close-an-edited-form",
       "setup.progress.follow-the-step"
     ],
-    "reason": "The header moved into each step's page; the arrival and the slide keep their triggers.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
+    "reason": "The header moved into each step's page; the arrival and the slide keep their triggers. The page's colour from 600px, the tour's own; nothing moves.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "6137f50471590d5275aba40d075f394f4b9ec62f98751b5d8a949475a1e4a6b6"
+    "digest": "7ce7aa3c0c5ed158fde012f5dcafe135cf93cec35d53bd88cb5a52efbbcd25dd"
   },
   "apps/web/src/app/setup/lines/page.tsx": {
     "decision": "reuse",
@@ -4451,10 +4451,10 @@
       "controls.dependent.open",
       "setup.radio.pick-a-start-day-or-un-autre-jour"
     ],
-    "reason": "Only the foot's props changed.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
+    "reason": "Only the foot's props changed. Dividers, and the sentence's size and colour, as locked; the sentence's own change is untouched.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "86984de805364a8246ef715f04a37b86550f99c3dffdede7639f2594c8431dd2"
+    "digest": "1922e65d1a579f1681b30cc7b3abf39524e51cc9c955f43af1d46cce3a9b1db3"
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
     "decision": "reuse",
@@ -4468,10 +4468,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "One pinned button on every step; Retour is in the bar and Passer is gone. The message still opens above the button.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
+    "reason": "One pinned button on every step; Retour is in the bar and Passer is gone. The message still opens above the button. The foot takes the page's colour; nothing moves.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "d6e344e2995341c77ce19762bcd4144881a6c6d345f9e65befd7176a131cd151"
+    "digest": "02fac3b689819a0f1f2a5a8e06de4a6edc265be52abb0471e1fe199b8f8509a6"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
@@ -5797,10 +5797,10 @@
       "home.detail.follow-a-balance-breakdown-entry",
       "home.detail.open-a-row-in-the-account-recap"
     ],
-    "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched.",
-    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "reason": "A still, pale 0 for the dry pocket (DryFigure and its opacity, moved from tour.css); the figure's own motion is untouched. The dry 0's € is small, as the tour's; it doesn't move.",
+    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "controls",
-    "digest": "a488f8ec2acb4b711e6c44b3b885781e47d2fdee7c12525da2893bd1b63257a6"
+    "digest": "73142e53e9c5610a7ae26a75269eb37c95a5ee722650616b8a9225b271b64be0"
   },
   "apps/web/src/ui/objects/filled-pocket.tsx": {
     "decision": "extend",
@@ -5953,10 +5953,10 @@
       "accounts.sheet.review-a-pending-transfer",
       "home.objects.press"
     ],
-    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched. Browser Back closes the top dialog through the same close as Escape, so its own leave plays; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. dialog.test, use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Where the focus lands as a dialog opens (its first field, or the answer it names) and what a sheet asks before it closes; entrance, exit and their data-out checks are untouched. Browser Back closes the top dialog through the same close as Escape, so its own leave plays; month list: the drag the approved web decision describes, following the finger, then returning or leaving by the sheet's existing CSS transitions; reduced motion keeps the drag and fades. Motion round (M1-M15): the file follows the interactions it already had, through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged. A sheet opens at its top, not where the last one was left scrolled; its way in and out is untouched.",
+    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. dialog.test, use-drag-down.test, leave-guard-logic.test; e2e leave, home, shell on a production build. The drag was not watched on a touch screen. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "controls",
-    "digest": "e984aa801af6f90bfe820eb4b71e701e1a5fe500ee9e24ce25427e31296aa8a8"
+    "digest": "72057a9c387867b07afaeb32dea68714c8805243595d69c641d89f82e0601905"
   },
   "apps/web/src/ui/objects/slip-stack.tsx": {
     "decision": "extend",
@@ -8520,10 +8520,10 @@
       "setup.tour.go-to-another-gesture",
       "setup.tour.empty-the-example"
     ],
-    "reason": "The dry figure's opacity moved to objects.css, which the tour already loads; same drawing.",
-    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken.",
+    "reason": "The dry figure's opacity moved to objects.css, which the tour already loads; same drawing. Text at 200 %: what wraps and which month names show; every movement and its size at rest is untouched.",
+    "evidence": "e2e/discovery.spec.ts 20 passed (arrival, button, leaving, focus, a finger on Comptes and Rapports, a mouse, computed styles against docs/design/prototypes/decouverte); e2e specs of the touched screens 275 passed; screenshots at 390 and 1280, light and dark, taken with reduced motion. No frame probe of a moving slip was taken. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "492a8ba2a873a6dcf419d4a0ef7a1cc9fa70b15e783db926b87a725d299db568"
+    "digest": "6b5442cc2b4b58b167fa741a8ed3665817f0360da1bf3725a55c67e9deb27bda"
   },
   "apps/web/src/ui/settings/discover-row.tsx": {
     "decision": "unchanged",
@@ -8546,10 +8546,10 @@
       "setup.step.continue-to-the-next-setup-step",
       "setup.step.return-to-a-previous-step"
     ],
-    "reason": "Four segments in the bar, moved by the same moveSetupMark; the step slides under it.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. setup-settings-keys.wiring on StepBar.",
+    "reason": "Four segments in the bar, moved by the same moveSetupMark; the step slides under it. The current segment takes the tour's yellow in the dark; its slide is untouched.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. setup-settings-keys.wiring on StepBar. 28 Dec 2026, production build, Chromium at 390 and 1280, light and dark: tour, setup-flow, setup-edits, discovery and first-load specs pass; screenshots looked at. No frame probe, Safari or phone.",
     "area": "setup",
-    "digest": "652490c8092d4b86e30e393c8dcfab36964dc999dd09a5d016ba34d7b9a4a4ec"
+    "digest": "47808fcc0850c6ff7aea04ea866b3d3c6c7749d25b19be5cc5906682cc59c9c7"
   },
   "apps/web/src/app/setup/steps/line-bar.tsx": {
     "decision": "reuse",
@@ -8594,10 +8594,10 @@
       "setup.step.return-to-a-previous-step",
       "setup.dialog.finish-later-or-close-setup"
     ],
-    "reason": "Four segments in the bar, each fading from its own resting colour; Retour and Terminer plus tard are the bar's buttons.",
-    "evidence": "StepBar.test, SetupScreen.test (back, the phone's back). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "Four segments in the bar, each fading from its own resting colour; Retour and Terminer plus tard are the bar's buttons. The current segment takes the tour's yellow in the dark; its colour change is untouched.",
+    "evidence": "StepBar.test, SetupScreen.test (back, the phone's back). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check. StepBar and setup component tests pass (240 with the tour).",
     "area": "setup",
-    "digest": "68f9e5c4a3ed264fcb9f35bed9b6a72f6c94c9fa07af221ce7c83d07d8dcddd8"
+    "digest": "6a13284b08dc72c692b5afea4991bfb38e81d6743f69ef88ef961b3c58e6f943"
   },
   "apps/mobile/src/ui/setup/steps/LineBar.tsx": {
     "decision": "reuse",

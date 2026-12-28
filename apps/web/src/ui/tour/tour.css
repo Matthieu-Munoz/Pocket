@@ -104,6 +104,7 @@
 
   /* ---- the pocket ---- */
   .tour-stage {
+    container-type: inline-size;
     display: flex;
     flex: 1;
     flex-direction: column;
@@ -393,6 +394,69 @@
 
       & > i {
         background-color: var(--color-hero-swipe);
+      }
+    }
+  }
+
+  /* ---- a phone with its text doubled ---- */
+  @container (width < 14rem) {
+    /* The amount goes under the name, still out of the pocket. */
+    .tour-mouth:not([data-shut]) {
+      block-size: 9.5rem;
+    }
+
+    .tour-pay {
+      flex-wrap: wrap;
+      align-content: flex-start;
+      row-gap: 0;
+    }
+
+    .tour-line {
+      flex-wrap: wrap;
+      row-gap: 0;
+    }
+
+    .tour-line-name {
+      min-inline-size: min-content;
+      overflow-wrap: break-word;
+    }
+
+    .tour-line-end {
+      margin-inline-start: auto;
+    }
+
+    .tour-goal {
+      gap: 0.5rem;
+    }
+
+    .tour-goal-pocket {
+      inline-size: 5rem;
+      block-size: 4rem;
+    }
+
+    .tour-saved {
+      --room: calc(100cqi - 2.5rem);
+      font-size: min(var(--text-amount-balance), var(--room) / 4);
+
+      & > small {
+        font-size: 0.7em;
+      }
+    }
+
+    /* No room for seven names: the one read, and the ends it doesn't touch. */
+    .tour-month {
+      align-items: center;
+
+      & > i {
+        inline-size: 100%;
+      }
+
+      &:not([data-now]):is(
+        :not(:first-child, :last-child),
+        :has(+ [data-now]),
+        [data-now] + *
+      ) {
+        color: transparent;
       }
     }
   }

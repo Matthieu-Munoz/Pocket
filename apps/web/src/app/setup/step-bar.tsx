@@ -58,7 +58,7 @@ export function StepBar({
                     i < now
                       ? "bg-ink"
                       : i === now
-                        ? "bg-highlight ring-1 ring-group-mimosa-edge ring-inset dark:ring-transparent"
+                        ? "bg-hero-swipe ring-1 ring-group-mimosa-edge ring-inset dark:ring-transparent"
                         : "bg-divider",
                   )}
                 />

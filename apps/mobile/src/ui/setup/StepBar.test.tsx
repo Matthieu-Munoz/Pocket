@@ -48,7 +48,7 @@ describe("setup's bar", () => {
     const root = await mount(<StepBar step="accounts" onClose={none} />);
     expect(segments().map((s) => s.backgroundColor)).toEqual([
       pocket.ink,
-      pocket.highlight,
+      pocket.heroSwipe,
       pocket.divider,
       pocket.divider,
     ]);

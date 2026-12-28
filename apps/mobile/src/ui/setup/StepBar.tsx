@@ -78,7 +78,7 @@ export function StepBar({
 function Segment({ at }: { at: number }) {
   const { pocket, group, dark } = useTheme();
   const now = at === 0;
-  const fill = at < 0 ? pocket.ink : now ? pocket.highlight : pocket.divider;
+  const fill = at < 0 ? pocket.ink : now ? pocket.heroSwipe : pocket.divider;
   const tint = useSharedValue(fill);
   const ring = useSharedValue(now ? 1 : 0);
   useLayoutEffect(() => {

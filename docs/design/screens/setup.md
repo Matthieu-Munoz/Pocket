@@ -57,7 +57,7 @@ The same on both apps, and the tour's: a bar with the arrow to the previous step
 │  (●) Le 5                                │
 │  ( ) Un autre jour   [ 27 ▾ ]            │
 │                                          │
-│  Ton mois de décembre ira du             │ live preview, bodyMedium
+│  Ton mois de décembre ira du             │ live preview, 15/21, pencil
 │  5 décembre au 4 janvier.                │
 │                                          │
 │                          [ Continuer ]   │

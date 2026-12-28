@@ -36,7 +36,8 @@ export default function SetupLayout({ children }: { children: ReactNode }) {
 function SetupPage({ children }: { children: ReactNode }) {
   return (
     // A step slides in from past the edge: the page doesn't scroll sideways.
-    <div className="flex min-h-dvh flex-col overflow-x-clip bg-surface">
+    // From 600px on the tour's own ground, as locked.
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-(--setup-page) [--setup-page:var(--color-surface)] medium:[--setup-page:var(--color-path)] medium:dark:[--setup-page:var(--color-surface-container-low)]">
       <SetupVisit />
       <OfflineBanner />
       <main className="mx-auto flex w-full max-w-140 flex-1 flex-col px-4">

@@ -20,7 +20,6 @@ import {
 } from "./fixtures";
 
 const TODAY = "2026-12-10";
-const plain = (text: string) => text.replace(/[\u202f\u00a0]/g, " ");
 
 const isNew = (world: Partial<ExampleWorld> = {}): ExampleWorld => ({
   ...exampleWorld,
@@ -593,8 +592,8 @@ for (const scheme of ["light", "dark"] as const) {
       await expect(start).toHaveText(/Reprendre/);
       await expect(page.getByText("Prépare ton premier mois")).toBeVisible();
       await expect(page.locator(".obj-front")).toHaveCount(1);
-      expect(plain(await page.locator('[data-figure="dry"]').innerText())).toBe(
-        "0 €",
+      await expect(page.locator('[data-figure="dry"] .sr-only')).toHaveText(
+        /^0\s€$/,
       );
       await expectNoSidewaysScroll(page, "Home, before setup");
       await expectAccessible(page, `Home, before setup, ${scheme}`);
@@ -606,6 +605,7 @@ for (const scheme of ["light", "dark"] as const) {
         button: ".obj-slip a",
         label: ".obj-front h2",
         figure: '[data-figure="dry"] .obj-figure-text',
+        unit: '[data-figure="dry"] .obj-figure-cents',
       });
       const drawing = await context.newPage();
       await drawing.goto(PROTOTYPE);
@@ -625,6 +625,7 @@ for (const scheme of ["light", "dark"] as const) {
         button: "#phone .slip .btn",
         label: "#phone .front .lab",
         figure: "#phone .front .big",
+        unit: "#phone .front .big small",
       });
       test.info().annotations.push({
         type: "measures",
@@ -647,6 +648,11 @@ for (const scheme of ["light", "dark"] as const) {
         .toBe(lock.button?.height);
       expect.soft(app.figure?.opacity).toBe(lock.figure?.opacity);
       expect.soft(app.figure?.size).toBe(lock.figure?.size);
+      expect.soft(app.unit?.size, "the €").toBe(lock.unit?.size);
+      // Add steps aside, with the pills a resting mouse had opened.
+      const pills = page.locator(".obj-second").first();
+      await pills.evaluate((el) => (el as HTMLElement).showPopover());
+      await expect(pills).toBeHidden();
     });
   });
 }

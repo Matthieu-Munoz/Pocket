@@ -18,7 +18,7 @@ describe("StepButtons (onboarding design § Setup)", () => {
     expect(html).toContain("data-pinned");
     expect(html).toContain("sticky");
     expect(html).toContain("bottom-[var(--keyboard-inset,0px)]");
-    expect(html).toContain("bg-surface");
+    expect(html).toContain("bg-(--setup-page)");
     expect(html).toContain(">Continuer<");
     expect(html).not.toContain("Retour");
     expect(html).not.toContain("Passer");

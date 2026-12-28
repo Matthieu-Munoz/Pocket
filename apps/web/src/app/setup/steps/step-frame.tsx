@@ -143,7 +143,7 @@ export function StepButtons({
       <div
         ref={ref}
         data-pinned=""
-        className={`sticky bottom-[var(--keyboard-inset,0px)] z-(--z-sticky) -mx-4 flex flex-col bg-surface px-4${before ? " border-rule border-t" : ""}`}
+        className={`sticky bottom-[var(--keyboard-inset,0px)] z-(--z-sticky) -mx-4 flex flex-col bg-(--setup-page) px-4${before ? " border-rule border-t" : ""}`}
       >
         {before}
         <FormError message={told ? missing : null} />

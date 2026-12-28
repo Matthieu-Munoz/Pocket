@@ -264,6 +264,28 @@ test("an account made by mistake goes and comes back; one in use says why (SY-32
   await expect(cash).toBeVisible();
 });
 
+test("with the text doubled a line's sheet opens on its amount", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/setup/lines");
+  await expect(bar(page, "Loyer")).toBeVisible();
+  await page.evaluate(() => {
+    document.documentElement.style.fontSize = "200%";
+  });
+  // One added first: its button, at the sheet's end, had scrolled it.
+  await button(main(page), "Électricité").click();
+  const sheet = page.getByRole("dialog", { name: "Électricité" });
+  await sheet.getByRole("textbox").fill("30");
+  await button(sheet, "Ajouter au plan").click();
+  await expect(sheet).toBeHidden();
+  await bar(page, "Électricité").click();
+  const amount = sheet.getByRole("textbox");
+  await expect(amount).toBeFocused();
+  await page.waitForTimeout(600);
+  await expect(amount).toBeInViewport({ ratio: 0.9 });
+});
+
 test("a line removed from its sheet comes back with Annuler", async ({
   page,
 }) => {

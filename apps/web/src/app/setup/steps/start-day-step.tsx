@@ -49,7 +49,7 @@ export function StartDayStep({
       {errorBox}
       <RadioGroup<Choice>
         legend={ACCOUNT_MONTH_COPY.label}
-        className="-mx-4 [&>legend]:sr-only"
+        className="-mx-4 [&>label+label]:after:absolute [&>label+label]:after:inset-x-4 [&>label+label]:after:top-0 [&>label+label]:after:h-px [&>label+label]:after:bg-rule [&>legend]:sr-only"
         value={choice}
         onChange={setChoice}
         options={[
@@ -67,15 +67,15 @@ export function StartDayStep({
           onChange={(event) => setOther(Number(event.target.value))}
         />
       </Reveal>
-      <div aria-live="polite" className="mt-6 flex flex-col gap-1">
-        <p ref={sentence} className="text-body-medium text-on-surface">
+      <div aria-live="polite" className="mt-4 flex flex-col gap-1 px-1">
+        <p ref={sentence} className="text-object-name/5.25 text-pencil">
           {preview.sentence}
         </p>
         <Reveal
           show={preview.february !== null}
           className="[--reveal-gap:--spacing(1)]"
         >
-          <p className="text-body-medium text-on-surface-variant">
+          <p className="text-object-name/5.25 text-pencil">
             {preview.february}
           </p>
         </Reveal>

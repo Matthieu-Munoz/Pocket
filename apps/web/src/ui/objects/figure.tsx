@@ -86,17 +86,31 @@ function Digits({
   );
 }
 
-/** Nothing in the pocket yet, before setup: no stroke, a pale 0 to read. */
+/** Nothing in the pocket yet, before setup: no stroke, a pale 0 to read, its `€` small as the tour's. */
 export function DryFigure({ label }: { label: string }) {
   const text = formatMoney(0);
-  const sized = sizedBy(text);
+  const [euros = "", unit = ""] = text.split("\u00a0");
+  const cents = `\u202f${unit}`;
   return (
     <div>
       <h2 className="px-pocket-inset pt-3.25 text-object-name">{label}</h2>
       <p className="mt-2" data-figure="dry">
-        <span className="obj-swipe obj-sized" {...sized}>
-          <Digits text={text} />
+        <span
+          aria-hidden
+          className="obj-swipe obj-sized"
+          style={
+            {
+              "--euros": widthOf(euros).toFixed(2),
+              "--cents": widthOf(cents).toFixed(2),
+            } as CSSProperties
+          }
+        >
+          <span className="obj-figure-text flex items-baseline whitespace-nowrap">
+            <span>{euros}</span>
+            <span className="obj-figure-cents">{cents}</span>
+          </span>
         </span>
+        <span className="sr-only">{text}</span>
       </p>
     </div>
   );

@@ -68,6 +68,7 @@ export function ObjectSheet({
   children: ReactNode;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const { shown, open, leaving } = useModalContent(ref, asked, content);
   const { title, children } = shown;
@@ -89,10 +90,13 @@ export function ObjectSheet({
     asks: typed,
     scrimCloses: true,
     // The field a sheet asks for (`data-sheet-focus`), else _Fermer_.
-    onOpen: (dialog) =>
+    onOpen: (dialog) => {
+      // The same dialog each time: not where the last one was left.
+      if (scroller.current) scroller.current.scrollTop = 0;
       dialog
         .querySelector<HTMLElement>("[data-sheet-focus]")
-        ?.focus({ preventScroll: true }),
+        ?.focus({ preventScroll: true });
+    },
   });
   const asking = useRef(leave);
   asking.current = leave;
@@ -156,7 +160,10 @@ export function ObjectSheet({
       </div>
       {/* Reserve the pinned portion of SheetKeypad when the browser
           scrolls a field or action into view during Tab navigation. */}
-      <div className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain max-medium:[@media(min-height:480px)]:has-[[data-sheet-keypad]]:scroll-pb-[clamp(0px,100dvh-11rem,15rem)] px-4 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] medium:px-6 medium:pb-6">
+      <div
+        ref={scroller}
+        className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain max-medium:[@media(min-height:480px)]:has-[[data-sheet-keypad]]:scroll-pb-[clamp(0px,100dvh-11rem,15rem)] px-4 pt-1 pb-[calc(1.25rem+env(safe-area-inset-bottom))] medium:px-6 medium:pb-6"
+      >
         <LeavingModal value={leaving}>
           <Draft value={setTyped}>{children}</Draft>
         </LeavingModal>

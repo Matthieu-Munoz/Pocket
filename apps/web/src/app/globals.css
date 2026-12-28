@@ -957,8 +957,9 @@ dialog::backdrop {
 }
 
 /* A screen with nothing to add to yet (Home before setup, home.md § States)
-   marks itself data-no-add: the shell's Add buttons step aside meanwhile. */
-:root:has([data-no-add]) [data-add-button] {
+   marks itself data-no-add: the shell's Add buttons step aside meanwhile, with the
+   pills a resting mouse had opened. */
+:root:has([data-no-add]) :is([data-add-button], .obj-second) {
   display: none;
 }
 
