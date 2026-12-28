@@ -53,7 +53,7 @@ Approved by the owner on 28 December 2026 for the web and Android, reduced motio
 
 A file named in two lanes' reach belongs to the lane listed; the other reports what it needs. The device record's storage hook starts in the tour lanes (it holds _tour seen_) and passes to the slips lanes in wave 2.
 
-After the waves the phase session updates `setup.md`, `home.md`, `sign-in.md`, `settings.md`, `patterns.md` § First-run setup and `04-v1-scope.md`.
+After the waves the phase session updates `setup.md`, `home.md`, `sign-in.md`, `settings.md`, `patterns.md` § First-run setup, `pocket-components.md` § Setup progress and `04-v1-scope.md`.
 
 ## Lane cards
 
@@ -73,7 +73,7 @@ Everything shared is in `@pocket/shared` (`packages/shared/src/ui/onboarding`): 
 
 1. `SETUP_FLOW` drives the steps, the indicator and Back. `/setup/pots` and `/setup/groups` redirect to `/setup/lines`; every entry (Home, Plan, the gate) that resumes a stored step goes through `flowStep`.
 2. **_Comptes_**: _Compte courant_ is there with its balance field, the other kinds are added in one tap, _Prêt_ keeps its sheet. Drafts saved at _Continuer_ with stable ids: a second press, a reload and Back never double an account. Accounts already stored show with their balance. The name opens the existing sheet.
-3. **_Ton plan_**: the usual lines as buttons, the short sheet (`usualLineCommands`, amount keypad as drawn, the day with − and +, where _Épargne_'s money goes), flat bars on one scale, the pinned margin. A usual line reopens its short sheet with _Enregistrer_ and _Supprimer_; another opens Plan's editor, and so does _Autre ligne_. The starter groups are ensured at the first line, before the editor opens and at _Continuer_.
+3. **_Ton plan_**: the usual lines as buttons, the short sheet (`usualLineCommands`, amount keypad as drawn, the day with − and +, where _Épargne_'s money goes), flat bars on one scale, the pinned margin. A usual line reopens its short sheet with _Enregistrer_ and _Supprimer_; another opens Plan's editor, and so does _Autre ligne_. The starter groups are ensured at the first line, before the editor opens and at _Continuer_, all with one `newStarterIds` made when the step opens (`newUsualIds(newId, groups)`).
 4. `STARTER_GROUPS` in `ui/plan/group-style.ts` re-exports the shared one. The two old steps' code goes, unless Plan still uses it.
 5. **E2E**: the four steps end to end, a setup stopped at each old step (`pots`, `groups` with and without groups), a failed save retried, axe, 320 px and 130 % text.
 
@@ -97,7 +97,7 @@ The same as S-web in `apps/mobile/src/ui/setup`, on native sheets as the app use
 
 1. Home before setup is `setupSlip` on a dry pocket.
 2. `discoverySlip` on each of the six screens, with `discoveryFacts`; `stackDiscovery` where the screen has a stack, else one slip in the pocket's mouth as the prototype draws. `busy` where the screen shows something to do outside a stack.
-3. A slip drawn with its name is stored as shown. _Compris_ and _Plus tard_ put it away. The gestures are recorded where they happen: a colour touched in Activité, a day read on Comptes, a project tried, a month read in Rapports, a purchase tested, a search, an export, Abonnements and À venir opened, Plan's visits.
+3. A slip drawn with its name is stored as shown. _Compris_ and _Plus tard_ put it away. The gestures are recorded where they happen: a colour touched in Activité (`colour`), one month's amount changed (`month`), a day read on Comptes, a project tried, a month read in Rapports (`compare`), a purchase tested, a search, an export, Abonnements and À venir opened, Plan's visits.
 4. Tests for each slip's arrival, its button and its leaving; nothing for a Pocket set up before.
 
 ## Checks

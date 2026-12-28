@@ -2,11 +2,12 @@
 // each says, when it may show, and the one record a device keeps of them.
 // Nothing here is a budget record: it never syncs.
 import { addDays, type IsoDate, isoDateSchema } from "../../domain/primitives";
+import { budgetMonthOf } from "../../engine/calendar";
 import { parisDayOf } from "../../engine/paris-day";
 import { NARROW_NBSP } from "../../format/money";
 import type { LocalState } from "../../local/types";
 import { type SlipStack, type SlipView, stackSlips } from "../objects/slips";
-import { FEATURE_KEYS, type FeatureKey } from "./features";
+import { FEATURE_KEYS, type FeatureKey } from "./feature-keys";
 
 /**
  * Pockets set up before this release see no slip.
@@ -158,19 +159,25 @@ export type DiscoveryFacts = {
 
 /**
  * An amount changed by hand for one month: not a skip (0), not a split
- * purchase's own payments, not what setup's last step corrected.
+ * purchase's own payments, not what setup's last step corrected, not the
+ * amount a change for good leaves on the months before it.
  */
 export function monthChanged(state: LocalState): boolean {
   const doneAt = state.all("settings")[0]?.setupDoneAt ?? null;
+  const rules = [...state.all("monthStartRule")].sort((a, b) =>
+    a.fromMonth < b.fromMonth ? -1 : 1,
+  );
   return (
     doneAt !== null &&
+    rules.length > 0 &&
     state
       .all("lineOverride")
       .some(
         (o) =>
           o.amount !== 0 &&
           (o.instalmentIndex === undefined || o.instalmentEdited === true) &&
-          Date.parse(o.updatedAt) > Date.parse(doneAt),
+          Date.parse(o.updatedAt) > Date.parse(doneAt) &&
+          o.month >= budgetMonthOf(parisDayOf(o.updatedAt), rules),
       )
   );
 }
@@ -217,6 +224,7 @@ const SCREEN_KEYS: Record<DiscoveryScreen, readonly DiscoveryKey[]> = {
 /** The gesture that puts each slip away for good. */
 const GESTURE: Partial<Record<DiscoveryKey, TriedKey>> = {
   colour: "colour",
+  month: "month",
   day: "day",
   project: "project",
   compare: "compare",

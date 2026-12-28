@@ -3496,19 +3496,19 @@ function statusExample(c) {
       box(
         '<div class="row spread">' +
           round("arrow_back", "Retour") +
-          "<b>Étape 1 sur 6</b>" +
+          "<b>Étape 1 sur 4</b>" +
           round("arrow_forward", "Continuer") +
           '</div><div class="steps"><i></i></div>',
         "stack",
       ),
     );
     const change = (k) => {
-      const to = Math.max(0, Math.min(5, step - 1 + k)),
+      const to = Math.max(0, Math.min(3, step - 1 + k)),
         n = q(".steps i");
       if (step === to + 1) return;
       c.settle(n, { translate: to * 100 + "% 0" }, "medium");
       step = to + 1;
-      q("b").textContent = "Étape " + step + " sur 6";
+      q("b").textContent = "Étape " + step + " sur 4";
     };
     all("button").forEach((b, i) => (b.onclick = () => change(i ? 1 : -1)));
     return script(

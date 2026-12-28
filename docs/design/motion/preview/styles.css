@@ -1904,7 +1904,7 @@ summary {
 }
 .steps i {
   display: block;
-  width: 16.66666%;
+  width: 25%;
   height: 100%;
   border-radius: 10px;
   background: var(--yellow);

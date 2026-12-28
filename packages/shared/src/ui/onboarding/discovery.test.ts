@@ -22,7 +22,8 @@ import {
   parseDiscovery,
   stackDiscovery,
 } from "./discovery";
-import { FEATURE_KEYS, FEATURES, triedFeatures } from "./features";
+import { FEATURE_KEYS } from "./feature-keys";
+import { FEATURES, triedFeatures } from "./features";
 
 const doneAt = "2027-01-10T09:00:00.000Z";
 const day = "2027-01-11" as IsoDate;
@@ -122,6 +123,11 @@ describe("each screen's slip", () => {
         facts: { ...facts, monthChanged: true },
       }),
     ).toBeNull();
+  });
+
+  it("Plan: putting the amount back doesn't bring the slip back", () => {
+    const r = record({ plan: 2, tried: ["month"] });
+    expect(id({ screen: "plan", record: r })).toBeNull();
   });
 
   it("Comptes: the pot first, then the line", () => {
@@ -282,6 +288,9 @@ describe("what the budget says", () => {
   it("a month's amount changed: not a skip, not a split, not setup's own", () => {
     expect(at("2027-01", 4_000, later)).toBe(true);
     expect(at("2027-01", 0, later)).toBe(false);
+    // A change for good from February keeps January as it was.
+    expect(at("2027-01", 4_000, "2027-02-08T10:00:00.000Z")).toBe(false);
+    expect(at("2027-03", 4_000, "2027-02-08T10:00:00.000Z")).toBe(true);
     expect(at("2027-01", 4_000, doneAt)).toBe(false);
     expect(at("2027-01", 4_000, later, { instalmentIndex: 1 })).toBe(false);
     expect(
