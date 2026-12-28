@@ -22,8 +22,6 @@ const NOT_LED_TO: Record<string, string> = {
   "/kit": "the component gallery, for development",
   "/setup/start-day": "Premiers pas, opened by the first run",
   "/setup/accounts": "Premiers pas",
-  "/setup/pots": "Premiers pas",
-  "/setup/groups": "Premiers pas",
   "/setup/lines": "Premiers pas",
   "/setup/already": "Premiers pas",
   "/phrase": "its row shows once this browser holds the words (keys.spec)",

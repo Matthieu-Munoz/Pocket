@@ -1,5 +1,5 @@
-// The example world's plan, entered by hand through Premiers pas (steps 1 to
-// 5), then read back in Plan for décembre 2026 (phase plan, Task P3).
+// The example world's plan, entered by hand through Premiers pas (its
+// pots in Comptes, halfway), then read back in Plan for décembre 2026 (phase plan, Task P3).
 //
 // The clock is pinned to 5 December 2026, the budget month's first day
 // (playwright.config.ts): the first month starts from the balances and plans
@@ -132,11 +132,20 @@ const LINES: LineSpec[] = [
   { group: "Revenus", name: "Titres-restaurant", amount: "180", dueDay: "5" },
 ];
 
+const genreOf = ({ group, timing }: LineSpec) =>
+  group === "Revenus"
+    ? "Revenu"
+    : group === "Épargne"
+      ? "Épargne"
+      : timing || group === "Logement" || group === "Abonnements"
+        ? "Dépense à date fixe"
+        : "Dépense au fil du mois";
+
 /** A line row: an option of Plan's listbox. */
 const rowOf = (page: Page, name: string) =>
   page.getByRole("option", { name: new RegExp(`^${name},`) });
 
-/** A line row in setup step 5: a button opening the line's sheet. */
+/** A line in setup step 3: a bar opening the line's sheet. */
 const setupRowOf = (page: Page, name: string) =>
   page.getByRole("button", { name: new RegExp(`^${name},`) });
 
@@ -188,30 +197,25 @@ async function monthAhead(select: Locator, ahead: number): Promise<string> {
   return option.label.toLocaleLowerCase("fr-FR");
 }
 
-async function addAccount(
+/** A loan of setup step 2, through its sheet. */
+async function addLoan(
   page: Page,
-  chip: string,
   fields: {
-    name?: string;
+    name: string;
     balance: string;
-    monthly?: string;
-    dueDay?: string;
+    monthly: string;
+    dueDay: string;
     /** _Jusqu’à_, in months after this budget month. */
-    monthsLeft?: number;
+    monthsLeft: number;
   },
 ) {
-  await page.getByRole("button", { name: chip, exact: true }).click();
+  await page.getByRole("button", { name: "Prêt", exact: true }).click();
   const dialog = page.getByRole("dialog");
-  if (fields.name) await dialog.getByLabel("Nom").fill(fields.name);
-  const loan = fields.monthly !== undefined;
-  await dialog
-    .getByLabel(loan ? "Reste à payer" : "Solde aujourd’hui")
-    .fill(fields.balance);
-  if (loan) {
-    await dialog.getByLabel("Mensualité").fill(fields.monthly ?? "");
-    await dialog.getByLabel("Prélevé le").selectOption(fields.dueDay ?? "");
-    await monthAhead(dialog.getByLabel("Jusqu’à"), fields.monthsLeft ?? 0);
-  }
+  await dialog.getByLabel("Nom").fill(fields.name);
+  await dialog.getByLabel("Reste à payer").fill(fields.balance);
+  await dialog.getByLabel("Mensualité").fill(fields.monthly);
+  await dialog.getByLabel("Prélevé le").selectOption(fields.dueDay);
+  await monthAhead(dialog.getByLabel("Jusqu’à"), fields.monthsLeft);
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
 }
@@ -225,49 +229,41 @@ async function addPot(
     /** The target's month, in months after this budget month. */
     monthsAhead?: number;
   },
-): Promise<string | null> {
-  await page.getByRole("button", { name: "Créer une poche" }).click();
+): Promise<void> {
+  await page
+    .getByRole("main")
+    .getByRole("button", { name: "Ajouter", exact: true })
+    .click();
+  await page.getByRole("menuitem", { name: "Une poche" }).click();
   const dialog = page.getByRole("dialog", { name: "Créer une poche" });
   await dialog.getByLabel("Nom").fill(fields.name);
   await dialog.getByLabel("Solde aujourd’hui").fill(fields.balance);
-  let month: string | null = null;
   if (fields.target) {
     await dialog.getByLabel("Objectif").fill(fields.target);
-    month = await monthAhead(
-      dialog.getByLabel("Mois"),
-      fields.monthsAhead ?? 0,
-    );
+    await monthAhead(dialog.getByLabel("Mois"), fields.monthsAhead ?? 0);
   }
   await dialog.getByRole("button", { name: "Enregistrer" }).click();
   await expect(dialog).toBeHidden();
-  // The nested pot row: one button, named by its sentence.
   await expect(
-    page.getByRole("button", {
-      name: new RegExp(`^Poche ${fields.name}, dans `),
-    }),
+    page.getByRole("main").getByText(fields.name, { exact: true }).first(),
   ).toBeVisible();
-  return month;
 }
 
 /**
- * Fills Plan's locked line editor in setup step 5's dialog (WP-10): amount
+ * Fills Plan's locked line editor in setup step 3's dialog (WP-10): amount
  * first, then the name and the schedule, the rest behind _Plus d’options_;
  * _Ajouter au plan_ closes it.
  */
 async function addLine(page: Page, line: LineSpec) {
-  await page
-    .getByRole("button", { name: `Ajouter une ligne dans ${line.group}` })
-    .click();
+  await page.getByRole("button", { name: "Autre ligne" }).click();
   const dialog = page.getByRole("dialog", { name: "Nouvelle ligne" });
   // The locked editor opens on its amount.
   await expect(dialog.getByLabel("Montant", { exact: true })).toBeFocused();
   await expect(dialog.getByRole("switch")).toHaveCount(0);
   await dialog.getByRole("button", { name: "Plus d’options" }).click();
-  if (line.timing) {
-    await dialog
-      .getByLabel("Genre")
-      .selectOption({ label: "Dépense à date fixe" });
-  }
+  // It opens on the first group; what the group says is chosen by hand.
+  await dialog.getByLabel("Genre").selectOption({ label: genreOf(line) });
+  await dialog.getByLabel("Groupe").selectOption({ label: line.group });
   await dialog.getByLabel("Montant", { exact: true }).fill(line.amount);
   await dialog.getByLabel("Nom", { exact: true }).fill(line.name);
   if (line.frequency) {
@@ -298,7 +294,7 @@ async function addLine(page: Page, line: LineSpec) {
     await dialog.getByLabel("Jusqu’à").selectOption(line.endMonth);
   }
   if (line.subscription)
-    await expect(dialog.getByLabel("Abonnement")).toHaveValue("yes");
+    await dialog.getByLabel("Abonnement").selectOption("yes");
   if (line.rollover)
     await dialog
       .getByLabel("Reporter le reste au mois suivant")
@@ -323,7 +319,7 @@ test.describe
     test.setTimeout(300_000);
     test.use({ actionTimeout: 15_000 });
 
-    test("Premiers pas, steps 1 to 5", async ({ app: page }) => {
+    test("Premiers pas, its four steps", async ({ app: page }) => {
       // A fresh database: the first run opens Premiers pas (setup.md §
       // Entry points), from Plan and from `/` alike.
       await expect(page).toHaveURL("/setup/start-day");
@@ -380,8 +376,7 @@ test.describe
       await expect(
         page.getByRole("heading", {
           level: 1,
-          // Always six, the budget month's first day included.
-          name: /^Étape 1 sur 6, Quand commence ton mois/,
+          name: /^Étape 1 sur 4, Quand commence ton mois/,
         }),
       ).toBeVisible();
       await expect(page.getByRole("radio", { name: "Le 5" })).toBeChecked();
@@ -392,14 +387,14 @@ test.describe
       await expect(page).toHaveURL("/setup/accounts");
 
       // Step 2: the accounts with today's balances, the two loans.
-      await expect(
-        page.getByRole("button", { name: "Continuer" }),
-      ).toBeEnabled();
-      await addAccount(page, "Compte courant", { balance: "1482,35" });
-      await expect(page.getByText("par défaut", { exact: true })).toBeVisible();
+      const balance = (name: string) =>
+        page.getByRole("textbox", { name, exact: true });
+      await balance("Compte courant").fill("1482,35");
 
       // A missing name says so under the field and keeps focus there (R14).
-      await page.getByRole("button", { name: "Espèces", exact: true }).click();
+      await page
+        .getByRole("button", { name: "Compte courant", exact: true })
+        .click();
       const sheet = page.getByRole("dialog");
       await sheet.getByLabel("Nom").fill("");
       await sheet.getByRole("button", { name: "Enregistrer" }).click();
@@ -429,46 +424,37 @@ test.describe
       await discard.getByRole("button", { name: "Abandonner" }).click();
       await expect(page.getByRole("dialog")).toHaveCount(0);
 
-      // Comptes' own form (WS-02): Escape during the save does not close
-      // it (patterns § Saving states); the save then closes it.
+      // The name opens Comptes' own form (WS-02): an account renamed there
+      // still waits for _Continuer_.
       await page
         .getByRole("button", { name: "Compte épargne", exact: true })
         .click();
-      const livretSheet = page.getByRole("dialog");
-      await livretSheet.getByLabel("Nom").fill("Livret A");
-      await livretSheet.getByLabel("Solde aujourd’hui").fill("6200");
-      const releaseLivret = await holdStoreWrites(page);
-      await livretSheet.getByRole("button", { name: "Enregistrer" }).click();
-      await page.keyboard.press("Escape");
-      await expect(livretSheet).toBeVisible();
-      await expect(page.getByRole("alertdialog")).toHaveCount(0);
-      await releaseLivret();
-      await expect(livretSheet).toBeHidden();
-      await addAccount(page, "Titres-restaurant", { balance: "143,50" });
-      await addAccount(page, "Prêt", {
+      await expect(balance("Compte épargne")).toBeFocused();
+      await page
+        .getByRole("button", { name: "Compte épargne", exact: true })
+        .click();
+      await sheet.getByLabel("Nom").fill("Livret A");
+      await sheet.getByRole("button", { name: "Enregistrer" }).click();
+      await expect(sheet).toBeHidden();
+      await balance("Livret A").fill("6200");
+      await page
+        .getByRole("button", { name: "Titres-restaurant", exact: true })
+        .click();
+      await balance("Carte titres-restaurant").fill("143,50");
+      await addLoan(page, {
         name: "Prêt auto",
         balance: "3240",
         monthly: "216",
         dueDay: "10",
         monthsLeft: 15, // mars 2028 from décembre 2026
       });
-      await addAccount(page, "Prêt", {
+      await addLoan(page, {
         name: "Prêt étudiant",
         balance: "1235",
         monthly: "95",
         dueDay: "15",
         monthsLeft: 12, // décembre 2027
       });
-      for (const name of [
-        "Livret A",
-        "Carte titres-restaurant",
-        "Prêt auto",
-        "Prêt étudiant",
-      ]) {
-        await expect(
-          page.getByRole("button", { name: `Modifier le solde de ${name}` }),
-        ).toBeVisible();
-      }
       await expectNoSidewaysScroll(page, "setup step 2");
       await expectNothingCutNarrow(page, "setup-step-2");
       // S7: the loans under their own heading, a debt apart from the money.
@@ -478,11 +464,15 @@ test.describe
       await expectAccessible(page, "setup step 2, accounts and loans");
       await shoot(page, "setup-step-2");
       await page.getByRole("button", { name: "Continuer" }).click();
-      await expect(page).toHaveURL("/setup/pots");
+      await expect(page).toHaveURL("/setup/lines");
 
-      // Step 3: the pots nested in Livret A, what's left unassigned as
-      // the last row (setup.md § Step 3, A1).
-      const voyageMonth = await addPot(page, {
+      // The pots aren't setup's: left for later, Comptes makes them, and
+      // Home comes back to the same step.
+      await expect(setupRowOf(page, "Prêt auto")).toBeVisible();
+      await page.getByRole("button", { name: "Terminer plus tard" }).click();
+      await expect(page).toHaveURL("/");
+      await page.goto("/accounts");
+      await addPot(page, {
         name: "Voyage",
         balance: "1800",
         target: "3000",
@@ -495,119 +485,60 @@ test.describe
         target: "350",
         monthsAhead: 7, // juillet 2027
       });
-      const livret = page.getByRole("region", { name: "Livret A" });
-      await expect(livret).toContainText("Compte épargne, 3 poches");
-      await expect(livret).toContainText("6 200,00 €");
-      await expect(
-        // Keep the capital P. A case-insensitive match also counts Sans poche.
-        livret.getByRole("listitem").filter({ hasText: /Poche / }),
-      ).toHaveCount(3);
-      await expect(livret.getByRole("listitem").last()).toContainText(
-        "Sans poche",
-      );
-      await expect(livret.getByRole("listitem").last()).toContainText(
-        "203,32 €",
-      );
-      await expect(
-        page.getByText(
-          `1 800,00 € sur 3 000 € (objectif ${(voyageMonth ?? "").split(" ")[0]}`,
-        ),
-      ).toBeVisible();
-      await expectAccessible(page, "setup step 3");
-      await expectNoSidewaysScroll(page, "setup step 3");
-      await expectNothingCutNarrow(page, "setup-step-3");
-      await shoot(page, "setup-step-3");
-      await page.getByRole("button", { name: "Continuer" }).click();
-      await expect(page).toHaveURL("/setup/groups");
-
-      // Step 4: the ten starter groups, checked, and Prêts from step 2.
-      const groups = page.getByRole("checkbox");
-      await expect(groups).toHaveCount(11);
-      for (const box of await groups.all()) await expect(box).toBeChecked();
-      // The name opens the editor; only the box toggles.
-      await page.getByRole("button", { name: "Logement", exact: true }).click();
-      await expect(
-        page.getByRole("dialog", { name: "Modifier le groupe" }),
-      ).toBeVisible();
-      await expectAccessible(page, "setup step 4, group editor");
-      // Escape with changes asks; Escape again keeps editing.
-      const groupEditor = page.getByRole("dialog", {
-        name: "Modifier le groupe",
-      });
-      await groupEditor.getByLabel("Nom").fill("Logement et charges");
-      await page.keyboard.press("Escape");
-      await expect(
-        page.getByRole("alertdialog", {
-          name: "Abandonner les modifications ?",
-        }),
-      ).toBeVisible();
-      await page.keyboard.press("Escape");
-      await expect(groupEditor.getByLabel("Nom")).toHaveValue(
-        "Logement et charges",
-      );
-      await groupEditor.getByRole("button", { name: "Annuler" }).click();
+      await page.goto("/");
       await page
-        .getByRole("alertdialog", { name: "Abandonner les modifications ?" })
-        .getByRole("button", { name: "Abandonner" })
+        .getByRole("link", { name: "Reprendre les premiers pas" })
         .click();
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expectAccessible(page, "setup step 4");
-      await expectNoSidewaysScroll(page, "setup step 4");
-      await expectNothingCutNarrow(page, "setup-step-4");
-      await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/lines");
 
-      // Step 5: every line but Ordinateur; the loans are already there.
-      await expect(setupRowOf(page, "Prêt auto")).toBeVisible();
-      await expect(page.getByText("Aucun revenu prévu.")).toBeVisible();
-      // The margin is a Result strip pinned with the buttons (S1); below
-      // zero it says so in words, never a minus on money (S4).
-      const strip = page.locator("[data-pinned]");
-      await expect(strip).toContainText(/^Marge prévue pour un mois complet/);
-      await expect(strip).toContainText("de plus que les revenus prévus");
+      // Step 3: every line but Ordinateur; the loans are already there.
+      // The margin is pinned with the button (S1); below zero it says so in
+      // words, never a minus on money (S4).
+      const strip = page.locator("[data-pinned]").filter({ visible: true });
+      await expect(strip).toContainText(/^Marge prévue pour un mois/);
+      await expect(strip).toContainText("311 € de trop");
       await expect(strip).not.toContainText("−");
-      await shoot(page, "setup-step-5-negative", [390, 1280]);
+      await shoot(page, "setup-step-3-negative", [390, 1280]);
       for (const line of LINES) await addLine(page, line);
-      await expect(page.getByText("Aucun revenu prévu.")).toBeHidden();
-      await expect(strip).toContainText(/^Marge prévue pour un mois complet\d/);
-      await expect(strip).not.toContainText("de plus que les revenus prévus");
+      await expect(strip).toContainText(/^Marge prévue pour un mois\d/);
+      await expect(strip).not.toContainText("de trop");
       // A yearly line not due this month stays listed with its month (S3).
       const stockage = setupRowOf(page, "Stockage en ligne");
       await expect(stockage).toContainText("en mars");
       await expect(stockage).toContainText("29,99 €");
       await expect(stockage).toHaveAttribute("data-outline", "true");
-      await expectAccessible(page, "setup step 5");
-      await expectNoSidewaysScroll(page, "setup step 5");
-      await expectNothingCutNarrow(page, "setup-step-5");
-      await shoot(page, "setup-step-5");
+      await expectAccessible(page, "setup step 3");
+      await expectNoSidewaysScroll(page, "setup step 3");
+      await expectNothingCutNarrow(page, "setup-step-3");
+      await shoot(page, "setup-step-3");
 
-      // Step 6: the balances, and the lines to come; those due today, the
+      // Step 4: the balances, and the lines to come; those due today, the
       // budget month's first day, wait to be ticked.
       await page.getByRole("button", { name: "Continuer" }).click();
       await expect(page).toHaveURL("/setup/already");
       await expect(
         page.getByRole("heading", {
           level: 1,
-          name: /^Étape 6 sur 6, Ce qui reste à venir ce mois-ci$/,
+          name: /^Étape 4 sur 4, Ce qui reste à venir ce mois-ci$/,
         }),
       ).toBeVisible();
       // _Reste à dépenser aujourd’hui_ pinned with the buttons, ink
       // amount.display, the figure Home will show (S1).
-      // (Step 5 stays in the DOM, hidden, while step 6 shows.)
-      const strip6 = page
+      // (Step 3 stays in the DOM, hidden, while step 4 shows.)
+      const last = page
         .locator("[data-pinned]")
         .filter({ hasText: "Reste à dépenser aujourd’hui" });
-      await expect(strip6.locator(".text-amount-display")).toBeVisible();
-      await expectAccessible(page, "setup step 6");
-      await expectNoSidewaysScroll(page, "setup step 6");
-      await expectNothingCutNarrow(page, "setup-step-6");
-      await shoot(page, "setup-step-6");
+      await expect(last.locator(".text-amount-display")).toBeVisible();
+      await expectAccessible(page, "setup step 4");
+      await expectNoSidewaysScroll(page, "setup step 4");
+      await expectNothingCutNarrow(page, "setup-step-4");
+      await shoot(page, "setup-step-4");
       for (const box of await page.getByRole("checkbox").all()) {
         await box.check();
       }
       // 1 625,85 on the accounts + 2 580 − 1 517,65 of bills and savings
       // = 2 688,20 available, − 480 of spending lines = 2 208,20.
-      await expect(strip6).toContainText("2 208,20 €");
+      await expect(last).toContainText("2 208,20 €");
       await page.getByRole("button", { name: "Commencer" }).click();
       // _Commencer_ lands on Home, on the same figure.
       await expect(page).toHaveURL("/");

@@ -779,18 +779,23 @@ const SETUP: Opening[] = [
     name: "setup-account",
     url: "/setup/accounts",
     open: async (page) => {
-      await page
-        .locator('button[aria-haspopup="dialog"]')
-        .filter({ hasText: /Compte épargne$/ })
-        .click();
+      await page.locator('main button[aria-haspopup="dialog"]').first().click();
       return dialogOf(page);
     },
   },
   {
-    name: "setup-pot",
-    url: "/setup/pots",
+    name: "setup-loan",
+    url: "/setup/accounts",
     open: async (page) => {
-      await button(page, "Créer une poche").click();
+      await page.locator("#ajouter-loan").click();
+      return dialogOf(page);
+    },
+  },
+  {
+    name: "setup-usual",
+    url: "/setup/lines",
+    open: async (page) => {
+      await page.locator("[id^=habituelle-]").first().click();
       return dialogOf(page);
     },
   },
@@ -798,7 +803,7 @@ const SETUP: Opening[] = [
     name: "setup-line",
     url: "/setup/lines",
     open: async (page) => {
-      await button(page, /^Ajouter une ligne dans Logement/).click();
+      await button(page, "Autre ligne").click();
       return dialogOf(page);
     },
   },

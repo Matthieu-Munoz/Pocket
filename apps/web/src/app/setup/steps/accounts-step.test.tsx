@@ -61,7 +61,11 @@ describe("step 2's accounts", () => {
   });
 
   it("never repeats the name in the meta (S8)", () => {
-    expect(metaOf("Compte courant")).toBe("par défaut");
+    expect(metaOf("Compte courant")).toBeUndefined();
+    const two = accounts.flatMap((a) =>
+      a.kind === "current" ? [a, { ...a, id: newId(), name: "Joint" }] : a,
+    );
+    expect(metaOf("Compte courant", list(two))).toBe("par défaut");
     expect(metaOf("Livret A")).toBe("Compte épargne");
     expect(metaOf("Espèces")).toBeUndefined();
   });

@@ -143,7 +143,9 @@ export function BeginStep({
   return (
     <>
       {help ? (
-        <p className="mt-2 text-body-medium text-on-surface-variant">{help}</p>
+        <p className="mx-1 mt-1 text-object-label-loose text-pencil leading-[1.3125rem]!">
+          {help}
+        </p>
       ) : null}
       <div className="mt-6 flex flex-col gap-8">
         {errorBox}

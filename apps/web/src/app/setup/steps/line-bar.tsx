@@ -39,8 +39,10 @@ export function LineBar({
           <BarFill className="obj-level" {...levelFill(empty ? 0 : level)} />
         )}
         <Icon name={iconOf(icon)} className="[--icon-size:1.375rem]!" />
-        <span className="min-w-0 flex-1 wrap-break-word">{line.name}</span>
-        <span className="num-pencil text-end text-amount-body font-semibold! text-pencil">
+        <span className="min-w-0 flex-1 wrap-break-word max-narrow:basis-[calc(100%-2.75rem)]">
+          {line.name}
+        </span>
+        <span className="num-pencil ms-auto text-end text-amount-body font-semibold! text-pencil">
           {formatMoney(amount)}
           {note ? (
             <small className="text-[0.875rem] font-normal whitespace-nowrap">

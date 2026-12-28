@@ -122,12 +122,12 @@ export function MarginStrip({
     <div className="px-1 pt-2.5">
       <div
         aria-hidden
-        className="flex flex-wrap items-baseline justify-between gap-x-3 text-object-label-loose text-on-surface"
+        className="flex items-baseline justify-between gap-x-3 max-narrow:flex-wrap text-object-label-loose text-on-surface"
       >
         <span>{SETUP_FLOW_COPY.margin}</span>
         <b
           ref={figure}
-          className="num-pencil whitespace-nowrap text-amount-title text-pencil"
+          className="num-pencil shrink-0 whitespace-nowrap text-amount-title text-pencil"
         >
           {text}
         </b>
@@ -223,13 +223,18 @@ export function LinesStep(props: LinesData) {
       if (group) setEditing({ kind: "new", group, round: 0 });
     });
 
-  /** The button that opened the sheet has gone: the new bar takes the focus. */
+  // The button that opened the sheet has gone: the new bar takes the focus,
+  // once the sheet (its effects run first) has closed.
+  const [landed, setLanded] = useState<Id | null>(null);
+  useEffect(() => {
+    if (landed === null) return;
+    document.getElementById(lineBarId(landed))?.focus({ preventScroll: true });
+    setLanded(null);
+  }, [landed]);
   const added = (id: Id) => {
     setShort(null);
     setAdding(null);
-    requestAnimationFrame(() =>
-      document.getElementById(lineBarId(id))?.focus({ preventScroll: true }),
-    );
+    setLanded(id);
   };
 
   return (
@@ -237,7 +242,7 @@ export function LinesStep(props: LinesData) {
       {errorBox}
       {/* A usual line's bar draws in its own way; the others open. */}
       <RowFades scope="lines" rows="[data-row]" own={adding === null}>
-        <ul className="grid gap-spending-bar-gap">
+        <ul className="grid grid-cols-1 gap-spending-bar-gap">
           {rows.map((row) => (
             <li key={row.line.id} data-row="">
               <LineBar

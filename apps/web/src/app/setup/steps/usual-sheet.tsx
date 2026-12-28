@@ -168,7 +168,7 @@ export function UsualForm({
         <Button
           type="submit"
           size="medium"
-          className="font-[550]! narrow:h-12!"
+          className="font-[550]! text-[0.9375rem]! narrow:h-12! narrow:min-h-12!"
           disabled={!ready}
           loading={saving}
         >
