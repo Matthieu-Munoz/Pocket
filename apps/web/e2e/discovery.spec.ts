@@ -43,6 +43,13 @@ const FIRST_DAY: ExampleWorld = {
 };
 /** Its transfers done: no slip but the discovery's on Comptes. */
 const ALL_DONE = isNew({ pendingTransfers: [] });
+/** No everyday account left: Comptes draws no curve. */
+const SAVINGS_ONLY = isNew({
+  pendingTransfers: [],
+  accounts: exampleWorld.accounts.map((a) =>
+    a.kind === "savings" ? a : { ...a, archivedAt: "2026-12-01T00:00:00.000Z" },
+  ),
+});
 const NO_POT = isNew({
   pots: [],
   pendingTransfers: [],
@@ -324,6 +331,13 @@ test.describe("on a budget in its first days", () => {
     await sheet.getByRole("textbox").first().fill("300");
     await kept(page, "tried").toContain("project");
     await expect(front(page, "project")).toHaveCount(0);
+    // Closed without saving: the slip that opened it is gone, the focus isn't.
+    await sheet.getByRole("button", { name: "Fermer" }).click();
+    await page.getByRole("button", { name: "Abandonner", exact: true }).click();
+    await expect(sheet).toBeHidden();
+    await expect(
+      page.locator(".obj-front:visible").getByRole("slider"),
+    ).toBeFocused();
   });
 
   test("Plan: the second visit shows it, Voir opens a line, its amount for one month puts it away", async ({
@@ -342,6 +356,11 @@ test.describe("on a budget in its first days", () => {
     await expectAccessible(page, "Plan, the discovery slip");
     await does(page, "month").click();
     await expect(page).toHaveURL(/line=/);
+    // In the pane beside the list, pressed again it asks for the amount.
+    await does(page, "month").click();
+    await expect(
+      page.locator("form :is(input, select):focus").first(),
+    ).toBeVisible();
     const amount = page.getByRole("textbox", { name: /^Montant/ }).first();
     await amount.fill("333");
     await page.getByText("Décembre seulement").click();
@@ -365,11 +384,37 @@ test.describe("on a budget in its first days", () => {
     await kept(page, "tried").toContain("search");
     await page.goto("/subscriptions");
     await kept(page, "tried").toContain("subscriptions");
+    await page.goto("/");
+    await expect(page.locator(".obj-front:visible").first()).toBeVisible();
+    await page.locator("[data-add-button]:visible").first().focus();
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Enter");
+    const purchase = page.getByRole("dialog", { name: "Tester un achat" });
+    await expect(purchase).toBeVisible();
+    expect((await record(page)).tried ?? []).not.toContain("test");
+    await purchase.getByRole("textbox").fill("40");
+    await kept(page, "tried").toContain("test");
     await page.goto("/settings");
     const download = page.waitForEvent("download");
     await page.getByRole("button", { name: "Exporter en CSV" }).click();
     await download;
     await kept(page, "tried").toContain("export");
+  });
+});
+
+test.describe("with savings alone", () => {
+  test.use({ seed: SAVINGS_ONLY });
+
+  test("Comptes: no curve to read, no slip about its days", async ({
+    page,
+  }) => {
+    await page.goto("/accounts");
+    await expect(
+      page.locator(".obj-front:visible").getByText("Ajouter un compte"),
+    ).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(front(page, "day")).toHaveCount(0);
+    expect((await record(page)).shown ?? {}).not.toHaveProperty("day");
   });
 });
 

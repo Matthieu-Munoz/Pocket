@@ -819,7 +819,10 @@ export function PlanScreen(props: PlanScreenProps) {
             <DiscoveryMouth
               screen="plan"
               today={props.today}
-              onOpen={() => openRow(changeable.id, false)}
+              // Open in the pane already: its first field.
+              onOpen={() =>
+                openRow(changeable.id, changeable.id === selectedId)
+              }
             />
           ) : null
         }

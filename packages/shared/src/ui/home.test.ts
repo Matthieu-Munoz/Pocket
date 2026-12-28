@@ -765,7 +765,6 @@ describe("HOME_COPY", () => {
         lines: "Dépenses au fil du mois",
         unplanned: "Hors plan",
       },
-      emptyTitle: "Prépare ton premier mois",
       move: "Prendre sur une autre ligne",
       validate: "Valider",
       undo: "Annuler",

@@ -152,7 +152,16 @@ export function ComingContent() {
               open={sheet.open}
               view={view}
               spread={sheet.shown === "spread"}
-              close={sheet.close}
+              close={() => {
+                sheet.close();
+                // Opened from the discovery slip, which its price put away:
+                // the focus goes to what the pocket holds.
+                const at = document.activeElement;
+                if (at === document.body || at?.closest("dialog:not([open])"))
+                  document
+                    .querySelector<HTMLElement>(".obj-front [role=slider]")
+                    ?.focus({ preventScroll: true });
+              }}
               onSaved={(month) => {
                 sheet.close();
                 land({ month });

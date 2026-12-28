@@ -100,6 +100,8 @@ export function ComptesPocket(props: ComptesPocketProps) {
     today: useLocalToday(),
     mouse: useMedia("(hover: hover) and (pointer: fine)"),
     waiting: view.slips.all,
+    // No curve to read a day on: nothing to teach.
+    unable: view.line ? null : "day",
     within: front,
   });
   const review = useSlipSheet(discovery.putAway);
