@@ -1,0 +1,621 @@
+@reference "../../app/globals.css";
+
+/*
+ * The first-run tour as locked (docs/design/prototypes/decouverte, tour.css):
+ * sizes from the lock, colours and timings from @pocket/tokens. Reduced
+ * motion is the default; travel opts in, at the end.
+ */
+@layer components {
+  /* The page: one column, the top bar and the button held at its ends. */
+  .tour {
+    --tour-page: var(--color-surface);
+    min-block-size: 100dvh;
+    background-color: var(--tour-page);
+    color: var(--color-on-surface);
+
+    @variant medium {
+      --tour-page: var(--color-path);
+
+      @media (prefers-color-scheme: dark) {
+        --tour-page: var(--color-surface-container-low);
+      }
+    }
+  }
+
+  .tour-column {
+    display: flex;
+    flex-direction: column;
+    inline-size: 100%;
+    max-inline-size: 27.5rem;
+    min-block-size: 100dvh;
+    margin-inline: auto;
+    outline: none;
+  }
+
+  .tour-top {
+    position: sticky;
+    z-index: var(--z-sticky);
+    inset-block-start: 0;
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: 3.5rem;
+    padding: 0 0.5rem 0 0.25rem;
+    background-color: var(--tour-page);
+  }
+
+  .tour-steps {
+    display: flex;
+    flex: 1;
+    gap: 0.3125rem;
+
+    & > i {
+      flex: 1;
+      block-size: 0.375rem;
+      border-radius: 0.1875rem;
+      background-color: var(--color-outline-variant);
+
+      &[data-is="made"] {
+        background-color: var(--color-on-surface);
+      }
+
+      &[data-is="now"] {
+        background-color: var(--color-hero-swipe);
+        box-shadow: inset 0 0 0 1px var(--color-group-mimosa-edge);
+
+        @media (prefers-color-scheme: dark) {
+          box-shadow: none;
+        }
+      }
+    }
+  }
+
+  /* ---- the sentence ---- */
+  .tour-say {
+    container-type: inline-size;
+    flex: none;
+    min-block-size: 9.625rem;
+    padding: 1.375rem 1.25rem 0;
+  }
+
+  .tour-title {
+    /* 1px under the role, as locked. */
+    font-size: calc(var(--text-headline-large) - 1px);
+    font-weight: 550;
+    line-height: 2.3125rem;
+    font-variation-settings: "ROND" 100;
+    text-wrap: balance;
+    outline: none;
+
+    /* A 360 phone: the page less the sentence's padding. */
+    @container (width <= 20rem) {
+      font-size: calc(var(--text-headline-medium) - 2px);
+      line-height: 2rem;
+    }
+  }
+
+  .tour-detail {
+    margin-block-start: 0.375rem;
+    font-size: var(--text-object-name);
+    line-height: 1.4375rem;
+    color: var(--color-pencil);
+  }
+
+  /* ---- the pocket ---- */
+  .tour-stage {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    padding-inline: 1rem;
+  }
+
+  .tour-mouth {
+    position: relative;
+    flex: none;
+    block-size: 7.375rem;
+
+    &[data-shut] {
+      block-size: 0.5rem;
+    }
+  }
+
+  .tour-pay {
+    position: absolute;
+    z-index: 1;
+    inset: 1.125rem 0.5rem auto;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    block-size: 10rem;
+    padding: 0.75rem 0.875rem;
+    border-radius: var(--radius-slip);
+    background-color: var(--color-slip);
+    box-shadow: 0 0.375rem 1.125rem -0.625rem
+      color-mix(in srgb, var(--color-brand) 40%, transparent);
+    text-align: start;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: grab;
+
+    &:active {
+      cursor: grabbing;
+    }
+
+    & .icon {
+      margin-block-start: 0.5625rem;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      box-shadow: 0 0.375rem 1.125rem -0.625rem var(--color-scrim);
+    }
+  }
+
+  .tour-pay-name {
+    display: block;
+    font-weight: 600;
+    line-height: 1.375rem;
+  }
+
+  .tour-pay-day {
+    display: block;
+    font-size: var(--text-object-detail);
+    line-height: 1.1875rem;
+    color: var(--color-pencil);
+  }
+
+  .tour-pay-amount {
+    margin-inline-start: auto;
+    font-size: var(--text-amount-opened);
+    font-weight: 600;
+    line-height: 2.625rem;
+    font-variation-settings: "ROND" 60;
+    white-space: nowrap;
+  }
+
+  .tour-stage .obj-front {
+    min-block-size: 10.375rem;
+    padding-block-end: 2.125rem;
+  }
+
+  .tour-label {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 0 0.75rem;
+    padding: 0.8125rem 1.25rem 0;
+    font-size: var(--text-object-name);
+    font-weight: 500;
+    line-height: 1.375rem;
+
+    & > small {
+      font-size: var(--text-object-detail);
+      font-weight: 400;
+      color: var(--color-brand-pencil);
+      font-variation-settings: var(--pencil-font-variation-settings);
+    }
+  }
+
+  /* Nothing in the pocket: no stroke, the 0 in the pocket's own white. */
+  [data-figure="dry"] {
+    & .obj-stroke {
+      scale: 0 1;
+    }
+
+    & .obj-figure-text {
+      opacity: 0.55;
+    }
+  }
+
+  .tour .obj-stroke {
+    transform-origin: 0 50%;
+  }
+
+  /* 2 000 € is drawn smaller than 600 €: the pocket keeps its height. */
+  .tour .obj-swipe {
+    min-block-size: 5.75rem;
+  }
+
+  /* ---- the lines ---- */
+  .tour-below {
+    display: grid;
+    gap: var(--spacing-spending-bar-gap);
+    align-content: start;
+    margin-block-start: 1rem;
+  }
+
+  .tour-line-name {
+    flex: 1;
+    min-inline-size: 0;
+    font-weight: 550;
+    line-height: 1.5rem;
+    overflow-wrap: anywhere;
+  }
+
+  .tour-line-end {
+    font-size: var(--text-object-name);
+    font-weight: 600;
+    line-height: 1.5rem;
+    font-feature-settings: "tnum", "lnum";
+  }
+
+  .tour-line {
+    display: flex;
+    align-items: center;
+    gap: 0.6875rem;
+    inline-size: 100%;
+    padding: 0.25rem 0.875rem 0.25rem 0.75rem;
+    overflow: hidden;
+    text-align: start;
+    color: var(--color-on-surface);
+
+    /* To colour in: planned, so in pencil, in a dashed frame. */
+    &[data-todo] {
+      padding-inline: calc(0.75rem - var(--spacing-stroke-object))
+        calc(0.875rem - var(--spacing-stroke-object));
+      border: var(--spacing-stroke-object) dashed var(--color-pencil-line);
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+
+      & .tour-line-name,
+      & .tour-line-end {
+        color: var(--color-pencil);
+        font-variation-settings: var(--pencil-font-variation-settings);
+      }
+    }
+  }
+
+  /* Exactly under the finger: no nub, no cut. */
+  .tour-marker {
+    position: absolute;
+    z-index: -1;
+    inset-block: 0;
+    inset-inline-start: 0;
+    background-color: var(--fill);
+    clip-path: polygon(0 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+
+    &[data-full] {
+      clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%);
+    }
+
+    [data-todo] & {
+      inset: calc(-1 * var(--spacing-stroke-object)) auto
+        calc(-1 * var(--spacing-stroke-object))
+        calc(-1 * var(--spacing-stroke-object));
+    }
+  }
+
+  /* ---- the months ---- */
+  .tour-saved {
+    position: relative;
+    inset-block-start: 1.5px;
+    padding: 0.125rem 1.25rem 0;
+    font-size: var(--text-amount-balance);
+    font-weight: 600;
+    line-height: 3.25rem;
+    letter-spacing: -0.025em;
+    text-indent: -2px;
+    white-space: nowrap;
+    font-variation-settings:
+      "wdth" 110,
+      "ROND" 100,
+      "slnt" -10;
+    font-feature-settings: "pnum", "lnum";
+
+    & > small {
+      font-size: var(--text-amount-display);
+      font-weight: 550;
+      letter-spacing: -0.01em;
+      line-height: 1;
+      margin-inline-start: -3px;
+    }
+  }
+
+  /* Under the pocket: the trip's own, filling up. */
+  .tour-goal {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    margin-block-start: 1.25rem;
+    padding-inline: 0.25rem;
+  }
+
+  .tour-goal-pocket {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 5.75rem;
+    block-size: 4.5rem;
+    overflow: hidden;
+    border-radius:
+      0.625rem 0.625rem 50% 50% / 0.625rem 0.625rem 2.125rem 2.125rem;
+    background-color: var(--box);
+
+    & > i {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background-color: var(--fill);
+      transform-origin: 50% 100%;
+    }
+  }
+
+  .tour-goal-name {
+    display: block;
+    font-size: var(--text-amount-pot);
+    font-weight: 600;
+    line-height: 1.5rem;
+  }
+
+  .tour-goal-saved {
+    display: block;
+    font-size: var(--text-object-detail);
+    line-height: 1.5rem;
+    color: var(--color-pencil);
+    font-feature-settings: "tnum", "lnum";
+  }
+
+  .tour-months {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.375rem;
+    min-block-size: 7.375rem;
+    margin: 0.875rem 1rem 0;
+    border-radius: 0.625rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: ew-resize;
+  }
+
+  .tour-month {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.25rem;
+    font-size: var(--text-object-caption);
+    line-height: 1.125rem;
+    text-align: center;
+    color: var(--color-brand-pencil);
+
+    & > i {
+      display: block;
+      border-radius: 0.25rem 0.25rem 0.125rem 0.125rem;
+      background-color: var(--color-on-brand);
+      opacity: 0.28;
+    }
+
+    &[data-in] > i {
+      opacity: 1;
+    }
+
+    &[data-now] {
+      font-weight: 600;
+      color: var(--color-on-brand);
+
+      & > i {
+        background-color: var(--color-hero-swipe);
+      }
+    }
+  }
+
+  /* ---- the bottom ---- */
+  .tour-foot {
+    position: sticky;
+    z-index: var(--z-sticky);
+    inset-block-end: 0;
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    min-block-size: 5.25rem;
+    padding: 0.625rem 1rem calc(1.125rem + env(safe-area-inset-bottom));
+    background-color: var(--tour-page);
+  }
+
+  /* ---- the small sheets ---- */
+  .tour-note-amount {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 0.5rem;
+    font-size: var(--text-amount-entry-sheet);
+    font-weight: 600;
+    line-height: 4rem;
+    font-variation-settings:
+      "wdth" 110,
+      "ROND" 100;
+    font-feature-settings: "tnum", "lnum";
+    outline: none;
+
+    & > [data-empty] {
+      opacity: 0.4;
+    }
+  }
+
+  .tour-hint {
+    min-block-size: 1.25rem;
+    font-size: var(--text-object-detail);
+    line-height: 1.25rem;
+    text-align: center;
+    color: var(--color-pencil);
+  }
+
+  .tour-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    gap: 0.5rem;
+    margin-block-start: 0.875rem;
+  }
+
+  .tour-tile {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    min-block-size: var(--spacing-touch-target);
+    padding-inline: 0.75rem;
+    border-radius: var(--radius-small);
+    font-weight: 550;
+    background-color: color-mix(in srgb, var(--fill) 45%, var(--color-surface));
+
+    @media (prefers-color-scheme: dark) {
+      background-color: color-mix(
+        in srgb,
+        var(--fill) 62%,
+        var(--color-surface)
+      );
+    }
+  }
+
+  .tour-keys {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem 0.4375rem;
+    margin: 0.875rem -1rem calc(-1.25rem - env(safe-area-inset-bottom));
+    padding: 0.75rem 0.875rem calc(1.1875rem + env(safe-area-inset-bottom));
+    background-color: var(--color-surface-container-low);
+
+    @variant medium {
+      margin-inline: -1.5rem;
+      margin-block-end: -1.5rem;
+    }
+  }
+
+  .tour-price {
+    padding-block-start: 0.25rem;
+    font-size: var(--text-amount-entry-pane);
+    font-weight: 600;
+    line-height: 3.375rem;
+    text-align: center;
+    font-variation-settings:
+      "wdth" 110,
+      "ROND" 100;
+    font-feature-settings: "tnum", "lnum";
+  }
+
+  .tour-range {
+    --rail: linear-gradient(
+      90deg,
+      var(--color-hero-swipe) var(--at),
+      var(--color-surface-container) var(--at)
+    );
+    appearance: none;
+    display: block;
+    inline-size: 100%;
+    block-size: var(--spacing-touch-target);
+    margin-block: 0.25rem 0.4375rem;
+    background: none;
+    cursor: pointer;
+
+    &::-webkit-slider-runnable-track {
+      block-size: 0.875rem;
+      border-radius: 0.4375rem;
+      background: var(--rail);
+    }
+
+    &::-moz-range-track {
+      block-size: 0.875rem;
+      border-radius: 0.4375rem;
+      background: var(--rail);
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      inline-size: 1.875rem;
+      block-size: 1.875rem;
+      margin-block-start: -0.5rem;
+      border-radius: 0.5rem 0.5rem 50% 50%;
+      background-color: var(--color-brand);
+      box-shadow: 0 var(--spacing-press-depth) 0 var(--color-press-base-primary);
+    }
+
+    &::-moz-range-thumb {
+      inline-size: 1.875rem;
+      block-size: 1.875rem;
+      border: 0;
+      border-radius: 0.5rem 0.5rem 50% 50%;
+      background-color: var(--color-brand);
+      box-shadow: 0 var(--spacing-press-depth) 0 var(--color-press-base-primary);
+    }
+  }
+
+  .tour-verdict {
+    display: grid;
+    place-content: center;
+    min-block-size: 3.125rem;
+    font-size: var(--text-object-sheet-hero);
+    font-weight: 600;
+    line-height: 1.5625rem;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  @media (forced-colors: active) {
+    .tour-pay,
+    .tour-line,
+    .tour-tile,
+    .tour-goal-pocket {
+      border: 1px solid;
+    }
+
+    .tour-steps > i,
+    .tour-marker,
+    .tour-month > i,
+    .tour-goal-pocket > i,
+    .tour-range {
+      forced-color-adjust: none;
+    }
+  }
+
+  /* ---- Movement (setup.tour.*, approved) ---- */
+  @media (prefers-reduced-motion: no-preference) {
+    /* setup.tour.put-the-pay-in-the-pocket: the mouth shuts, the stroke is
+       drawn from the left. */
+    .tour-mouth {
+      transition: block-size var(--duration-spatial-fast)
+        var(--easing-standard-spatial-default);
+    }
+
+    [data-figure="swipe"] > * > .obj-stroke {
+      transition: scale var(--duration-standard-spatial-slow)
+        var(--easing-standard-spatial-slow);
+    }
+
+    /* setup.tour.empty-the-example: it dries from the right. */
+    [data-figure="dry"][data-drying] .obj-stroke {
+      animation: tour-dry var(--duration-standard-spatial-slow)
+        var(--easing-standard-spatial-slow);
+    }
+
+    /* setup.tour.colour-a-planned-line: let go, the marker ends or goes back. */
+    .tour-marker:not([data-held]) {
+      transition: inline-size var(--duration-standard-spatial-slow)
+        var(--easing-standard-spatial-slow);
+    }
+
+    .tour-goal-pocket > i {
+      transition: transform var(--duration-standard-spatial-default)
+        var(--easing-standard-spatial-default);
+    }
+
+    .tour-month > i,
+    .tour-steps > i {
+      transition:
+        opacity var(--duration-effects-default) var(--easing-effects-default),
+        background-color var(--duration-effects-default)
+        var(--easing-effects-default);
+    }
+  }
+}
+
+@keyframes tour-dry {
+  from {
+    scale: 1 1;
+  }
+}

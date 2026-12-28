@@ -1,4 +1,10 @@
-import type { Account, Id, IsoDate, MonthKey } from "@pocket/shared";
+import {
+  type Account,
+  DISCOVER_COPY,
+  type Id,
+  type IsoDate,
+  type MonthKey,
+} from "@pocket/shared";
 import {
   exampleIds,
   exampleWorld as W,
@@ -33,6 +39,11 @@ vi.mock("@/keys/devices-section", () => ({
 
 const NBSP = " ";
 
+const discover = {
+  title: DISCOVER_COPY.title,
+  detail: DISCOVER_COPY.rowDetail,
+};
+
 const data: SettingsData = {
   today: W.today,
   rules: W.rules,
@@ -44,7 +55,10 @@ const data: SettingsData = {
 };
 
 function render(d: SettingsData = data) {
-  return inApp(<SettingsScreen data={d} version="0.1.0" />, d);
+  return inApp(
+    <SettingsScreen data={d} version="0.1.0" discover={discover} />,
+    d,
+  );
 }
 
 function inApp(node: ReactNode, d: SettingsData = data) {
@@ -279,7 +293,7 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
   it("the skeleton (no device, the store locked or failed) still has the account's actions", () => {
     const html = renderToStaticMarkup(
       <SnackbarProvider>
-        <SettingsScreen data={null} version="0.1.0" />
+        <SettingsScreen data={null} version="0.1.0" discover={discover} />
       </SnackbarProvider>,
     );
     accountActions(html);
@@ -317,7 +331,7 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
       >
         <MonthsStore>
           <SnackbarProvider>
-            <SettingsRoute version="0.1.0" />
+            <SettingsRoute version="0.1.0" discover={discover} />
           </SnackbarProvider>
         </MonthsStore>
       </LocalStoreProvider>,
@@ -329,4 +343,16 @@ describe("Compte Google never waits for the store (settings.md § Offline)", () 
     accountActions(html);
     expect(text(html)).toContain("Pocket 0.1.0");
   });
+});
+
+it("opens Découvrir Pocket, whatever the store does (onboarding design)", () => {
+  for (const html of [
+    render(),
+    inApp(<SettingsScreen data={null} version="0.1.0" discover={discover} />),
+  ]) {
+    expect(html).toMatch(/href="\/decouvrir"[^>]*>.*Découvrir Pocket/);
+    expect(html).toContain("Le tour, et tout ce que Pocket sait faire");
+  }
+  // Where _Exporter_ lands from there.
+  expect(render()).toContain('id="donnees"');
 });

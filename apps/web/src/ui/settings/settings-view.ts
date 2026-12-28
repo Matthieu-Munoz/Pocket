@@ -16,6 +16,9 @@ export const SETTINGS_PAGE =
 /** _Appareils_ in the page's URL: `/devices` lands on it. */
 export const DEVICES_ANCHOR = "appareils";
 export const DEVICES_HREF = `/settings#${DEVICES_ANCHOR}` as const;
+/** _Mes données_, the exports: _Découvrir Pocket_ lands on it. */
+export const DATA_ANCHOR = "donnees";
+export const DATA_HREF = `/settings#${DATA_ANCHOR}` as const;
 
 export type SettingsAccount = { id: Id; name: string };
 

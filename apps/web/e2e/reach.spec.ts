@@ -75,6 +75,8 @@ test("every page can be reached by clicks from Accueil at 390 px", async ({
   for (let url = queue.shift(); url; url = queue.shift()) {
     await page.goto(url);
     await expect(page.locator("main").first()).toBeVisible();
+    // The shell comes first, its page streams into it.
+    await expect(page.locator("main").first()).not.toBeEmpty();
     await expect(page.locator("[data-skeleton]:visible")).toHaveCount(0);
     await expect(page.getByText("Chargement…")).toHaveCount(0);
     const led = await links(page);

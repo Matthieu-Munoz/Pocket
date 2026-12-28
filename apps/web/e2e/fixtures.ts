@@ -62,7 +62,20 @@ export type StoreOptions = {
    * don't wait in front of what a spec looks for; `"first"`, as on a new one.
    */
   tips: "seen" | "first";
+  /**
+   * The first-run tour (`DISCOVERY_STORAGE_KEY`): `"seen"` (the default), so
+   * an empty Pocket opens Premiers pas at once; `"first"`, as on a new one.
+   */
+  tour: "seen" | "first";
 };
+
+/** In the page: the tour was seen in this browser, whatever else it keeps. */
+export function seeTour(): void {
+  try {
+    localStorage.getItem("pocket.discovery") ??
+      localStorage.setItem("pocket.discovery", '{"tour":true}');
+  } catch {}
+}
 
 /** Activité's search, kept with the history entry and out of the address. */
 export async function expectSearched(page: Page, text: string): Promise<void> {
@@ -89,6 +102,7 @@ export const test = base.extend<
   seed: [null, { option: true }],
   pocket: ["test", { option: true }],
   tips: ["seen", { option: true }],
+  tour: ["seen", { option: true }],
   // The last file's server and database go when the worker ends.
   stopServers: [
     // biome-ignore lint/correctness/noEmptyPattern: Playwright reads a fixture's dependencies from this pattern.
@@ -127,7 +141,8 @@ export const test = base.extend<
   storageState: async ({ server, account }, use) => {
     await use(sessionState(server.url, account.token));
   },
-  page: async ({ page, server, seed, account, pocket, tips }, use) => {
+  page: async ({ page, server, seed, account, pocket, tips, tour }, use) => {
+    if (tour === "seen") await page.addInitScript(seeTour);
     if (tips === "seen")
       await page.addInitScript(() => {
         try {

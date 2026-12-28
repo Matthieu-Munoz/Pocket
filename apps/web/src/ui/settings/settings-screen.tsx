@@ -8,6 +8,7 @@ import {
   type MonthStartRule,
   settingsBundle,
 } from "@pocket/shared";
+import Link from "next/link";
 import { type ReactNode, useEffect, useId, useState } from "react";
 import { DevicesSection } from "@/keys/devices-section";
 import { SyncSection } from "@/keys/sync-section";
@@ -19,6 +20,7 @@ import { useLoaded } from "@/ui/subscriptions/use-loaded";
 import { Button, buttonClasses } from "@/ui/system/button";
 import { cx } from "@/ui/system/cx";
 import { DialogSelect } from "@/ui/system/dialog-select";
+import { Icon } from "@/ui/system/icon";
 import { APP_DOWNLOAD } from "@/ui/system/nav-items";
 import { Reveal } from "@/ui/system/reveal";
 import { Select } from "@/ui/system/select";
@@ -38,6 +40,7 @@ import {
   startDaySpoken,
 } from "./settings-copy";
 import {
+  DATA_ANCHOR,
   DEVICES_ANCHOR,
   type DefaultChoice,
   SETTINGS_PAGE,
@@ -48,6 +51,12 @@ import {
 } from "./settings-view";
 
 const loadStartDay = () => import("./start-day-dialog");
+
+/**
+ * _Découvrir Pocket_'s row, in the server's words: read here, they would
+ * bring every feature's into this page's code.
+ */
+export type DiscoverRow = { title: string; detail: string };
 
 /**
  * Réglages on the web (settings.md § Web layout): _Budget_ (the start day,
@@ -62,10 +71,12 @@ const loadStartDay = () => import("./start-day-dialog");
 export function SettingsScreen({
   data,
   version,
+  discover,
 }: {
   data: SettingsData | null;
   /** Pocket's version: the footer keeps it while the store's rows wait. */
   version: string;
+  discover: DiscoverRow;
 }) {
   const snackbar = useSnackbar();
   const [startDayOpen, setStartDayOpen] = useState(false);
@@ -75,8 +86,8 @@ export function SettingsScreen({
     setStartDayOpen(false);
     snackbar.show(apiErrorMessage(error));
   });
-  // `/settings#appareils` (from /devices): the browser looked for it before
-  // the store's rows showed, so it comes on screen once they do.
+  // `/settings#appareils` (from /devices), `#donnees`: the browser looked for
+  // it before the store's rows showed, so it comes on screen once they do.
   const loaded = data !== null;
   const startDay = data !== null && showsStartDay(data);
   const restart = data?.restartUntil != null;
@@ -93,13 +104,17 @@ export function SettingsScreen({
     });
   }, [pocketId, loaded, startDay, restart]);
   useEffect(() => {
-    if (!loaded || window.location.hash !== `#${DEVICES_ANCHOR}`) return;
-    document.getElementById(DEVICES_ANCHOR)?.scrollIntoView();
+    if (!loaded) return;
+    const anchor = [DEVICES_ANCHOR, DATA_ANCHOR].find(
+      (a) => window.location.hash === `#${a}`,
+    );
+    if (anchor) document.getElementById(anchor)?.scrollIntoView();
   }, [loaded]);
   if (!data) {
     return (
       <SettingsFrame
         waiting
+        discover={discover}
         budget={
           <>
             <BudgetSkeleton />
@@ -116,6 +131,7 @@ export function SettingsScreen({
   const day = latestStartDay(data.rules);
   return (
     <SettingsFrame
+      discover={discover}
       budget={
         <>
           {startDay ? (
@@ -173,12 +189,14 @@ export function SettingsScreen({
  */
 function SettingsFrame({
   waiting = false,
+  discover,
   budget,
   exports,
   footer,
   children,
 }: {
   waiting?: boolean;
+  discover: DiscoverRow;
   budget: ReactNode;
   exports: ReactNode;
   footer: string | null;
@@ -218,7 +236,7 @@ function SettingsFrame({
           <DevicesSection />
         </Section>
 
-        <Section title={C.sections.data} list>
+        <Section title={C.sections.data} anchor={DATA_ANCHOR} list>
           <Reveal
             show
             fade
@@ -232,6 +250,22 @@ function SettingsFrame({
         <Section title={ACCOUNT_COPY.section} list>
           <AccountSection />
         </Section>
+
+        {/* No title over it: the row says it all. */}
+        <div className="flex flex-col rounded-large bg-surface-container-low px-4 py-2">
+          <Link
+            href="/decouvrir"
+            className="flex min-h-list-one-line items-center gap-2 rounded-medium text-body-large"
+          >
+            <span className="flex min-w-0 flex-1 flex-col">
+              {discover.title}
+              <span className="text-body-medium text-on-surface-variant">
+                {discover.detail}
+              </span>
+            </span>
+            <Icon name="chevron_right" className="text-on-surface-variant" />
+          </Link>
+        </div>
 
         <div className="flex flex-col items-start gap-2">
           {/* The same words and button as on the sign-in card. */}
@@ -426,12 +460,18 @@ function DefaultAccountRow({ data }: { data: SettingsData }) {
  * settled (Compte Google meanwhile works). `version`: Pocket's, read on the
  * server.
  */
-export function SettingsRoute({ version }: { version: string }) {
+export function SettingsRoute({
+  version,
+  discover,
+}: {
+  version: string;
+  discover: DiscoverRow;
+}) {
   const today = useToday();
   const syncedAt = useStoreSelect((s) => s.sync?.lastSyncedAt ?? null);
   const data = useMonthsBundle(
     (s) => settingsDataOf(settingsBundle(s, { today }), { version, syncedAt }),
     [today, version, syncedAt],
   );
-  return <SettingsScreen data={data} version={version} />;
+  return <SettingsScreen data={data} version={version} discover={discover} />;
 }

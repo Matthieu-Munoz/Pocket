@@ -1,3 +1,4 @@
+import { DISCOVER_COPY } from "@pocket/shared";
 import type { Metadata } from "next";
 import { SETTINGS_COPY } from "@/ui/settings/settings-copy";
 import { SettingsRoute } from "@/ui/settings/settings-screen";
@@ -11,5 +12,10 @@ export const metadata: Metadata = { title: SETTINGS_COPY.title };
  * store.
  */
 export default function SettingsPage() {
-  return <SettingsRoute version={packageJson.version} />;
+  return (
+    <SettingsRoute
+      version={packageJson.version}
+      discover={{ title: DISCOVER_COPY.title, detail: DISCOVER_COPY.rowDetail }}
+    />
+  );
 }
