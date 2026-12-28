@@ -28,9 +28,11 @@ import {
 } from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { BackHandler, StyleSheet, View } from "react-native";
 import { UNPLANNED } from "../activity/filters";
+import { DiscoveryMouth } from "../discover/DiscoveryMouth";
+import { keepTried } from "../discover/tried";
 import { textStyle } from "../fonts";
 import { openOperations } from "../home/line-routes";
 import { useTodayStore } from "../home/store-data";
@@ -86,6 +88,7 @@ const read = (state: LocalState, today: IsoDate) => ({
 });
 
 export function ReportsScreen() {
+  useEffect(() => keepTried("reports"), []);
   const { data, failed } = useTodayStore(read);
   // A closed month's _Voir dans les rapports_ asks for that month (HZ-76),
   // each time anew: the page may have been left on another.
@@ -217,6 +220,9 @@ export function Reports({
               index={index}
               read={(i) => setIndex(readAt(i, months.length))}
               slip={closeSlip(view)}
+              discovery={(figure) => (
+                <DiscoveryMouth screen="reports" figure={figure} />
+              )}
               onClose={openClose}
             />
           </Arrive>

@@ -74,16 +74,25 @@ it("a phone that refuses keeps the record for as long as the app runs", async ()
   expect((await launch()).readDiscovery().tour).toBe(false);
 });
 
-it("marks Home's three tips as seen, where Home reads them", async () => {
-  vi.doMock("@/data/local-store", () => ({}));
-  vi.doMock("@/keys", () => ({}));
-  vi.doMock("../home/restart-offer", () => ({}));
-  vi.doMock("../account/useSessionExpired", () => ({}));
-  const { seeTips } = await launch();
-  const { tipsSeen } = await import("../home/use-slips");
+it("marks Home's three tips as seen, and tells Home at once", async () => {
+  const { followDiscovery, seeTips, tipsSeen } = await launch();
   expect(tipsSeen()).toEqual([]);
+  const told = vi.fn();
+  followDiscovery(told);
+  seeTips(["colour"]);
+  expect(tipsSeen()).toEqual(["colour"]);
+  expect(phone.kept.get("pocket.tips.seen")).toBe("colour");
   seeTips();
   expect(tipsSeen()).toEqual([...TIPS]);
+  expect(told).toHaveBeenCalledTimes(2);
+  seeTips();
+  expect(told).toHaveBeenCalledTimes(2);
+  expect((await launch()).tipsSeen()).toEqual([...TIPS]);
+});
+
+it("a phone that refuses keeps the tips seen for as long as the app runs", async () => {
   phone.refuses = true;
+  const { seeTips, tipsSeen } = await launch();
   expect(seeTips).not.toThrow();
+  expect(tipsSeen()).toEqual([...TIPS]);
 });

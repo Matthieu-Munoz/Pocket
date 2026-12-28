@@ -7,6 +7,7 @@ import { type ReactNode, useState } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { ids } from "@/data/test-fixtures";
 import { live, mount } from "@/test/live-render";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 import { localDataOf } from "../home/local-data";
 import { type WorldStore, worldStore } from "../home/test-store";
 import { type ActivityFilters, NO_FILTERS } from "./filters";
@@ -223,5 +224,15 @@ it("the tags among the ideas open it held; the lines and accounts don't", async 
 it("one line's history: its rows' menus don't lead back to it", async () => {
   const root = await search({ lines: [ids.lines.courses as Id] });
   expect(seen.list?.hide).toBe(ids.lines.courses);
+  await root.unmount();
+});
+
+it("a search made is kept as tried, an empty one isn't", async () => {
+  changeDiscovery((r) => ({ ...r, tried: [] }));
+  const empty = await search({});
+  expect(readDiscovery().tried).toEqual([]);
+  await empty.unmount();
+  const root = await search({ query: "Courses" });
+  expect(readDiscovery().tried).toEqual(["search"]);
   await root.unmount();
 });

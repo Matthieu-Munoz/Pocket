@@ -16,6 +16,7 @@ import { space } from "@pocket/tokens";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { deviceToday } from "@/data/today";
 import { focusedTab } from "../bars/chrome-store";
+import { keepTried } from "../discover/tried";
 import { PurchaseActions, PurchaseBody, type PurchaseWhen } from "../objects";
 import { SheetKeypad } from "../objects/SheetKeypad";
 import { useSheetAmount } from "../objects/useSheetAmount";
@@ -89,6 +90,10 @@ export function PurchaseSheet({
   // counts the purchase, and the sheet would count it again as it leaves.
   const [pressed, setPressed] = useState<PurchaseView | null>(null);
   const view = pressed ?? live;
+  const { ready } = live;
+  useEffect(() => {
+    if (ready) keepTried("test");
+  }, [ready]);
 
   const add = (close: () => void) => {
     if (acted.current || !amount) return;

@@ -29,16 +29,16 @@
     "baseline": true
   },
   "apps/mobile/src/app/(tabs)/plan.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.detail.open-abonnements",
       "controls.arrival.open-a-new-destination",
       "plan.segment.switch-lignes-and-a-venir"
     ],
-    "reason": "Only hands the subscription to open to the list; the views' switch and arrival are unchanged.",
-    "evidence": "Render tests of ui/subscriptions (arrives open, once). Not run on a device or emulator.",
+    "reason": "Counts a visit only",
+    "evidence": "plan-visit.test.tsx. No device seen: Android check pending.",
     "area": "plan",
-    "digest": "8f22862c5f0eaa1a3ab5444bc35586acf26db26d63305e5823173924e88313d5"
+    "digest": "191ae559a30468e67812c0d768753d72bb3f8da66529f13a8971325bf1251fdd"
   },
   "apps/mobile/src/app/+native-intent.tsx": {
     "decision": "reuse",
@@ -692,16 +692,16 @@
     "digest": "d0270f3d0a541027526523d78efe12376cdadbf34e0fd03319175388ed4023b5"
   },
   "apps/mobile/src/ui/accounts/AccountDayReader.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "accounts.line.read-a-day",
       "controls.menu.open-more-actions",
       "controls.value.update"
     ],
-    "reason": "A hold opens the object's native menu; the press and the resting look are unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Actions round, act-comptes: pnpm --filter @pocket/mobile exec vitest run src/ui/accounts passed (17 files). No device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "accounts",
-    "digest": "29f6fcd8c3d67d2c901c4b6e7875f3d20480890e606fdc8dcaa79be734e8309f"
+    "digest": "081402cba8396fce1073bc31d16bd94f2b2444f371876489d3a37f111523bb4b"
   },
   "apps/mobile/src/ui/accounts/AccountDetails.tsx": {
     "decision": "reuse",
@@ -869,7 +869,7 @@
     "digest": "d6d00f0dd588c59b82071dd9014744b8f8e1b3ac21a460e2595e3e6d6e61bf4e"
   },
   "apps/mobile/src/ui/accounts/ComptesPocket.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "accounts.detail.open-an-account-savings-pocket-or-loan",
       "accounts.remove.ignorer-and-undo-a-transfer",
@@ -878,10 +878,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "168e0796 (motion round) put the A faire sheet's rows in the shared RowMotion: a transfer done or ignored leaves its row as the approved remove entry says; the sheet stays native. Diff read by this lane, source unchanged by it. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Fix round, act-comptes: vitest run src/ui/accounts passed (17 files, 261 tests). No visual, device, reduced-motion, TalkBack or physical haptics review: the emulator was not this lane's. ComptesPocket.test covers the sheet and its rows, not a row leaving it. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "A discovery slip joins the stack last and leaves as the others do, by SlipStack (home.slips.put-away)",
+    "evidence": "ComptesPocket.test.tsx passes. No device seen: Android check pending.",
     "area": "accounts",
-    "digest": "a39eaae33deef420abf149ed5d9994aec21dd7e24b59be5f40b5a658b29c77d5"
+    "digest": "8900c391ade569172e7f6529e3a61becb1efdbac4ade738c9948a0da1cb18a4d"
   },
   "apps/mobile/src/ui/accounts/ComptesSavings.tsx": {
     "decision": "extend",
@@ -1061,7 +1061,7 @@
     "digest": "f32eaf3d910fc26b07e4714405f78ed05dd65da09029f4eeed8040c13b180288"
   },
   "apps/mobile/src/ui/activity/ActivityPocketView.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "activity.pocket.filter",
       "activity.pocket.page",
@@ -1070,13 +1070,13 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "The possible-duplicate slip rises from behind the pocket and goes back in (MouthSlip), as the motion round asked; the rest is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "vitest ui/activity passed on Android. No device review yet. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The discovery slip (home.slips.put-away, by SlipStack) stands in the mouth, never as the duplicate's own slip leaves",
+    "evidence": "ActivityPocketView.test.tsx, DiscoveryMouth.test.tsx pass. No device seen: Android check pending.",
     "area": "activity",
-    "digest": "a2d4793f209848f5317aa6c071caa57cca7a1bdcc23ba88ebc885da646b3b91c"
+    "digest": "8d4b83cdba8f90e97d6d77d2f60521e35713fdf66a784f854f4ab6af9977c2c9"
   },
   "apps/mobile/src/ui/activity/ActivityScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "activity.pocket.filter",
       "activity.list.filter",
@@ -1085,10 +1085,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "The filter passes to the next month and Back clears it, through the pocket's own change. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Android ui/activity tests pass (36 files). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "activity",
-    "digest": "52730161f08d900d6b67b360ac822d60fba1b1b8c7ce4f98262bfd116a952e1c"
+    "digest": "0ec4ce6b6f7dbd26729c0dfd396e30c98b5c8e765e9c9ece7434accbf70b78f3"
   },
   "apps/mobile/src/ui/activity/ActivitySkeleton.tsx": {
     "decision": "unchanged",
@@ -1167,17 +1167,17 @@
     "digest": "c9b0fa04d6c6a60fb7e178411f7ae1fb52fb36e9d4cbe78b79be7b668674f0ea"
   },
   "apps/mobile/src/ui/activity/LineActivityScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "activity.pocket.filter",
       "activity.detail.follow-ajouter-in-filtered-activity",
       "controls.menu.open-more-actions",
       "controls.arrival.open-a-new-destination"
     ],
-    "reason": "Add from the line's native menu and the empty month opens by the stack as before, on the month's day. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Android ui/activity component and store tests pass (35 files, OperationMenu, TagMenu, SearchView, ActivityScreen and ActivityChoices.menu new). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "activity",
-    "digest": "876f42f25d4c6ecb444bdde81c0156ae7219e07d0a3b83e3beb30cd1e4115181"
+    "digest": "f669cbf2f5b0badf58856e4902180f632346e875d466d804c36073f6b04c7849"
   },
   "apps/mobile/src/ui/activity/ReadRow.tsx": {
     "area": "activity",
@@ -1196,7 +1196,7 @@
     "digest": "44b916154824729c4736fa97bd5d4007f9576d940d11cd534e88bc0f936576ee"
   },
   "apps/mobile/src/ui/activity/SearchView.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "activity.search.suggest",
       "activity.search.open-search-and-enter-a-query",
@@ -1209,10 +1209,10 @@
       "controls.arrival.open-a-new-destination",
       "controls.row.receive"
     ],
-    "reason": "No new movement: a rename's Annuler puts the old name back in the search, through the same list fade. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "TagMenu.test and SearchView.test pass (8). No emulator in this lane: device motion, TalkBack and reduced motion on a phone still to check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "activity",
-    "digest": "cad892afe6ea14a08dfbf459a9b4effca5ff5ccf46355b22912ad9a9bcbb3177"
+    "digest": "b446cf95690ba6911096fdc4b2502e39fb2480fd2b65ee36e79730dce545490f"
   },
   "apps/mobile/src/ui/activity/SwipeRow.tsx": {
     "decision": "extend",
@@ -1424,7 +1424,7 @@
     "digest": "8635684d47b0aa88c3c6ed8cfff2d0e1d442c4b36b86acf8f0fd16a30d31215a"
   },
   "apps/mobile/src/ui/ahead/AheadScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-coming-month",
       "controls.dependent.open",
@@ -1443,10 +1443,10 @@
       "controls.row.remove",
       "controls.value.update"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "ahead",
-    "digest": "46d06e8263a98add06b7c2a2f6c0bd05dadb3c5ed02b29bead637c5c88cc8ef5"
+    "digest": "605cfe295e3fe8ad79a4917f0d12b6d9ca999256fb9039b6ff28f0d2c14515c5"
   },
   "apps/mobile/src/ui/ahead/ComingMonthRow.tsx": {
     "decision": "reuse",
@@ -1457,7 +1457,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/ahead/Forecast.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "ahead.detail.open-a-subscription",
       "ahead.subscription.edit",
@@ -1475,12 +1475,13 @@
       "controls.row.remove",
       "controls.save.accepted",
       "controls.save.refused",
-      "controls.value.update"
+      "controls.value.update",
+      "ahead.pocket.read"
     ],
-    "reason": "A hold opens the native overflow menu with the longPress haptic, as Comptes' rows; stopped rows open through Unfold; the price slip's second answer leaves through MouthSlip. The IDs the file had before this lane are kept: their triggers and motion are still in it, unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Unit and render tests in ui/ahead and ui/subscriptions. Not run on a device or emulator; TalkBack unchecked. Earlier IDs: lane diff read against actions-round, unit suites of both apps run; their motion was not observed again. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The discovery slip (home.slips.put-away, by SlipStack) stands in the mouth, never as its own slip leaves; the reading tells when the finger lifts",
+    "evidence": "Reader.test.tsx, forecast-slip-motion.test.tsx pass. No device seen: Android check pending.",
     "area": "ahead",
-    "digest": "cf85b308aabc3020e002cf706c4c4ca4e64df82f36cecfcf74e1b9a297037492"
+    "digest": "7d950a592d67f364893047f7002473167cf73d9ed66d15879b2d0b372675aebf"
   },
   "apps/mobile/src/ui/ahead/PlanViewSegment.tsx": {
     "decision": "unchanged",
@@ -1557,16 +1558,16 @@
     "digest": "fc2f217c4927f140f613ae6b0671be3071257fb9abe3cfcdc3c0318dc4e95225"
   },
   "apps/mobile/src/ui/bars/Headers.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "navigation.months.tap-the-month-heading",
       "navigation.months.choose-a-closed-current-or-future-month",
       "navigation.month.press-previous-or-next-month"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "navigation",
-    "digest": "c0f1e11a624db197e7bad1276c82e76a520daa0d59907932452319237f7ec72b"
+    "digest": "4857da4b8185a42cdb5f0437804c7246c8dd3afd6b908dcc6ce212558ddead9a"
   },
   "apps/mobile/src/ui/bars/MonthCapsule.tsx": {
     "decision": "reuse",
@@ -1748,7 +1749,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/HomeContent.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "home.arrival",
       "home.pocket.turn-the-page",
@@ -1767,10 +1768,10 @@
       "controls.row.remove",
       "controls.value.update"
     ],
-    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Discovery slips are Home's own slips: the same way behind the pocket and to the front; a gesture done on the screen starts put-away without moving the focus",
+    "evidence": "SlipStack.test.tsx, DiscoveryMouth.test.tsx, HomeScreen.test.tsx pass (Compris, gesture, removed animations, Annuler, 130 % text). No device seen: Android check pending.",
     "area": "home",
-    "digest": "82de5acc2bc43bb6240b88301c82fa85642e47bb3130bfbd31ad5c81e3029f04"
+    "digest": "bf3047a1164cc8f2a4274c75de4dbc0552a57bab79ef04e18dc5a8c316138301"
   },
   "apps/mobile/src/ui/home/HomeHero.tsx": {
     "decision": "extend",
@@ -1801,13 +1802,13 @@
       "controls.arrival.open-a-new-destination",
       "controls.save.refused"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "Discovery slips are Home's own slips: the same way behind the pocket and to the front; a gesture done on the screen starts put-away without moving the focus",
+    "evidence": "SlipStack.test.tsx, DiscoveryMouth.test.tsx, HomeScreen.test.tsx pass (Compris, gesture, removed animations, Annuler, 130 % text). No device seen: Android check pending.",
     "area": "accounts",
-    "digest": "f14cbf62ebf2465648ad15a8faf97577e432bf9be07e1050d1211c887042d5ee"
+    "digest": "301a794f3ae4ee1037f41285548438ac26eb715ddd826e02701ad9a6c3dca3d2"
   },
   "apps/mobile/src/ui/home/HomeSheets.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
@@ -1822,10 +1823,10 @@
       "controls.row.receive",
       "controls.row.remove"
     ],
-    "reason": "Home's rows open existing sheets and pages; an automatic payment's month opens Plan's own sheet; menus are Comptes'. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "HomeScreen.test, SheetRows.test, SpendingBar tests: each row, the month's amount and its Annuler. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "home",
-    "digest": "612fb315c2ae3584a565408ccfbaaf0c13fd064be008d8a763c0bfd42f313edd"
+    "digest": "28f502379af4b1b81a6f37f701fde15782a5b9f984597f81b1d38cc06f3bbac8"
   },
   "apps/mobile/src/ui/home/MonthFade.tsx": {
     "decision": "extend",
@@ -1844,7 +1845,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/PurchaseSheet.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.result.update",
@@ -1855,10 +1856,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "A refused paste keeps its figure and blocks the save, with the field's existing error reveal. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "PurchaseSheet tests and refused-paste.test. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "home",
-    "digest": "d7b29a422efd47c9de8e4fb47c4c2276873eb395a7bef12ff861f9e86b9eafd7"
+    "digest": "6bc046962278384a47d86880dc6ae8f6360c9e7c06d991f170d02d35ae9dc036"
   },
   "apps/mobile/src/ui/home/RestartOffer.tsx": {
     "decision": "extend",
@@ -1877,7 +1878,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/home/use-home-writes.ts": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.snack.undo-a-recent-change",
@@ -1890,10 +1891,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "home",
-    "digest": "5833865c527a4799688e406dc4f07c791d1a6353a0ce21fc7f5a551ba662337f"
+    "digest": "e3086e5dcabf97e70708088248db7716a3f18cbbfe12006d22097ac1a06240af"
   },
   "apps/mobile/src/ui/motion.ts": {
     "decision": "extend",
@@ -2120,7 +2121,7 @@
     "digest": "5bf3d3a397622e846b864c295e3cf1e2e7cde450ca5a34d4e6fb7cae2643010a"
   },
   "apps/mobile/src/ui/objects/SlipStack.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "home.slips.put-away",
       "home.slips.bring-forward",
@@ -2131,10 +2132,10 @@
       "controls.dependent.open",
       "controls.message.open"
     ],
-    "reason": "Only which presses count changes: a finger lifted more than 8 dp from where it came down does nothing. The slips' motion is untouched. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "still-press.test and SlipStack.test: swiped across, a small move, TalkBack's press. Android unit tests on this revision; not watched on a device or emulator. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Discovery slips are Home's own slips: the same way behind the pocket and to the front; a gesture done on the screen starts put-away without moving the focus",
+    "evidence": "SlipStack.test.tsx, DiscoveryMouth.test.tsx, HomeScreen.test.tsx pass (Compris, gesture, removed animations, Annuler, 130 % text). No device seen: Android check pending.",
     "area": "controls",
-    "digest": "e14e7a67090890697130e790f436cb8f6c7ce0534bc422eaf275cbddbee2ebfd"
+    "digest": "9a506681b44a65eeafc6922226d024b4d9e45f9b0d5ceaeffba44c6d2b1bc855"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "extend",
@@ -2399,7 +2400,7 @@
     "digest": "fd4d69563fcc274080bff7ed5ec085f80dd4045c4ea281bcbf459b563969ac1a"
   },
   "apps/mobile/src/ui/plan/LineEditorScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.save.save-a-line-or-group",
       "plan.tray.reveal",
@@ -2424,10 +2425,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "plan",
-    "digest": "2bec9780c10293159381c50f4efaa14261e002ab71073fc239cbf0271eb9dbc7"
+    "digest": "fcd189d03984656d833c70d6ac76a98aff5e0fce450df4b074ff10dd82f801fb"
   },
   "apps/mobile/src/ui/plan/LineFields.tsx": {
     "decision": "reuse",
@@ -2505,7 +2506,7 @@
     "digest": "2e6717585d123015d0ebc46f8085adc9be18c54d1c4f1edf28bc58f7720dd0c7"
   },
   "apps/mobile/src/ui/plan/PlanBoard.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.field.focus-type-in-or-clear-a-text-field",
       "plan.detail.open-abonnements",
@@ -2525,10 +2526,10 @@
       "controls.value.update",
       "plan.slip.fall-short"
     ],
-    "reason": "The later changes and the lines that start later open in the existing Unfold; the button that opened the lines leaves in Reveal; a change's row opens the same editor with its month in the address; no transition of its own. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "PlanBoardActions.test.tsx, PlanBoard.test.tsx, later-lines.test.ts. No device or emulator yet: motion on a phone, TalkBack and reduced motion not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "A month too tight comes first; the discovery slip (home.slips.put-away, by SlipStack) waits for the next visit",
+    "evidence": "PlanBoard.test.tsx passes. No device seen: Android check pending.",
     "area": "plan",
-    "digest": "bda4eff76a633624da162c7c6f703cd49e9cada0cd50d735e71f4d3f60a352c7"
+    "digest": "3c252e3978bca20ad57e29dcd69f622d14eef3d8cd1f0a9674cec6ae3619f524"
   },
   "apps/mobile/src/ui/plan/PlanDialogs.tsx": {
     "decision": "unchanged",
@@ -2585,7 +2586,7 @@
     "digest": "removed"
   },
   "apps/mobile/src/ui/plan/PlanScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "plan.months.choose",
       "plan.detail.open-abonnements",
@@ -2597,10 +2598,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "Purchases with no date reuse the existing rows, menus, slips, fields and snackbars; no new movement",
-    "evidence": "mobile unit tests; emulator API 37 at 1.0 and 2.0 font, dark, animations at 0, captures in the round's plan; no phone, no TalkBack",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "plan",
-    "digest": "03bf663258c132d9250dfd1b8c261de22da525286e3ff3e76ae0ef3ea8c64e6a"
+    "digest": "ea488ae3c26f1f5f93c8a1fa3d31ab7d3e7c2cfb4a6545a06642b41a219495d7"
   },
   "apps/mobile/src/ui/plan/PlanSkeleton.tsx": {
     "decision": "unchanged",
@@ -2809,7 +2810,7 @@
     "digest": "f59c2d38b30e9f819ed13c88d800cc9fa60940e8c48103f9a3bbd138823f4218"
   },
   "apps/mobile/src/ui/reports/ReportsPocket.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "reports.chart.open-the-report",
       "reports.chart.select-a-month",
@@ -2818,10 +2819,10 @@
       "controls.row.remove",
       "reports.slip.leave"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "A month to close comes first; reading a month puts the discovery slip away (home.slips.put-away, by SlipStack) once the finger lifts",
+    "evidence": "ReportsScreen.test.tsx, reports-slip-motion.test.tsx pass. No device seen: Android check pending.",
     "area": "reports",
-    "digest": "6e7f611df95afe75188d81369b5b3557ba8bb6c62f826f1e5d01f6ca536a55ea"
+    "digest": "d52fd66a6f9292a8472108a949f95100164d012321572c2d67366406d13ecbdb"
   },
   "apps/mobile/src/ui/reports/ReportsScreen.tsx": {
     "decision": "unchanged",
@@ -2835,10 +2836,10 @@
       "controls.state.layer",
       "controls.arrival.open-a-new-destination"
     ],
-    "reason": "A second still sentence under the bars, for a late change past the next month",
-    "evidence": "rapports.test.ts, late-changes.test.ts, reports-model tests. Android emulator 24 Dec 2026 (debug build, real sync, animations at 0): refusal and note for an undated purchase and for an amount, choice kept, then closed; Rapports November; Noté deux fois with two devices; dark at text 1.0, close and Rapports also light at 2.0. Movement, TalkBack and a phone not checked.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "reports",
-    "digest": "76c3226d2e05b6ce35e34ceadafa34b23d21e858ff11cb4188d40ad2a9498983"
+    "digest": "32340f8bd64cf47e054fafe448c79c5f4a191d93fb3f69455c91afe2326b0bd7"
   },
   "apps/mobile/src/ui/reports/ReportsUnplanned.tsx": {
     "decision": "extend",
@@ -2892,7 +2893,7 @@
     "digest": "4a20013108b2c3ba105ffcecf0c9194da8f2ff78fbb84ac2c08ccf98400dbd87"
   },
   "apps/mobile/src/ui/settings/SettingsScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "settings.select.choose-a-new-budget-start-day",
       "settings.dialog.confirm-the-changed-start-day",
@@ -2913,10 +2914,10 @@
       "controls.value.update",
       "controls.dialog.cancel-or-confirm-a-destructive-change"
     ],
-    "reason": "One more row, with the arrival and the press of the others.",
-    "evidence": "DiscoverScreen.test, places.test and SettingsScreen.test on recorded hosts. No emulator, TalkBack or phone check yet, the phase session runs them.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "settings",
-    "digest": "77c286e7c7b57780650c94bb8029ce98089afcd55a86af72f3966e8a3ea1dd68"
+    "digest": "138b5515141eeb879caa1ad63715b6a7e185fe9fcba1960f2a50543e807c8745"
   },
   "apps/mobile/src/ui/settings/StartDaySheet.tsx": {
     "decision": "extend",
@@ -3163,7 +3164,7 @@
     "digest": "1c6e10d54762a8c79cc41ff30fe3b8d9a5d7cb241dd0b0a0f0a6c7f89864d475"
   },
   "apps/mobile/src/ui/subscriptions/SubscriptionsScreen.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "ahead.detail.open-a-subscription",
       "ahead.subscription.edit",
@@ -3189,10 +3190,10 @@
       "controls.save.refused",
       "controls.value.update"
     ],
-    "reason": "Only holds a refused paste's amount back from being saved; nothing here moves differently. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Android integration tests passed (src/ui and src/app, 342 files), refused-paste.test included. No device or emulator check: the system menu, focus, TalkBack and hardware keys are unverified. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Keeps what was tried on this phone, or hands the discovery slip over; nothing of the file's own movement changes",
+    "evidence": "Its component tests pass (mobile suite, 5157 passed). No device seen: Android check pending.",
     "area": "ahead",
-    "digest": "b9702ea79c0479969c38387e48f34ffa919d36cb013cfc27bb9e7e04be107fe5"
+    "digest": "0e8668a34f4e8dad7a60a058e08e2f91fe6fa7de6637f1ea891935e12ab0995e"
   },
   "apps/mobile/src/ui/sync/RelaySyncSheet.tsx": {
     "decision": "reuse",
@@ -8812,5 +8813,51 @@
     "evidence": "TourScreen.test, the focus and the menu included on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "controls",
     "digest": "5ff1ac1698d4852b0b7e94f82585d050d4e4b0d1d0b096fdc67890d2a5638a6c"
+  },
+  "apps/mobile/src/ui/discover/DiscoveryMouth.tsx": {
+    "decision": "reuse",
+    "ids": ["home.slips.put-away"],
+    "reason": "One slip in a pocket's mouth, Home's stack and its motion; the pocket's own slip leaves alone first",
+    "evidence": "DiscoveryMouth.test.tsx passes. No device seen: Android check pending.",
+    "area": "controls",
+    "digest": "6d789bfeba5d993ddc09803646b6d4d11f525cbe9f44c600f1dbeea3760423dc"
+  },
+  "apps/mobile/src/ui/discover/DiscoverySeat.tsx": {
+    "decision": "reuse",
+    "ids": ["home.slips.put-away"],
+    "reason": "One slip in a pocket's mouth, Home's stack and its motion; the pocket's own slip leaves alone first",
+    "evidence": "DiscoveryMouth.test.tsx passes. No device seen: Android check pending.",
+    "area": "controls",
+    "digest": "775c15fac2020e8550c61706adfa44df5c7c786f7fa09ebe503f3d55cc6c1b64"
+  },
+  "apps/mobile/src/ui/discover/slip-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "The slip's detail sheet and its Annuler are Home's",
+    "evidence": "DiscoveryMouth.test.tsx: Plus tard, Annuler, closed without an answer. No device seen: Android check pending.",
+    "area": "controls",
+    "digest": "f57bb6e7ae9cf63d0903c2797ad3f38956586a3ca0f8f0c0eb9a741de71c2d78"
+  },
+  "apps/mobile/src/ui/objects/SlipDetail.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
+      "controls.snack.undo-a-recent-change"
+    ],
+    "reason": "The slip's detail sheet and its Annuler are Home's",
+    "evidence": "DiscoveryMouth.test.tsx: Plus tard, Annuler, closed without an answer. No device seen: Android check pending.",
+    "area": "controls",
+    "digest": "a3559550de6bea6aa97c715443332d9c135e7a53b3e3ae7c36031f6f80993e71"
+  },
+  "apps/mobile/src/ui/home/HomeBeforeSetup.tsx": {
+    "decision": "reuse",
+    "ids": ["home.arrival"],
+    "reason": "Home before setup arrives as Home does; its one slip and its dry figure are still",
+    "evidence": "HomeScreen.test.tsx, before setup. No device seen: Android check pending.",
+    "area": "home",
+    "digest": "081839d17073cb115be33cb34dc0a84256e9ab58726cfcb653b9bd5cf2517cfd"
   }
 }

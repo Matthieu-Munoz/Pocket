@@ -9,7 +9,9 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture } from "@/data/test-fixtures";
 import type { LocalData } from "@/data/view";
+import { live, mount } from "@/test/live-render";
 import { device, render, type Tree } from "@/test/native-host";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 
 const local = vi.hoisted(() => ({
   data: null as unknown,
@@ -25,6 +27,8 @@ const local = vi.hoisted(() => ({
   months: {} as Record<string, unknown>,
   line: vi.fn(),
   pot: vi.fn(),
+  slip: null as Record<string, unknown> | null,
+  sheet: null as string | null,
 }));
 
 vi.mock("react-native", () =>
@@ -185,9 +189,14 @@ vi.mock("../accounts/routes", () => ({
 vi.mock("../objects/AmountEntry", () => ({ AmountEntry: () => null }));
 vi.mock("../objects/SheetKeypad", () => ({
   SheetKeypad: () => null,
-  useKeypadAmount: () => null,
+  useKeypadAmount: () => ({ cents: null, helper: null, press() {} }),
 }));
-vi.mock("../system/FormSheet", () => ({ FormSheet: () => null }));
+vi.mock("../system/FormSheet", () => ({
+  FormSheet: (p: { title: string }) => {
+    local.sheet = p.title;
+    return null;
+  },
+}));
 vi.mock("../system/TextField", () => ({ TextField: () => null }));
 vi.mock("../system/Icon", () => ({ Icon: () => null }));
 vi.mock("../system/Pressable", async () => ({
@@ -196,11 +205,18 @@ vi.mock("../system/Pressable", async () => ({
 vi.mock("../system/RingPressable", async () => ({
   RingPressable: (await import("@/test/native-host")).Pressable,
 }));
+vi.mock("../discover/DiscoveryMouth", () => ({
+  DiscoveryMouth: (p: Record<string, unknown>) => {
+    local.slip = p;
+    return null;
+  },
+}));
 vi.mock("./Forecast", async () => {
   const { Pressable, Text, View } = await import("@/test/native-host");
   return {
     ring: {},
     style: {},
+    useFutureSave: () => ({ save() {}, busy: false, error: "" }),
     Reader: ({
       label,
       box,
@@ -212,8 +228,17 @@ vi.mock("./Forecast", async () => {
       local.boxes.push(box ?? {});
       return null;
     },
-    ForecastPocket: ({ chart }: { chart: { label: string } }) => (
-      <Text>{chart.label}</Text>
+    ForecastPocket: ({
+      chart,
+      discovery,
+    }: {
+      chart: { label: string };
+      discovery?: (figure: unknown) => ReactNode;
+    }) => (
+      <>
+        {discovery?.({ current: null })}
+        <Text>{chart.label}</Text>
+      </>
     ),
     ForecastBar: ({
       name,
@@ -533,4 +558,18 @@ describe("Plan, À venir", () => {
     expect(local.back.at(-1)?.()).toBe(true);
     expect(nav.navigate).toHaveBeenCalledWith("/accounts");
   });
+});
+
+it("is kept as opened, and its discovery slip opens _Prévoir un projet_", async () => {
+  changeDiscovery((r) => ({ ...r, tried: [] }));
+  local.data = bootstrapFixture() as LocalData;
+  local.slip = null;
+  const root = await mount(<AheadScreen />);
+  expect(readDiscovery().tried).toEqual(["upcoming"]);
+  expect(local.slip).toMatchObject({ screen: "upcoming" });
+  await live(() => (local.slip as unknown as { onOpen: () => void }).onOpen());
+  expect(local.sheet).toBe(OUTLOOK_COPY.projectTitle);
+  // Opened, not tried yet.
+  expect(readDiscovery().tried).toEqual(["upcoming"]);
+  await root.unmount();
 });

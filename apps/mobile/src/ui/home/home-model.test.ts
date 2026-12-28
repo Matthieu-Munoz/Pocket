@@ -169,7 +169,7 @@ describe("setupPrompt (home.md § States: Empty, before setup)", () => {
       setupDoneAt: null,
     };
     expect(setupPrompt(settings)).toEqual({
-      label: "Commencer",
+      begun: false,
       target: "/setup/start-day",
     });
   });
@@ -182,7 +182,7 @@ describe("setupPrompt (home.md § States: Empty, before setup)", () => {
       setupDoneAt: null,
     };
     expect(setupPrompt(settings)).toEqual({
-      label: "Reprendre les premiers pas",
+      begun: true,
       // An old step opens the plan's (onboarding round, decision 10).
       target: "/setup/lines",
     });

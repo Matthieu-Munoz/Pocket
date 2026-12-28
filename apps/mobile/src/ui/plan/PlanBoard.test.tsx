@@ -12,7 +12,7 @@ import {
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { motion } from "@pocket/tokens";
-import type { ReactNode } from "react";
+import { cloneElement, type ReactNode } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import {
@@ -263,4 +263,19 @@ it("the margin counts for a save made here, and fades for anything else", async 
   await root.rerender(shown(asIs, true, { id: "none", saves: 1 }));
   expect(played()).toEqual([]);
   await root.unmount();
+});
+
+it("the discovery slip has the mouth only while no month is too tight", async () => {
+  const tight = { ...asIs, short: { month: DEC, margin: -5000 } } as PlanBoard;
+  const plenty = { ...asIs, short: null } as PlanBoard;
+  const place = vi.fn(() => null);
+  const Slip = place;
+  const board = (b: PlanBoard) =>
+    cloneElement(shown(b), { discovery: () => <Slip /> });
+  const busy = await mount(board(tight));
+  expect(place).not.toHaveBeenCalled();
+  await busy.unmount();
+  const free = await mount(board(plenty));
+  expect(place).toHaveBeenCalled();
+  await free.unmount();
 });

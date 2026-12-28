@@ -44,6 +44,7 @@ import Svg, {
   Path,
   Stop,
 } from "react-native-svg";
+import { keepTried } from "../discover/tried";
 import { stacksAt } from "../font-scale";
 import { amountTextStyle, textFamily, textStyle } from "../fonts";
 import { stepPath } from "../objects/AccountPath";
@@ -133,6 +134,7 @@ function useDay(
     return current.direction === "read";
   };
   const adjust = (by: Step) => {
+    keepTried("day");
     setPicked((index) =>
       stepReading(line.points, index ?? line.todayIndex, by),
     );
@@ -193,7 +195,16 @@ function useDay(
       onTouchEnd: (event: GestureResponderEvent) => {
         if (!gesture.current) return;
         const { locationX, locationY } = event.nativeEvent;
-        setPicked(endReading(gesture.current, points, locationX, locationY));
+        const day = endReading(gesture.current, points, locationX, locationY);
+        // Kept once the finger has lifted: the line never moves under it.
+        const { direction } = moveReading(
+          gesture.current,
+          points,
+          locationX,
+          locationY,
+        );
+        if (day !== null || direction === "read") keepTried("day");
+        setPicked(day);
         gesture.current = null;
       },
       onTouchCancel: clear,

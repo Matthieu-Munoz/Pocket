@@ -30,6 +30,7 @@ import { PlainExportNote, SecuritySection } from "@/safety";
 import { VersionRow } from "@/update";
 import { AccountSection, useAccountQuestion } from "../account/AccountSection";
 import { ACCOUNT_COPY } from "../account/copy";
+import { keepTried } from "../discover/tried";
 import { textStyle } from "../fonts";
 import { useRestartOffer } from "../home/restart-offer";
 import { useStoreData } from "../home/store-data";
@@ -394,7 +395,10 @@ function useExport(today: IsoDate) {
     );
     setRunning(null);
     const view = exportOutcomeView(outcome);
-    if (outcome.kind === "saved") setUnsent(view.unsent);
+    if (outcome.kind === "saved") {
+      keepTried("export");
+      setUnsent(view.unsent);
+    }
     if (!view.snackbar) return;
     if (outcome.kind === "failed") haptic("reject");
     const { message, action } = view.snackbar;

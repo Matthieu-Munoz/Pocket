@@ -45,6 +45,7 @@ import {
 import { SaveError, SheetActions } from "../ahead/SheetActions";
 import { useHideBottomChrome } from "../bars/chrome";
 import { COPY } from "../copy";
+import { keepTried } from "../discover/tried";
 import { textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { AmountEntry } from "../objects/AmountEntry";
@@ -83,6 +84,7 @@ export function SubscriptionsScreen({
   /** The subscription to arrive on (`&open=<line>`, Accueil's renewal slip). */
   open?: string;
 }) {
+  useEffect(() => keepTried("subscriptions"), []);
   const { data: view, failed } = useTodayStore(renewals);
   if (!view)
     return (

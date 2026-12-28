@@ -2,9 +2,10 @@ import { addDays, type ComptesView, comptesRead } from "@pocket/shared";
 import { exampleWorld as W } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { pocket, type Scheme, size, space } from "@pocket/tokens";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, flatten } from "@/test/native-host";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 import { drawn, last, motionOff, named, press } from "../objects/testing";
 import { AccountDayReader, useReadingDismissal } from "./AccountDayReader";
 import { SubjectMenuProvider } from "./hold-menu";
@@ -456,4 +457,41 @@ it("opens the leading account's own menu on a hold (AC-18)", async () => {
   expect(navigation.menu).toHaveBeenLastCalledWith([`account ${account.id}`]);
   expect(navigation.open).not.toHaveBeenCalled();
   await root.unmount();
+});
+
+describe("tells the discovery slip a day was read", () => {
+  const read = () => readDiscovery().tried.includes("day");
+  beforeEach(() => {
+    changeDiscovery((r) => ({ ...r, tried: [] }));
+  });
+
+  it("once the finger lifts, never while it drags", async () => {
+    const root = await setup();
+    await touch("Start", 47, 20);
+    await touch("Move", 60, 20);
+    expect(read()).toBe(false);
+    await touch("End", 60, 20);
+    expect(read()).toBe(true);
+    await root.unmount();
+  });
+
+  it("not for a scroll that began on the line", async () => {
+    const root = await setup();
+    await touch("Start", 47, 20);
+    await touch("Move", 48, 60);
+    await touch("End", 48, 90);
+    expect(read()).toBe(false);
+    await root.unmount();
+  });
+
+  it("for a tap that leaves a day read, and for TalkBack's own way", async () => {
+    const root = await setup();
+    await touch("Start", 30, 112);
+    await touch("End", 30, 112);
+    expect(read()).toBe(true);
+    changeDiscovery((r) => ({ ...r, tried: [] }));
+    await send("onAccessibilityAction", { actionName: "increment" });
+    expect(read()).toBe(true);
+    await root.unmount();
+  });
 });

@@ -5,6 +5,7 @@ import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { type ReactNode, useState } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 import { emptyStore, type WorldStore, worldStore } from "./test-store";
 
 type Props = Record<string, unknown>;
@@ -267,4 +268,14 @@ describe("_Tester un achat_", () => {
       errors: { name: expect.any(String), groupId: expect.any(String) },
     });
   });
+});
+
+it("an amount that has its answer is a purchase tested", async () => {
+  changeDiscovery((r) => ({ ...r, tried: [] }));
+  const root = await mount(<PurchaseHost />);
+  await live(() => testPurchase.get()?.());
+  expect(readDiscovery().tried).toEqual([]);
+  await type("5");
+  await until(() => expect(readDiscovery().tried).toEqual(["test"]));
+  await root.unmount();
 });

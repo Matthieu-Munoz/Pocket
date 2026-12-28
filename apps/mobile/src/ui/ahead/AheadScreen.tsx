@@ -38,6 +38,8 @@ import Animated, {
 } from "react-native-reanimated";
 import { openLineEditor, openNewAccount } from "../accounts/routes";
 import { COPY } from "../copy";
+import { DiscoveryMouth } from "../discover/DiscoveryMouth";
+import { keepTried } from "../discover/tried";
 import { stacksAt } from "../font-scale";
 import { objectTextStyle, textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
@@ -91,6 +93,7 @@ import { takeViewSwitch } from "./view-switch";
 const inPlace = () => 0 as const;
 const SKELETON_ROWS = Array.from({ length: 12 }, (_, i) => `skeleton-${i}`);
 export function AheadScreen({ projection }: { projection?: string }) {
+  useEffect(() => keepTried("upcoming"), []);
   const { data: view, failed } = useTodayStore(outlook);
   useFocusEffect(
     useCallback(() => {
@@ -161,6 +164,10 @@ export function AheadScreen({ projection }: { projection?: string }) {
               <Year
                 view={view}
                 projection={projection}
+                project={() => {
+                  keep(null);
+                  show("project");
+                }}
                 spread={() => show("spread")}
                 landed={landed}
               />
@@ -188,11 +195,14 @@ export function AheadScreen({ projection }: { projection?: string }) {
 }
 function Year({
   view,
+  project,
   spread,
   landed,
   projection,
 }: {
   view: Outlook;
+  /** _Essayer_, on the discovery slip: _Prévoir un projet_. */
+  project: () => void;
   spread: () => void;
   landed: { month: MonthKey } | null;
   projection?: string;
@@ -276,6 +286,13 @@ function Year({
                     </View>
                   ) : null
                 }
+                discovery={(figure) => (
+                  <DiscoveryMouth
+                    screen="upcoming"
+                    onOpen={project}
+                    figure={figure}
+                  />
+                )}
               />
             </Arrive>
             <RowMotion scope="changes">
@@ -788,6 +805,11 @@ export function Project({
   const option =
     proposal?.option ?? choices.find((o) => o.month === target) ?? choices[0];
   const i = choices.findIndex((o) => o.month === option?.month);
+  // A price that has its answer: the project is tried.
+  const answered = !spread && option !== undefined;
+  useEffect(() => {
+    if (answered) keepTried("project");
+  }, [answered]);
   const title = proposal?.ticket.line.name ?? name.trim();
   const { pocket } = useTheme();
   const ink = { color: pocket.ink };

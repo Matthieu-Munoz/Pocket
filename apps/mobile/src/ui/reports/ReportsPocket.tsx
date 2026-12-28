@@ -14,8 +14,11 @@ import {
   type RapportsView,
 } from "@pocket/shared";
 import { corner, lock, size, space } from "@pocket/tokens";
-import { StyleSheet, Text, View } from "react-native";
+import { useRef } from "react";
+import { type HostInstance, StyleSheet, Text, View } from "react-native";
 import { Reader } from "../ahead/Forecast";
+import { type DiscoveryPlace, DiscoverySeat } from "../discover/DiscoverySeat";
+import { keepTried } from "../discover/tried";
 import { textStyle } from "../fonts";
 import { LegendLine } from "../objects/LegendLine";
 import { MouthSlip } from "../objects/MouthSlip";
@@ -49,6 +52,7 @@ export function ReportsPocket({
   index,
   read,
   slip,
+  discovery,
   onClose,
 }: {
   view: RapportsView;
@@ -56,9 +60,12 @@ export function ReportsPocket({
   index: number | null;
   read: (i: number | null) => void;
   slip: ReturnType<typeof closeSlip>;
+  /** The discovery slip's place, while no month is to close. */
+  discovery?: DiscoveryPlace;
   onClose: (month: RapportsView["columns"][number]["month"]) => void;
 }) {
   const { pocket } = useTheme();
+  const figure = useRef<HostInstance | null>(null);
   const color = pocket.onBrand;
   const { columns } = view;
   const max = Math.max(1, ...columns.map((c) => c.saved + c.sent + c.ghost));
@@ -66,27 +73,34 @@ export function ReportsPocket({
   return (
     <Pocket
       slips={
-        <MouthSlip scope="slip">
-          {slip ? (
-            <View style={[boardStyle.slip, { backgroundColor: pocket.slip }]}>
-              <View style={styles.slipText}>
-                <Text style={[boardStyle.label, { color: pocket.ink }]}>
-                  {slip.title}
-                </Text>
-                <Text style={[textStyle("bodyMedium"), { color: pocket.ink }]}>
-                  {slip.detail}
-                </Text>
+        <>
+          <MouthSlip scope="slip">
+            {slip ? (
+              <View style={[boardStyle.slip, { backgroundColor: pocket.slip }]}>
+                <View style={styles.slipText}>
+                  <Text style={[boardStyle.label, { color: pocket.ink }]}>
+                    {slip.title}
+                  </Text>
+                  <Text
+                    style={[textStyle("bodyMedium"), { color: pocket.ink }]}
+                  >
+                    {slip.detail}
+                  </Text>
+                </View>
+                <Button
+                  object
+                  variant="tonal"
+                  label={slip.button}
+                  accessibilityLabel={`${slip.button}, ${slip.title}`}
+                  onPress={() => onClose(slip.month)}
+                />
               </View>
-              <Button
-                object
-                variant="tonal"
-                label={slip.button}
-                accessibilityLabel={`${slip.button}, ${slip.title}`}
-                onPress={() => onClose(slip.month)}
-              />
-            </View>
-          ) : null}
-        </MouthSlip>
+            ) : null}
+          </MouthSlip>
+          <DiscoverySeat busy={Boolean(slip)}>
+            {discovery?.(figure)}
+          </DiscoverySeat>
+        </>
       }
       pages={[
         {
@@ -96,6 +110,7 @@ export function ReportsPocket({
             <View style={boardStyle.inside}>
               <View style={styles.head}>
                 <Text
+                  ref={figure}
                   accessibilityRole="header"
                   style={[textStyle("titleMedium"), styles.label, { color }]}
                 >
@@ -136,6 +151,7 @@ export function ReportsPocket({
                 index={index ?? -1}
                 read={read}
                 clear={index === null ? undefined : () => read(null)}
+                done={() => keepTried("compare")}
                 box={{ height: CHART }}
               >
                 <View style={styles.columns}>

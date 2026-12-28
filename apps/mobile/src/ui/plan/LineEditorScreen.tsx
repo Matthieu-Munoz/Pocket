@@ -36,6 +36,7 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { keepMonthChanged } from "../discover/tried";
 import { textStyle } from "../fonts";
 import { openOperations } from "../home/line-routes";
 import { Unfold } from "../objects/Unfold";
@@ -514,6 +515,7 @@ function LineEditor({
               body: result.body,
               ...scoped,
             });
+          if (scoped && monthOnly) keepMonthChanged(form.amount ?? 0);
         }
       } else {
         const body = result.body;
@@ -912,6 +914,7 @@ function LineEditor({
               requireOpen: true,
               expected: overrides.find((o) => o.month === m) ?? null,
             });
+            keepMonthChanged(amount);
           }}
         />
       ) : null}

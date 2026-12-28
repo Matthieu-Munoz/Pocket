@@ -4,9 +4,7 @@
 // once, when the sheet has left.
 import {
   accountRowOpens,
-  capitalize,
   type HomeObjects,
-  type HomeSlip,
   type Id,
   type IsoDate,
   OBJECTS_COPY,
@@ -14,7 +12,6 @@ import {
   type RestBreakdown,
   type RestDetail,
   type SlipChoice,
-  slipChoices,
   type TicketAction,
   type TicketView,
 } from "@pocket/shared";
@@ -25,6 +22,7 @@ import { useRelaySync } from "@/data/local-store";
 import { stacksAt } from "../font-scale";
 import { textStyle } from "../fonts";
 import { AccountBody, PaceBody, PaymentBody, RestBody } from "../objects";
+import { SlipDetail, type WaitingSlip } from "../objects/SlipDetail";
 import { writeErrorMessage } from "../plan/useOnline";
 import { RelaySyncSheet } from "../sync/RelaySyncSheet";
 import { Button } from "../system/Button";
@@ -47,7 +45,7 @@ export type HomeSheetsProps = {
   sheet: HomeSheet | null;
   objects: HomeObjects;
   breakdown: RestBreakdown | null;
-  slips: readonly HomeSlip[];
+  slips: readonly WaitingSlip[];
   /** The month's last day. */
   end: IsoDate;
   onClose: () => void;
@@ -56,10 +54,10 @@ export type HomeSheetsProps = {
   /** Opens the ticket's own sheet, from an account's. */
   onTicket: (ticket: TicketView) => void;
   onTicketChoice: (ticket: TicketView, choice: TicketAction) => void;
-  onSlip: (slip: HomeSlip) => Promise<boolean>;
+  onSlip: (slip: WaitingSlip) => Promise<boolean>;
   /** Opens the slip's detail, from _À faire_ or an account's payment. */
-  onSlipMore: (slip: HomeSlip) => void;
-  onSlipChoice: (slip: HomeSlip, choice: SlipChoice) => void;
+  onSlipMore: (slip: WaitingSlip) => void;
+  onSlipChoice: (slip: WaitingSlip, choice: SlipChoice) => void;
 };
 
 export function HomeSheets(props: HomeSheetsProps) {
@@ -184,47 +182,6 @@ function OpenSheet({
   }
 }
 
-/** What a slip has no room to say, and what else can be done with it. */
-function SlipDetail({
-  slip,
-  onChoice,
-}: {
-  slip: HomeSlip;
-  onChoice: (choice: SlipChoice) => void;
-}) {
-  const { colors, pocket } = useTheme();
-  const text = slip.more?.text;
-  const transfer = slip.action.kind === "transfer";
-  const choices = slipChoices(slip);
-  return (
-    <View style={styles.detail}>
-      {/* A transfer's says where the money goes, then why; another's own text
-          already says it all. */}
-      <Text style={[textStyle("bodyLarge"), { color: colors.onSurface }]}>
-        {transfer || !text ? capitalize(slip.detail) : text}
-      </Text>
-      {transfer && text ? (
-        <Text style={[textStyle("bodyLarge"), { color: pocket.pencil }]}>
-          {text}
-        </Text>
-      ) : null}
-      {choices.length > 0 ? (
-        <View style={styles.choices}>
-          {choices.map((choice) => (
-            <Button
-              key={choice.kind}
-              object
-              variant="text"
-              label={choice.label}
-              onPress={() => onChoice(choice)}
-            />
-          ))}
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 /**
  * Done where it stands, with its progress and its error; the row goes with
  * the data. A transfer then closes the list, which would cover _Annuler_.
@@ -239,15 +196,15 @@ function ToDoSheet({
   onMore,
   leave,
 }: {
-  slips: readonly HomeSlip[];
+  slips: readonly WaitingSlip[];
   onClose: () => void;
-  onSlip: (slip: HomeSlip) => Promise<boolean>;
-  onMore: (slip: HomeSlip) => void;
+  onSlip: (slip: WaitingSlip) => Promise<boolean>;
+  onMore: (slip: WaitingSlip) => void;
   leave: (close: CloseSheet, act: () => void) => void;
 }) {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<{ id: string; text: string } | null>(null);
-  const act = async (slip: HomeSlip, close: CloseSheet) => {
+  const act = async (slip: WaitingSlip, close: CloseSheet) => {
     if (saving) return;
     if (!IN_PLACE.has(slip.action.kind)) {
       leave(close, () => void onSlip(slip).catch(() => {}));
@@ -302,7 +259,7 @@ function ToDoRow({
   onPress,
   onMore,
 }: {
-  slip: HomeSlip;
+  slip: WaitingSlip;
   first: boolean;
   saving: boolean;
   error: string | null;
@@ -361,13 +318,6 @@ function ToDoRow({
 }
 
 const styles = StyleSheet.create({
-  detail: { paddingHorizontal: space[4], gap: space[3] },
-  choices: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: space[2],
-    justifyContent: "center",
-  },
   list: { paddingHorizontal: space[4] },
   row: {
     flexDirection: "row",

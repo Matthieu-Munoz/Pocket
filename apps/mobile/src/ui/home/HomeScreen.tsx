@@ -10,11 +10,12 @@
 // the phone's local store (`homeBundle`, `homeObjects`), online or not, so a
 // saved expense, a validation, a skip or a move changes the figure at once;
 // every write is a command (use-home-writes.ts), offline too. Before setup,
-// the empty state opens it.
+// one slip on a dry pocket opens it (`HomeBeforeSetup`).
 
 import {
   backToNowLabel,
   type Cents,
+  type DiscoverySlip,
   ERROR_MESSAGES,
   HOME_COPY,
   type HomeSlip,
@@ -28,6 +29,7 @@ import {
   type MonthKey,
   restOpens,
   type SlipChoice,
+  stackDiscovery,
   type TicketAction,
   transferAmountSheet,
 } from "@pocket/shared";
@@ -40,7 +42,12 @@ import { localController } from "@/data/local-store/device";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { openAccount, openPot } from "../accounts/routes";
-import { openAddOn, openAfterClose, openTransaction } from "../activity/routes";
+import {
+  openAdd,
+  openAddOn,
+  openAfterClose,
+  openTransaction,
+} from "../activity/routes";
 import { potLookup } from "../add/pot-payment";
 import { openProjection, useRequestedMonth } from "../ahead/open-month";
 import { useBackToNow } from "../bars/chrome";
@@ -48,17 +55,18 @@ import { HomeHeader } from "../bars/Headers";
 import { closedMonths } from "../bars/month-list";
 import { useCheckInBanner, useMinuteClock } from "../checkin/useCheckInBanner";
 import { AmountSheet } from "../close/AmountSheet";
+import { useSlipSheet } from "../discover/slip-sheet";
+import { useDiscoverySlip } from "../discover/use-discovery-slip";
+import type { WaitingSlip } from "../objects/SlipDetail";
 import { monthDirection } from "../plan/choreography";
 import { OverrideSheet } from "../plan/OverrideSheet";
 import { monthBounds, rulesOrDefault } from "../plan/plan-data";
-import { EmptyState } from "../pocket/EmptyState";
 import { MoveSheetHost } from "../pocket/MoveSheet";
 import { ValidateSheet } from "../pocket/ValidateSheet";
 import { useSessionStore } from "../session-store";
 import { SETTINGS_COPY } from "../settings/copy";
 import { settle } from "../settle";
-import { Arrival, Arrive } from "../system/Arrive";
-import { Button } from "../system/Button";
+import { Arrival } from "../system/Arrive";
 import { haptic } from "../system/haptics";
 import { IconButton } from "../system/IconButton";
 import { Refreshable } from "../system/Refreshable";
@@ -69,6 +77,7 @@ import { useScreenShown } from "../system/screen-shown";
 import { useSnackbar } from "../system/snackbar";
 import { AccountMenus } from "./AccountMenus";
 import { useMonthBack } from "./back";
+import { HomeBeforeSetup } from "./HomeBeforeSetup";
 import { type HomeActions, HomeContent, HomeLoading } from "./HomeContent";
 import { type HomeSheet, HomeSheets } from "./HomeSheets";
 import {
@@ -112,28 +121,17 @@ export function HomeScreen() {
   }
   if (empty) {
     return (
-      <Screen>
-        <Arrival>
-          <Arrive index={0}>
-            <EmptyState
-              icon="savings"
-              title={HOME_COPY.emptyTitle}
-              action={
-                <Button
-                  variant="primary"
-                  label={prompt?.label ?? HOME_COPY.start}
-                  onPress={() =>
-                    router.push(
-                      (prompt?.target ??
-                        "/setup/start-day") as `/setup/${string}`,
-                    )
-                  }
-                />
-              }
-            />
-          </Arrive>
-        </Arrival>
-      </Screen>
+      <HomeBeforeSetup
+        today={today}
+        rules={data.rules}
+        begun={prompt?.begun ?? false}
+        settings={<SettingsAction />}
+        onOpen={() =>
+          router.push(
+            (prompt?.target ?? "/setup/start-day") as `/setup/${string}`,
+          )
+        }
+      />
     );
   }
   return <HomeMonth data={data} today={today} now={now} />;
@@ -301,7 +299,18 @@ function HomeShown({
   const write = useHomeWrites(data);
   const ctx = useMemo(() => homeContext(data, today), [data, today]);
   const { pots } = useMemo(() => accountsFrom(data, true), [data]);
-  const { slips, see, later } = useSlips(objects.slips, today);
+  const { slips: waiting, see, later } = useSlips(objects.slips, today);
+  // Behind everything there is to do, and this month only.
+  const discovery = useDiscoverySlip({
+    screen: "home",
+    waiting: waiting.all,
+    off: home.monthKind !== "current",
+  });
+  const slips = useMemo(
+    () => stackDiscovery(waiting.all, discovery).stack,
+    [waiting, discovery],
+  );
+  const review = useSlipSheet();
   const [sheet, setSheet] = useState<HomeSheet | null>(null);
   const [validating, setValidating] = useState<Asked<{
     row: HomeUpcomingRow;
@@ -349,9 +358,13 @@ function HomeShown({
       setMoving({ target, month: targetMonth, answer });
     });
 
-  const onSlip = async (slip: HomeSlip): Promise<boolean> => {
+  const onSlip = async (slip: WaitingSlip): Promise<boolean> => {
     const { action } = slip;
     switch (action.kind) {
+      // _Noter_: the slip goes with the first expense.
+      case "discovery":
+        openAdd();
+        return false;
       case "words":
         router.push("/phrase");
         return false;
@@ -397,7 +410,7 @@ function HomeShown({
     }
   };
   const onSlipChoice = async (
-    slip: HomeSlip,
+    slip: WaitingSlip,
     choice: SlipChoice,
   ): Promise<boolean> => {
     const { action } = slip;
@@ -412,7 +425,7 @@ function HomeShown({
     if (choice.kind === "amount" && action.kind === "transfer") {
       const { id } = action;
       const to = data.pendingTransfers.find((t) => t.id === id);
-      if (to) setCorrecting({ id, amount: to.amount, slip });
+      if (to) setCorrecting({ id, amount: to.amount, slip: slip as HomeSlip });
       return false;
     }
     if (choice.kind === "ignore" && action.kind === "transfer") {
@@ -445,12 +458,14 @@ function HomeShown({
     else settle(write.skip(lineId, dueMonth), { failed });
   };
 
-  const onSlipMore = (slip: HomeSlip) =>
+  const onSlipMore = (slip: WaitingSlip) => {
+    if (slip.key === "discovery") return review.more(slip as DiscoverySlip);
     setSheet(
       slip.more?.opens === "unsent"
         ? { kind: "unsent" }
         : { kind: "slip", id: slip.id },
     );
+  };
 
   /** A line shows in its account's own month. */
   const monthOf = (lineId: Id) =>
@@ -528,6 +543,7 @@ function HomeShown({
           settle(onSlipChoice(slip, choice), { failed })
         }
       />
+      {review.sheet}
       {validating ? (
         <ValidateSheet
           row={validating.row}
