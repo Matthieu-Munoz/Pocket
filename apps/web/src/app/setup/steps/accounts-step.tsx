@@ -56,10 +56,10 @@ const pickId = (kind: AccountKind) => `ajouter-${kind}`;
  * under it taking room only when it has something to say.
  */
 const ROW_FIELD =
-  "w-32.5! shrink-0 [&>label]:sr-only [&>div:nth-of-type(1)]:min-h-11.5 [&_input]:px-3! [&_input]:pe-1! [&_input]:py-0! [&_input]:text-[1.125rem]! [&_input]:font-semibold [&_input+span]:pe-3! [&_input+span]:text-[1rem]! [&>div:nth-of-type(2)]:mt-0 [&>div:nth-of-type(2)]:min-h-0";
+  "w-32.5! shrink-0 [&>label]:sr-only [&>div:nth-of-type(1)]:min-h-11.5 [&_input]:px-3! [&_input]:pe-1! [&_input]:py-0! [&_input]:text-amount-account! [&_input+span]:pe-3! [&_input+span]:text-amount-body! [&>div:nth-of-type(2)]:mt-0 [&>div:nth-of-type(2)]:min-h-0";
 
 const NAME =
-  "state-layer -mx-1 flex min-h-11 min-w-0 flex-1 flex-col justify-center rounded-small px-1 text-start text-body-large text-on-surface";
+  "state-layer -mx-1 flex min-h-11 min-w-0 flex-1 flex-col max-narrow:basis-[calc(100%-2.25rem)] justify-center rounded-small px-1 text-start text-body-large text-on-surface";
 
 /**
  * The accounts with their balance to type, then the loans under a small
@@ -155,7 +155,10 @@ export function AccountList({
               line(
                 loan,
                 ACCOUNTS_COPY.remaining,
-                <MoneyText cents={loan.balance} />,
+                <MoneyText
+                  cents={loan.balance}
+                  className="max-narrow:ms-auto"
+                />,
               ),
             )}
           </ul>

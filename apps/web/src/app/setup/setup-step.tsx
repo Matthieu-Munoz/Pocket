@@ -87,7 +87,7 @@ export function SetupStepPage({ step }: { step: SetupFlowStep }) {
         tabIndex={-1}
         className="flex flex-1 flex-col outline-none"
       >
-        <h1 className="mx-1 mt-1.5 text-headline-small text-on-surface text-[1.5625rem]! leading-[1.9375rem]! [@media(max-width:22.5rem)]:text-[1.375rem]! [@media(max-width:22.5rem)]:leading-[1.6875rem]!">
+        <h1 className="mx-1 mt-1.5 text-headline-small text-on-surface">
           {restart ? null : (
             <span className="sr-only">{`${flowStepLabel(step)}, `}</span>
           )}

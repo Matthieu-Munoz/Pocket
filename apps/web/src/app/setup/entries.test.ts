@@ -26,8 +26,10 @@ it.each([
 });
 
 it.each(["pots", "groups"])("/setup/%s goes to the plan", async (step) => {
-  const { GET } = (await import(`./${step}/route.ts`)) as { GET: () => void };
-  expect(GET).toThrow(
+  const { default: Page } = (await import(`./${step}/page.tsx`)) as {
+    default: () => never;
+  };
+  expect(Page).toThrow(
     expect.objectContaining({
       digest: expect.stringContaining("/setup/lines"),
     }),

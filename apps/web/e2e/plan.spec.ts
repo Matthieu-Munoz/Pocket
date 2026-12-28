@@ -141,6 +141,45 @@ const genreOf = ({ group, timing }: LineSpec) =>
         ? "Dépense à date fixe"
         : "Dépense au fil du mois";
 
+/** At 320 px and at 200 %, a row breaks between words and stays in its bar. */
+async function expectWordsWhole(page: Page) {
+  const size = page.viewportSize();
+  for (const width of [320, 195]) {
+    await page.setViewportSize({ width, height: 844 });
+    expect
+      .soft(
+        await page.evaluate(() => {
+          const wrong: string[] = [];
+          for (const row of document.querySelectorAll(
+            "main .obj-bar, main [data-row]",
+          )) {
+            if (!row.checkVisibility()) continue;
+            const edge = row.getBoundingClientRect();
+            const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT);
+            for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+              if (n.parentElement?.closest("label, .sr-only, .icon")) continue;
+              for (const m of (n.textContent ?? "").matchAll(/[\p{L}\d]+/gu)) {
+                const range = document.createRange();
+                range.setStart(n, m.index);
+                range.setEnd(n, m.index + m[0].length);
+                const lines = new Set(
+                  [...range.getClientRects()].map((r) => Math.round(r.top)),
+                );
+                const box = range.getBoundingClientRect();
+                if (lines.size > 1) wrong.push(`${m[0]} is broken`);
+                if (box.right > edge.right + 1) wrong.push(`${m[0]} is out`);
+              }
+            }
+          }
+          return wrong;
+        }),
+        `whole words at ${width}px`,
+      )
+      .toEqual([]);
+  }
+  if (size) await page.setViewportSize(size);
+}
+
 /** A line row: an option of Plan's listbox. */
 const rowOf = (page: Page, name: string) =>
   page.getByRole("option", { name: new RegExp(`^${name},`) });
@@ -457,6 +496,7 @@ test.describe
       });
       await expectNoSidewaysScroll(page, "setup step 2");
       await expectNothingCutNarrow(page, "setup-step-2");
+      await expectWordsWhole(page);
       // S7: the loans under their own heading, a debt apart from the money.
       await expect(
         page.getByRole("region", { name: "Prêts" }).getByRole("listitem"),
@@ -510,6 +550,7 @@ test.describe
       await expectAccessible(page, "setup step 3");
       await expectNoSidewaysScroll(page, "setup step 3");
       await expectNothingCutNarrow(page, "setup-step-3");
+      await expectWordsWhole(page);
       await shoot(page, "setup-step-3");
 
       // Step 4: the balances, and the lines to come; those due today, the

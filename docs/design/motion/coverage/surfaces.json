@@ -4286,10 +4286,10 @@
       "controls.arrival.open-a-new-destination",
       "setup.progress.follow-the-step"
     ],
-    "reason": "Removed: setup has four steps (onboarding round, decision 10); pots and groups redirect to the plan.",
+    "reason": "An older step's address only redirects to the plan (onboarding round, decision 10).",
     "evidence": "setup-flow e2e, a setup stopped at each old step.",
     "area": "setup",
-    "digest": "removed"
+    "digest": "12d75c02aefedd40bbd57a2bd4957fd0e1559a7bc1c9c2382ab151c2d95c9cfc"
   },
   "apps/web/src/app/setup/layout.tsx": {
     "decision": "unchanged",
@@ -4322,10 +4322,10 @@
       "controls.arrival.open-a-new-destination",
       "setup.progress.follow-the-step"
     ],
-    "reason": "Removed: setup has four steps (onboarding round, decision 10); pots and groups redirect to the plan.",
+    "reason": "An older step's address only redirects to the plan (onboarding round, decision 10).",
     "evidence": "setup-flow e2e, a setup stopped at each old step.",
     "area": "setup",
-    "digest": "removed"
+    "digest": "12d75c02aefedd40bbd57a2bd4957fd0e1559a7bc1c9c2382ab151c2d95c9cfc"
   },
   "apps/web/src/app/setup/setup-step.tsx": {
     "decision": "reuse",
@@ -4337,10 +4337,10 @@
       "controls.skeleton.give-way",
       "setup.step.continue-to-the-next-setup-step"
     ],
-    "reason": "Four segments in the bar, moved by the same moveSetupMark; the step slides under it.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. setup-settings-keys.wiring on StepBar.",
+    "reason": "Four segments in the bar, moved by the same moveSetupMark; the step slides under it. The title takes its type role.",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "c4af44a2742153872844100e85f142361158fd09d907b92546c94d1753ba4096"
+    "digest": "88841a770d26e7d6ebdd3d8dbebcd3d75afd7b25848fb4dfb2f1423aa20845c6"
   },
   "apps/web/src/app/setup/start-day/page.tsx": {
     "decision": "reuse",
@@ -4367,9 +4367,9 @@
       "setup.step.missing"
     ],
     "reason": "A kind added in one tap opens its row through RowFades, as the person's own change; the field takes the focus.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "9549209a93e71471ac4294a3256803038bbf58ee1b0da65b1aa665ccbc0c2f95"
+    "digest": "fd67ad8afd8b6936bd150fec48a1568784077527ff7347302df4dd59bbca21f4"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
     "decision": "unchanged",
@@ -8383,9 +8383,9 @@
       "controls.result.update"
     ],
     "reason": "A usual line's bar draws to its length as its sheet leaves and the margin follows, said once; any other line opens its row.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. line-bar.wiring (width plays, nothing under reduced motion).",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check. line-bar.wiring (width plays, nothing under reduced motion).",
     "area": "setup",
-    "digest": "9b66635886905eb80ff2b2c375e30ae61be6cc4e7f376723eab41078500dfe70"
+    "digest": "52dd1f196566aee82e4a5a9abb9c2c064d242f0ec2801a0cb9c1ef24d9ab33fe"
   },
   "apps/web/src/app/setup/steps/usual-sheet.tsx": {
     "decision": "reuse",
@@ -8395,9 +8395,9 @@
       "controls.result.update"
     ],
     "reason": "A usual line's bar draws to its length as its sheet leaves and the margin follows, said once; any other line opens its row.",
-    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. line-bar.wiring (width plays, nothing under reduced motion).",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check. line-bar.wiring (width plays, nothing under reduced motion).",
     "area": "setup",
-    "digest": "bb2c5d4e3f5ee6724c4979b06dd874f97963a2cf122c12ca46a4ca99fb65623b"
+    "digest": "bee78f267e56a116d1ec95877fa1ba3033c2b038a6ec557b6229634cb946ae12"
   },
   "apps/web/src/app/setup/steps/pick.tsx": {
     "decision": "reuse",
