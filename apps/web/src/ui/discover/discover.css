@@ -19,21 +19,21 @@
 
   .disc-again-title {
     display: block;
-    font-size: 1.125rem;
+    font-size: var(--text-object-section-title);
     font-weight: 600;
     line-height: 1.5rem;
   }
 
   .disc-again-detail {
     display: block;
-    font-size: 0.875rem;
+    font-size: var(--text-object-detail);
     line-height: 1.5rem;
     color: var(--color-brand-pencil);
   }
 
   .disc-section {
     margin: 1.25rem 0.25rem 0.125rem;
-    font-size: 1rem;
+    font-size: var(--text-object-name);
     font-weight: 600;
     line-height: 1.5rem;
     font-variation-settings: "ROND" 60;
@@ -74,7 +74,7 @@
 
   .disc-detail {
     display: block;
-    font-size: 0.875rem;
+    font-size: var(--text-object-detail);
     line-height: 1.125rem;
     color: var(--color-pencil);
   }

@@ -8369,8 +8369,143 @@
       "controls.skeleton.give-way"
     ],
     "reason": "A list of links in ink or pencil: it shows at once and nothing moves on it but the shared state layer and the purchase sheet it opens, unchanged.",
-    "evidence": "discover-screen.test. Captures in the lane's report.",
+    "evidence": "discover-screen.test, tour.spec (axe, 320 px), captures light and dark. Sizes compared with the locked prototype.",
     "area": "settings",
-    "digest": "f96e7e8dbe71b7ff947efa1196cb4f3d13c88e442b4ed7e8969e0f64f717cb2e"
+    "digest": "7906007effdd808553d847d6d8b77caa11327af94327ba5945925361049e3ba7"
+  },
+  "apps/web/src/ui/tour/pay-slip.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.tour.put-the-pay-in-the-pocket"],
+    "reason": "The approved pay slip: follows the finger, goes in past 38 px or on a tap, else back.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "759976bfbf6852158c90f81ff1eb40cd60ab808bbd6487c7a7d7f79fd0399d5b"
+  },
+  "apps/web/src/ui/tour/plan-lines.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture"
+    ],
+    "reason": "The approved marker under the finger, and the lines arriving under the pocket.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "0722ea26f098b48390342d6e86200bee1ea91aa7f408cf9b443b3cab5202f7a5"
+  },
+  "apps/web/src/ui/tour/tour-figure.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved count of the pocket's figure and its yellow stroke, drawn then dried.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "58d28b14db0695eaa0d1e47860f2965af40b59e3239251f11c58a89130407af2"
+  },
+  "apps/web/src/app/tour/layout.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "b4c744c14c23eb88a84004c66596e6cf68e6cd9994fe5951fadadb93d33d47fe"
+  },
+  "apps/web/src/app/tour/page.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "8482fb907fecfb8f7b982a4ea07e753d7e005750351a32d050ab289e873bad43"
+  },
+  "apps/web/src/ui/tour/note-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "ed2f6cce357b8f59dc4e24849a200f64e130cad72eb03b8f9abac6d30ece90ae"
+  },
+  "apps/web/src/ui/tour/test-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "8bae866aca1f6ea1981a8102e9e2105de2c679ad194b10dd42e3f5c9c0ced291"
+  },
+  "apps/web/src/ui/tour/tour-months.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "9745c4700bd0f596b03cc6873b1732eaff1b352e59733e4c78cd61e598163d41"
+  },
+  "apps/web/src/ui/tour/tour-route.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "0045868c2be6e39fd8927d902033504d685b2df481baf753d3b0678940fb475d"
+  },
+  "apps/web/src/ui/tour/tour-screen.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "7a138fb6b02e828c0f1c9adbd6dd4e3e18ed1333608f55a91fb3a6891dabae27"
+  },
+  "apps/web/src/ui/tour/tour.css": {
+    "decision": "reuse",
+    "ids": [
+      "setup.tour.put-the-pay-in-the-pocket",
+      "setup.tour.colour-a-planned-line",
+      "setup.tour.go-to-another-gesture",
+      "setup.tour.empty-the-example"
+    ],
+    "reason": "The approved tour motions on token timings; Add's shortcut, the bars, the sheets and the buttons keep the app's own.",
+    "evidence": "tour.spec.ts by pointer, finger and keyboard on a production build, pocket sampled frame by frame between gestures, reduced-motion test; sizes and colours compared with the locked prototype. No screen reader, Safari, Firefox or phone check.",
+    "area": "setup",
+    "digest": "c23a65fe677ef6f599433aa65c9f4c1894c79b9e26038020d9f9603509215b45"
   }
 }
