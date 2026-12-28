@@ -42,12 +42,14 @@ export function LineBar({
         <span className="min-w-18 flex-1 wrap-break-word max-narrow:basis-[calc(100%-2.75rem)]">
           {line.name}
         </span>
-        <span className="num-pencil ms-auto whitespace-normal! text-end text-amount-body font-semibold! text-pencil">
-          {formatMoney(amount)}
+        <span className="ms-auto text-end">
+          <span className="num-pencil text-amount-body font-semibold! text-pencil">
+            {formatMoney(amount)}
+          </span>
           {note ? (
             <>
               {" "}
-              <small className="inline-block whitespace-nowrap text-object-detail">
+              <small className="num-pencil inline-block text-object-detail text-pencil">
                 {note}
               </small>
             </>

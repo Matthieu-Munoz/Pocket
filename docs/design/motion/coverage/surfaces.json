@@ -8383,9 +8383,9 @@
       "controls.result.update"
     ],
     "reason": "A usual line's bar draws to its length as its sheet leaves and the margin follows, said once; any other line opens its row.",
-    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check. line-bar.wiring (width plays, nothing under reduced motion).",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed); line-bar.wiring (width plays, nothing under reduced motion). No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "52dd1f196566aee82e4a5a9abb9c2c064d242f0ec2801a0cb9c1ef24d9ab33fe"
+    "digest": "e1b39f5178e74ad9a31ba9f5cbbccf81de09d2f0f34bf26bf2ac7a35668b4257"
   },
   "apps/web/src/app/setup/steps/usual-sheet.tsx": {
     "decision": "reuse",
