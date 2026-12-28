@@ -3016,10 +3016,10 @@
       "setup.select.choose-a-default-account",
       "setup.step.missing"
     ],
-    "reason": "An account is added in one tap as a row that opens (RowMotion), its balance typed there; the name opens the native sheet.",
-    "evidence": "AccountsStep.test (real store), steps-motion.test (own row opens, a synced one fades). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "A balance emptied in the sheet is 0 in its row, whose error leaves as before; no motion changed",
+    "evidence": "vitest src/ui/setup: AccountsStep tests; emulator not run",
     "area": "setup",
-    "digest": "bfc715ba4145ce249907576872c65a64becf446d2bc629b572a008693f2c0982"
+    "digest": "afbd30b4a00dab5d23854fec1b93d9f0bf55f23244311c587d01d539d241d945"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "unchanged",
@@ -3073,10 +3073,10 @@
       "setup.insert.add-a-planned-line-or-save-and-add-another",
       "controls.result.update"
     ],
-    "reason": "A usual line's bar waits empty behind its sheet and draws to its length as it leaves; at its final length at once under reduced motion. The margin dips in place and is said once settled. Other lines keep Plan's editor.",
-    "evidence": "LinesStep.test (real store: empty then drawn, reduced motion, focus on the new bar, retry), LineBar.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "Lines that start later or skip the month get the same outlined bar; no motion changed",
+    "evidence": "vitest src/ui/setup: LinesStep and plan-rows tests; emulator not run",
     "area": "setup",
-    "digest": "35525e3bf6054a906d9ae68f28035eaf395b0eadb087b7cf605acaa8866c5968"
+    "digest": "f743bf518bd3736f4285f57ef4c817a160eb58bf102d133e03bdbd6106dec2d9"
   },
   "apps/mobile/src/ui/setup/steps/PotsStep.tsx": {
     "decision": "unchanged",

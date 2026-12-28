@@ -87,10 +87,13 @@ function without<T>(all: Readonly<Record<Id, T>>, id: Id): Record<Id, T> {
   return rest as Record<Id, T>;
 }
 
-/** What a sheet saves, its fields read. */
+/**
+ * What a sheet saves, its fields read. A balance left empty is 0 here, not
+ * null: a row in error holds null, and would keep the text it couldn't read.
+ */
 type SheetSave = {
   name: string;
-  balance: Cents | null;
+  balance: Cents;
   isDefault: boolean;
 };
 
@@ -224,7 +227,7 @@ export function AccountsStep() {
       account: { id },
       kind,
       name,
-      balance: balance ?? 0,
+      balance,
       today,
       isDefault,
       defaultAccountId: storedDefault,
@@ -607,7 +610,11 @@ function NewAccountSheet({
     setSaving(true);
     try {
       if (account && saveRow)
-        await saveRow(account, { name: name.trim(), balance, isDefault });
+        await saveRow(account, {
+          name: name.trim(),
+          balance: balance ?? 0,
+          isDefault,
+        });
       else
         await saveAccount(api, {
           ids,

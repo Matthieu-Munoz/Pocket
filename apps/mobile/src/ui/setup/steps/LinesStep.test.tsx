@@ -504,6 +504,30 @@ describe("another line", () => {
     expect(seen.haptics).toEqual(["confirm", "reject"]);
   });
 
+  it("one that starts later or skips this month has its bar, and opens again", async () => {
+    await open();
+    await press(COPY.otherLine);
+    await live(() =>
+      seen.form?.update({
+        name: "Eau",
+        amount: 9000,
+        dueDay: "8",
+        frequency: "every3",
+        firstMonth: "2027-01",
+      }),
+    );
+    await press("Enregistrer");
+    expect(seen.sheet).toBeNull();
+    expect(lines()).toEqual([["Eau", 9000, 8]]);
+    // There is a line: the margin is a figure, no dash.
+    expect(seen.texts.has(COPY.marginNone)).toBe(false);
+    await press("Eau");
+    expect(seen.form?.form.name).toBe("Eau");
+    await press("Supprimer");
+    expect(lines()).toEqual([]);
+    expect(seen.texts.has(COPY.marginNone)).toBe(true);
+  });
+
   it("one the short sheet can't say whole reopens there", async () => {
     await open();
     await add("Assurance", "300");

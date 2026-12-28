@@ -19,6 +19,10 @@ type Field = Props & {
   value: number | null;
   errorText: string | null;
   onChange: (cents: number | null, error: string | null) => void;
+  /** An amount's text as drawn, and a keystroke or a paste in it. */
+  text: string;
+  refused: string | null;
+  write: (next: string) => void;
 };
 const seen = vi.hoisted(() => ({
   world: null as unknown as { store: unknown; api: Record<string, unknown> },
@@ -119,7 +123,20 @@ const typed = (p: Props) => {
   });
   return <View testID={`field-${p.label}`} />;
 };
-vi.mock("../../system/AmountField", () => ({ AmountField: typed }));
+// The text is the real one: it is kept beside the form's cents.
+vi.mock("../../system/AmountField", async () => {
+  const { useAmountText } = await import("../../system/useAmountText");
+  return {
+    AmountField: (p: Field & { optional?: boolean; blank?: boolean }) => {
+      const [text, write, { refused }] = useAmountText(
+        p.value as Cents | null,
+        p.onChange,
+        { ...p, optional: p.optional || p.blank },
+      );
+      return typed({ ...p, text, write, refused });
+    },
+  };
+});
 vi.mock("../../system/TextField", () => ({ TextField: typed }));
 vi.mock("../../system/SelectField", () => ({ SelectField: typed }));
 vi.mock("../../system/Switch", () => ({ Switch: typed }));
@@ -412,6 +429,38 @@ describe("an amount that can't be read is no 0", () => {
       expect(await balances()).toEqual([["Compte courant", 45000]]);
       expect(seen.went).toEqual([{ step: "lines" }]);
     });
+});
+
+describe("a balance emptied in the sheet of a row in error", () => {
+  const write = (label: string, text: string) =>
+    live(() => field(label).write(text));
+
+  for (const [what, texts] of [
+    ["refused as it was pasted", ["12", "abc def"]],
+    ["typed and not read", ["1", "1,", "1,2", "1,2,"]],
+  ] as const)
+    for (const already of [false, true])
+      it(`is 0 in the row too: one ${what} (${already ? "stored" : "waiting"})`, async () => {
+        if (already) await stored("current", "Compte courant", 30000);
+        await open();
+        if (already) await write("Compte courant", "");
+        for (const text of texts) await write("Compte courant", text);
+        expect(field("Compte courant").text).toBe(
+          what === "typed and not read" ? "1,2," : "12",
+        );
+        await press("Compte courant");
+        await write("Solde aujourd’hui", "5");
+        await write("Solde aujourd’hui", "");
+        await press("Enregistrer");
+        expect(seen.sheet).toBeNull();
+        expect(field("Compte courant")).toMatchObject({
+          text: "0",
+          refused: null,
+          errorText: null,
+        });
+        await press("Continuer");
+        expect(await balances()).toEqual([["Compte courant", 0]]);
+      });
 });
 
 describe("accounts already stored, and moved since", () => {

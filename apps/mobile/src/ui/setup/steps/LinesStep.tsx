@@ -130,8 +130,8 @@ export function LinesStep() {
   );
   const input = usePlanInput(rules, today, current);
   const rows = useMemo(
-    () => (input ? planRows(view, planBoard(input, today), current) : []),
-    [view, input, today, current],
+    () => (input ? planRows(view, planBoard(input, today), current, ctx) : []),
+    [view, input, today, current, ctx],
   );
 
   const starters = async () => {

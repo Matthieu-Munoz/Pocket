@@ -36,6 +36,7 @@ function rowsOf(lines: Line[]) {
     planView(DEC, ctx, { reveal: true }),
     planBoard(monthInputFor(state, DEC), TODAY),
     DEC,
+    ctx,
   );
 }
 
@@ -105,6 +106,63 @@ describe("step 3's flat bars", () => {
     const [row] = rowsOf([once]);
     expect(row?.note).toBe("en mars");
     expect(plain(row?.spoken ?? "")).toContain("en mars");
+  });
+
+  it("lines from different months are all there, each with its own", () => {
+    const from = (n: number, startMonth: string) =>
+      named({ id: id(n), startMonth: startMonth as MonthKey });
+    expect(
+      rowsOf([from(1, "2027-03"), from(2, "2027-02"), from(3, "2026-01")]).map(
+        (r) => [r.line.id, r.note, r.outline],
+      ),
+    ).toEqual([
+      [id(1), "dès mars", true],
+      [id(2), "dès février", true],
+      [id(3), "le 5", false],
+    ]);
+  });
+
+  it.each(["every2", "every3", "every6"] as const)(
+    "a line %s that doesn't fall this month is there, with its first month",
+    (frequency) => {
+      const [row, ...rest] = rowsOf([
+        named({
+          frequency,
+          startMonth: DEC,
+          anchorMonth: "2027-01" as MonthKey,
+        }),
+      ]);
+      expect(rest).toEqual([]);
+      expect(row).toMatchObject({
+        note: "dès janvier",
+        outline: true,
+        level: 0,
+      });
+      expect(plain(row?.spoken ?? "")).toMatch(/^Loyer, .*, dès janvier$/);
+      // Begun already, this month is only one it skips.
+      expect(
+        rowsOf([
+          named({
+            frequency,
+            startMonth: "2026-11" as MonthKey,
+            anchorMonth: "2026-11" as MonthKey,
+          }),
+        ]),
+      ).toMatchObject([{ note: "", outline: true }]);
+    },
+  );
+
+  it("one that has ended, or is archived, isn't", () => {
+    expect(
+      rowsOf([
+        named({ id: id(1), endMonth: "2026-11" as MonthKey }),
+        named({
+          id: id(2),
+          startMonth: "2027-03" as MonthKey,
+          archivedAt: "2026-12-01T10:00:00.000Z" as Line["archivedAt"],
+        }),
+      ]),
+    ).toEqual([]);
   });
 });
 
