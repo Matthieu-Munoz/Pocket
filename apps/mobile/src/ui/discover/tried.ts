@@ -7,6 +7,7 @@ import {
   discoveryAway,
   discoveryPlanVisit,
   discoveryTried,
+  type SlipView,
   type TriedKey,
 } from "@pocket/shared";
 import { createMoment } from "../moment";
@@ -15,10 +16,12 @@ import { changeDiscovery } from "./device-record";
 const moment = createMoment();
 
 /**
- * Whether a gesture is what changes the slips now: made on their own screen,
- * its slip goes down behind the pocket (`home.slips.put-away`).
+ * Whether a gesture is what takes this slip away now: made on its own screen,
+ * a discovery slip goes down behind the pocket (`home.slips.put-away`). Any
+ * other that goes at that moment goes still.
  */
-export const triedNow: () => boolean = moment.now;
+export const triedNow = (slip: Pick<SlipView, "key">): boolean =>
+  slip.key === "discovery" && moment.now();
 
 export function keepTried(...keys: readonly TriedKey[]): void {
   changeDiscovery((record) => {

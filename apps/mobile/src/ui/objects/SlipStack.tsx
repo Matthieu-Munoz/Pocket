@@ -252,7 +252,7 @@ export function SlipStack({
       busy.current = null;
       setGone(front);
       setHeld(null);
-      setArrival({ id: null, from: 0, focus: "button" });
+      setArrival({ id: null, from: 0, focus: held.gesture ? null : "button" });
     }
   }, [slips.all, front, held, first, chosen, arrival, reduced]);
   useLayoutEffect(() => {

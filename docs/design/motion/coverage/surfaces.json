@@ -2132,10 +2132,10 @@
       "controls.dependent.open",
       "controls.message.open"
     ],
-    "reason": "Discovery slips are Home's own slips: the same way behind the pocket and to the front; a gesture done on the screen starts put-away without moving the focus",
-    "evidence": "SlipStack.test.tsx, DiscoveryMouth.test.tsx, HomeScreen.test.tsx pass (Compris, gesture, removed animations, Annuler, 130 % text). No device seen: Android check pending.",
+    "reason": "Discovery slips are Home's own slips: the same way behind the pocket and to the front. A gesture done on the screen starts put-away for a discovery slip only, without moving the focus, animations turned off halfway included.",
+    "evidence": "Full mobile suite on 28 Dec 2026 (5163 passed, 2 skipped): SlipStack, DiscoveryMouth, tried and HomeScreen tests. Turning animations off halfway through a gesture's departure has no test of its own. No device seen: Android check pending.",
     "area": "controls",
-    "digest": "9a506681b44a65eeafc6922226d024b4d9e45f9b0d5ceaeffba44c6d2b1bc855"
+    "digest": "8f5ea8ef4ad7d33df75dddf12490702f9326d439eb2aeacb20818b4f1df42a48"
   },
   "apps/mobile/src/ui/objects/SpendingBar.tsx": {
     "decision": "extend",
