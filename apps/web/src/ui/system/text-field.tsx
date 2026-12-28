@@ -37,6 +37,8 @@ export type TextFieldProps = Omit<
   short?: boolean;
   /** The 40px field with its label inline, on mouse-first web only (`FieldFrame`). */
   dense?: boolean;
+  /** The amount at the end of a row that shows its name (`FieldFrame`). */
+  inRow?: boolean;
   /** Class on the outer wrapper. */
   className?: string;
   /** Holds the field focused or hovered: the /kit gallery only. */
@@ -56,6 +58,7 @@ export function TextField({
   hint,
   short = false,
   dense = false,
+  inRow = false,
   className,
   id,
   disabled,
@@ -67,7 +70,13 @@ export function TextField({
   const hasError = Boolean(errorText);
   const below = errorText ?? supportingText;
   const amountClass =
-    amount === "main" ? "amount-field-main" : amount ? "amount-field" : null;
+    amount === "main"
+      ? "amount-field-main"
+      : inRow
+        ? "text-amount-account"
+        : amount
+          ? "amount-field"
+          : null;
 
   return (
     <FieldFrame
@@ -79,6 +88,7 @@ export function TextField({
       belowAtOnce={errorAtOnce}
       short={short}
       dense={dense}
+      inRow={inRow}
       className={className}
       demoState={demoState}
       trailing={trailing}
@@ -91,7 +101,8 @@ export function TextField({
         aria-invalid={hasError || undefined}
         aria-describedby={below ? `${fieldId}-support` : undefined}
         className={cx(
-          "min-w-0 flex-1 self-stretch bg-transparent px-4 max-narrow:px-2.5 py-3 outline-none",
+          "min-w-0 flex-1 self-stretch bg-transparent outline-none",
+          inRow ? "px-3" : "px-4 max-narrow:px-2.5 py-3",
           dense && "pointer-fine:py-2",
           hintAtRest
             ? "placeholder:text-on-surface-variant"
@@ -107,8 +118,10 @@ export function TextField({
         <span
           aria-hidden
           className={cx(
-            "pe-4",
-            amountClass ? cx("num-ink", amountClass) : "text-body-large",
+            inRow ? "pe-3" : "pe-4",
+            amountClass
+              ? cx("num-ink", inRow ? "text-amount-body" : amountClass)
+              : "text-body-large",
             disabled ? "text-on-surface/38" : "text-pencil",
           )}
         >

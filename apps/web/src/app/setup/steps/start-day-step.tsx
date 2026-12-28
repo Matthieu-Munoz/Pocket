@@ -81,10 +81,9 @@ export function StartDayStep({
         </Reveal>
       </div>
       <StepButtons
-        step="start-day"
         busy={busy}
         onContinue={() =>
-          void advance("continue", async () => {
+          void advance(async () => {
             await run({ type: "settings.startDay", body: { startDay: day } });
           })
         }

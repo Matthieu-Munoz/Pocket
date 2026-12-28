@@ -3995,10 +3995,10 @@
       "plan.reorder.move-a-group-up-or-down",
       "plan.lines.show-not-started"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: e2e addresses, activity, accounts, plan, add, bars, settings and leave specs pass; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion or with a screen reader.",
+    "reason": "Only the address that resumes setup changed (flowStep); nothing moves differently.",
+    "evidence": "typecheck and plan e2e",
     "area": "plan",
-    "digest": "7aaab9c2bcc3dbb04decb80104f913d6666a38ab46ee89af055781a80d1c0ebd"
+    "digest": "5fb37c57f41ae8f0700b19a1205240f4bbdc2cbdc623bcf907bd7a93a909bece"
   },
   "apps/web/src/app/(app)/plan/plan-skeleton.tsx": {
     "decision": "reuse",
@@ -4258,9 +4258,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/announce.tsx": {
+    "decision": "unchanged",
+    "ids": ["setup.progress.follow-the-step"],
+    "reason": "Removed: setup has four steps (onboarding round, decision 10); pots and groups redirect to the plan.",
+    "evidence": "setup-flow e2e, a setup stopped at each old step.",
     "area": "setup",
-    "digest": "f5d67a867019d4333b3edd05cbf0be02c895df79ab8b82ccc84a31d0e58d25c0",
-    "baseline": true
+    "digest": "removed"
   },
   "apps/web/src/app/setup/error.tsx": {
     "area": "setup",
@@ -4268,9 +4271,12 @@
     "baseline": true
   },
   "apps/web/src/app/setup/finish-later.tsx": {
+    "decision": "reuse",
+    "ids": ["setup.dialog.finish-later-or-close-setup", "controls.state.layer"],
+    "reason": "Terminer plus tard is the bar's close button; it leaves as before.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "b04096c46d82b5891f460e168a579b9652adf5ceb833c909b286d135634a9e80",
-    "baseline": true
+    "digest": "b2dd173d1e3a8fe4028ae577b70d9b77dde177f3ccb8d6e597462ea1d509dbb9"
   },
   "apps/web/src/app/setup/first-run-gate.tsx": {
     "decision": "unchanged",
@@ -4284,12 +4290,15 @@
     "digest": "c23789b0acb9f4163130315ff0753eeb6129b0ae30083c858099e4b68692c7c3"
   },
   "apps/web/src/app/setup/groups/page.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.arrival.open-a-new-destination"],
-    "reason": "Only the page title is new; nothing moves differently.",
-    "evidence": "titles.test. No moving capture, screen reader or phone browser check.",
+    "decision": "unchanged",
+    "ids": [
+      "controls.arrival.open-a-new-destination",
+      "setup.progress.follow-the-step"
+    ],
+    "reason": "An older step's address only redirects to the plan (onboarding round, decision 10).",
+    "evidence": "setup-flow e2e, a setup stopped at each old step.",
     "area": "setup",
-    "digest": "0a1555621d618619dee5c4b6c2df59b2dcab16491d9299c80416bb9a31db8517"
+    "digest": "12d75c02aefedd40bbd57a2bd4957fd0e1559a7bc1c9c2382ab151c2d95c9cfc"
   },
   "apps/web/src/app/setup/layout.tsx": {
     "decision": "unchanged",
@@ -4298,10 +4307,10 @@
       "controls.dialog.close-an-edited-form",
       "setup.progress.follow-the-step"
     ],
-    "reason": "The address holds records in its fragment; every trigger, transition and resting frame is unchanged.",
-    "evidence": "security round, lane sec-pages: 589 e2e tests of the pages touched pass (addresses, home, accounts, activity, plan, add, subscriptions, reports, close, check-in, settings, leave, auth, first-load); the live regions are read in a browser at 1280 and 390 px; 29 resting screenshots (390 and 1440 px, light and dark) are pixel-identical before and after. Not looked at in motion, on a device or with a real screen reader.",
+    "reason": "The header moved into each step's page; the arrival and the slide keep their triggers.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "a35d66c28323f89d9729354721b89396af2b2aa2a888f5d1ac52ba97a80d6671"
+    "digest": "6137f50471590d5275aba40d075f394f4b9ec62f98751b5d8a949475a1e4a6b6"
   },
   "apps/web/src/app/setup/lines/page.tsx": {
     "decision": "reuse",
@@ -4323,26 +4332,30 @@
     "digest": "removed"
   },
   "apps/web/src/app/setup/pots/page.tsx": {
-    "decision": "reuse",
-    "ids": ["controls.arrival.open-a-new-destination"],
-    "reason": "Only the page title is new; nothing moves differently.",
-    "evidence": "titles.test. No moving capture, screen reader or phone browser check.",
+    "decision": "unchanged",
+    "ids": [
+      "controls.arrival.open-a-new-destination",
+      "setup.progress.follow-the-step"
+    ],
+    "reason": "An older step's address only redirects to the plan (onboarding round, decision 10).",
+    "evidence": "setup-flow e2e, a setup stopped at each old step.",
     "area": "setup",
-    "digest": "2d1c54535e5d34cf2461deab3b50a80712f7ef8096ed06e70c01c1ff28e06ff9"
+    "digest": "12d75c02aefedd40bbd57a2bd4957fd0e1559a7bc1c9c2382ab151c2d95c9cfc"
   },
   "apps/web/src/app/setup/setup-step.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.step.return-to-a-previous-step",
       "controls.result.update",
       "setup.progress.follow-the-step",
-      "controls.skeleton.give-way"
+      "controls.skeleton.give-way",
+      "setup.step.continue-to-the-next-setup-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Four segments in the bar, moved by the same moveSetupMark; the step slides under it. The title takes its type role.",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "ca44c7fd530298b1f30c85c91fecacf27ec55cdb053f645e06bf4aa7b6a2afae"
+    "digest": "88841a770d26e7d6ebdd3d8dbebcd3d75afd7b25848fb4dfb2f1423aa20845c6"
   },
   "apps/web/src/app/setup/start-day/page.tsx": {
     "decision": "reuse",
@@ -4353,7 +4366,7 @@
     "digest": "1eb010c4dd28bbddcb50cf879bd3cf34f8dbbb94b753e607aaf95d74a0d8fabd"
   },
   "apps/web/src/app/setup/steps/accounts-step.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.sheet.edit-an-existing-setup-row",
@@ -4363,30 +4376,35 @@
       "setup.item.save",
       "controls.row.add",
       "controls.row.remove",
-      "controls.row.receive"
+      "controls.row.receive",
+      "setup.insert.add-an-account-card-cash-balance-or-loan",
+      "setup.field.name-the-account-and-enter-todays-balance",
+      "setup.step.missing",
+      "controls.message.open"
     ],
-    "reason": "Supprimer in the account's sheet as for a pot; why it stays opens in Reveal; the row leaves through the list's own fade. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "e2e/setup-edits.spec.ts passes; stills at 390 and 1280, light and dark, reduced motion; moving pass and screen reader not observed. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "The balance takes the field's own in-row size instead of restyling its insides, a refused paste keeps its message, and a balance typed is today's even once the account has moved. No motion changes.",
+    "evidence": "Fix round, 28 Dec 2026: setup-edits e2e 11 of 11 and setup-flow 5 of 5 on a production build in Chromium; field and drafts unit tests pass. The balance rows measured before and after at 390, 1280, 320 and 250 px, light and dark, at rest and in error (reduced motion): same boxes, type and colours, but for the unseen label's own type. No motion recording, no Safari or Firefox, no screen reader.",
     "area": "setup",
-    "digest": "7a14d33369218f7ca2298ab76e5a1f857e3ad592225c95ac3decd74e167dd11b"
+    "digest": "b2131eee71fbcf674c0b96f4d47cceb9fbcae9392d60fae67c9cf5d8a9bc9ab5"
   },
   "apps/web/src/app/setup/steps/begin-step.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.step.return-to-a-previous-step",
       "controls.result.update",
       "controls.dialog.close-an-edited-form",
       "setup.step.missing",
-      "controls.message.open"
+      "controls.message.open",
+      "setup.amount.correct-an-opening-balance-or-a-one-month-amount"
     ],
-    "reason": "Typed text now asks with the existing leave question before Back, Escape or the scrim closes it; the question's own movement is unchanged. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "sheet-draft.wiring, typed-sheets.wiring, leave-guard-logic.test; e2e leave, settings, plan, activity. No moving capture, screen reader or phone browser check. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "Only the help's place and size, and the button's props, changed.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "1c26f2ecc927eff470de2a3b5869f34bd3acec295e201a8164225a6da8bc002b"
+    "digest": "c45ff4c2079111fff19f7daf29b4cc63a875d35d301f221a23a587252759d291"
   },
   "apps/web/src/app/setup/steps/groups-step.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.check.select-suggested-budget-groups",
@@ -4394,15 +4412,16 @@
       "setup.step.return-to-a-previous-step",
       "controls.row.add",
       "controls.row.remove",
-      "controls.row.receive"
+      "controls.row.receive",
+      "setup.progress.follow-the-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Removed: setup has four steps (onboarding round, decision 10); pots and groups redirect to the plan.",
+    "evidence": "setup-flow e2e, a setup stopped at each old step.",
     "area": "setup",
-    "digest": "89fda30e9514ec55ccdc5d536d472b92a1ca5ff7a768538783ccd266226533a9"
+    "digest": "removed"
   },
   "apps/web/src/app/setup/steps/lines-step.tsx": {
-    "decision": "unchanged",
+    "decision": "reuse",
     "ids": [
       "controls.snack.undo-a-recent-change",
       "setup.sheet.edit-an-existing-setup-row",
@@ -4411,15 +4430,18 @@
       "controls.dependent.open",
       "controls.row.add",
       "controls.row.remove",
-      "controls.row.receive"
+      "controls.row.receive",
+      "setup.plan.add-a-usual-line",
+      "setup.insert.add-a-planned-line-or-save-and-add-another",
+      "controls.result.update"
     ],
-    "reason": "Only the note's words change (K12); its Reveal is as it was",
-    "evidence": "plan.spec.ts setup steps",
+    "reason": "A usual line's bar draws to its length as its sheet leaves and the margin follows, said once; any other line opens its row.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. line-bar.wiring (width plays, nothing under reduced motion).",
     "area": "setup",
-    "digest": "14df07c17d56e19cfb1b3ecba90e70a79af348cf6d283796c53d692daf88c7a0"
+    "digest": "5aedeb94bacb93b0be5208d47dfa707f108a304647f9310059c2e8154d3601f1"
   },
   "apps/web/src/app/setup/steps/pots-step.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "setup.sheet.edit-an-existing-setup-row",
@@ -4428,12 +4450,13 @@
       "setup.item.save",
       "controls.row.add",
       "controls.row.remove",
-      "controls.row.receive"
+      "controls.row.receive",
+      "setup.progress.follow-the-step"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Removed: setup has four steps (onboarding round, decision 10); pots and groups redirect to the plan.",
+    "evidence": "setup-flow e2e, a setup stopped at each old step.",
     "area": "setup",
-    "digest": "c3d48a7ed2fcab96fc9b5d54b8621146508b498c731d0c6e9b97575dc58cde36"
+    "digest": "removed"
   },
   "apps/web/src/app/setup/steps/removal.tsx": {
     "decision": "extend",
@@ -4449,18 +4472,19 @@
     "digest": "a209d8cf891b3ffeef0ac1713bb5c05eedccfeb1f85ffa364f6bcad182897243"
   },
   "apps/web/src/app/setup/steps/start-day-step.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
-      "controls.dependent.open"
+      "controls.dependent.open",
+      "setup.radio.pick-a-start-day-or-un-autre-jour"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "Only the foot's props changed.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "e2258a4d6ef7112b5313794c7702ce72489ed3f384315d35592016551ef62b81"
+    "digest": "86984de805364a8246ef715f04a37b86550f99c3dffdede7639f2594c8431dd2"
   },
   "apps/web/src/app/setup/steps/step-frame.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.validate.submit-missing-or-invalid-values",
@@ -4471,10 +4495,10 @@
       "controls.save.accepted",
       "controls.save.refused"
     ],
-    "reason": "The same snackbar and exit: its pressed action gives the focus back, it sits above setup's pinned bar, and Abonnements puts the focus on the line; no timing or trigger added. Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Browser wiring tests plan-answers, plan-drafts, plan-motion, dialog-focus, sheet-draft and activity-screen; e2e plan-rollover, dialogs, setup-edits, subscriptions, add and first-load on a production build; browser tests on the page; no capture kept of this surface. Full and reduced motion timings not filmed again: nothing in them changed. No Android change. Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone. Changed since by the actions round: its unit tests pass, this revision not watched.",
+    "reason": "One pinned button on every step; Retour is in the bar and Passer is gone. The message still opens above the button.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
     "area": "setup",
-    "digest": "2d2b3943a9af694621f708abe88be21d857353884d3d8d8792036bdf052e57af"
+    "digest": "d6e344e2995341c77ce19762bcd4144881a6c6d345f9e65befd7176a131cd151"
   },
   "apps/web/src/app/streamed-pages.tsx": {
     "area": "controls",
@@ -6354,12 +6378,12 @@
     "digest": "7430b070584cb716e5cc9a36d251612f0034489f4d8bf533b9a9409080679fc5"
   },
   "apps/web/src/ui/plan/pot-tile.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": ["controls.state.layer", "controls.button.press"],
-    "reason": "Setup keeps nested rows, with the same wording as Comptes for the amount outside pots.",
-    "evidence": "Replacement routes live on both platforms. Web Comptes, setup pot and check-in components, Android setup, transfer and account tests passed. Physical device review open.",
+    "reason": "Removed with setup's Poches step, its only user. Comptes' own parts (ui/accounts/parts.tsx) hold the pot's bar and avatar, and are PotTile's web owner now.",
+    "evidence": "tokens-usage RC17 passes; no import is left.",
     "area": "plan",
-    "digest": "a181586d5af2709bb9795b7248bc66135e76d887a31f291228762a33ad6c0e72"
+    "digest": "removed"
   },
   "apps/web/src/ui/plan/set-aside-dialog.tsx": {
     "decision": "extend",
@@ -6904,16 +6928,17 @@
     "digest": "8b8c5ba9c256b66d1485f85318c6d43e778783683cb074a239ebdb198c91dc11"
   },
   "apps/web/src/ui/system/field-frame.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.dependent.open",
-      "controls.message.open"
+      "controls.message.open",
+      "controls.field.focus-type-in-or-clear-a-text-field"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "A size for an amount in a list row (inRow). The border, halo and message move as before; the other fields' markup is unchanged.",
+    "evidence": "Fix round, 28 Dec 2026: setup-edits e2e 11 of 11 and setup-flow 5 of 5 on a production build in Chromium; field and drafts unit tests pass. The balance rows measured before and after at 390, 1280, 320 and 250 px, light and dark, at rest and in error (reduced motion): same boxes, type and colours, but for the unseen label's own type. No motion recording, no Safari or Firefox, no screen reader.",
     "area": "controls",
-    "digest": "101b29c778385729a15ddcc5fa2fb41bcf747c10fef08c3d5dbd63f61e5d8e2d"
+    "digest": "0b86c9cc37391ba85ce07f1883c9aecdb7670af23f5ddece3c769e7b0f5ec1f5"
   },
   "apps/web/src/ui/system/form-error.tsx": {
     "decision": "unchanged",
@@ -7122,16 +7147,16 @@
     "digest": "4dfe7bd9c2a7c1c260cb607d4ec934d380e55a07aa16baea2ead60fd8e89bb41"
   },
   "apps/web/src/ui/system/text-field.tsx": {
-    "decision": "extend",
+    "decision": "reuse",
     "ids": [
       "controls.focus.tab-or-shift-tab-through-actions",
       "controls.field.focus-type-in-or-clear-a-text-field",
       "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit and wiring tests of the file's lane pass (web suite 3325). Frame probe in Chromium at 390 and 1280, normal and reduced, paired with d81cee0d, and in WebKit 27.2 (apps/web/e2e/motion). Resting captures against d81cee0d: 148 of 176 identical, the others explained; 176 of 176 across the last fixes. Not seen in the real Safari, Firefox or on an iPhone.",
+    "reason": "A size for an amount in a list row (inRow). The border, halo and message move as before; the other fields' markup is unchanged.",
+    "evidence": "Fix round, 28 Dec 2026: setup-edits e2e 11 of 11 and setup-flow 5 of 5 on a production build in Chromium; field and drafts unit tests pass. The balance rows measured before and after at 390, 1280, 320 and 250 px, light and dark, at rest and in error (reduced motion): same boxes, type and colours, but for the unseen label's own type. No motion recording, no Safari or Firefox, no screen reader.",
     "area": "controls",
-    "digest": "5ff53a6251103aa963fc22a1ac6236ece4eaa8c4c06b30f15b26936dacc94ad5"
+    "digest": "0b634f09b22ae627cef86a123490409289c953aff7389ad4f207c2643291812b"
   },
   "apps/web/src/ui/system/tooltip-dismissal.tsx": {
     "decision": "reuse",
@@ -8536,5 +8561,52 @@
     "evidence": "settings-screen.test, setup-settings-keys.wiring.test (nothing moves as the store answers), e2e settings. No moving capture.",
     "area": "settings",
     "digest": "8abfdb30e8c6a7aa4a852ee90d1fac5ad6972085c8a1c45cb2a1993ae91763c8"
+  },
+  "apps/web/src/app/setup/step-bar.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.progress.follow-the-step",
+      "setup.step.continue-to-the-next-setup-step",
+      "setup.step.return-to-a-previous-step"
+    ],
+    "reason": "Four segments in the bar, moved by the same moveSetupMark; the step slides under it.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check. setup-settings-keys.wiring on StepBar.",
+    "area": "setup",
+    "digest": "652490c8092d4b86e30e393c8dcfab36964dc999dd09a5d016ba34d7b9a4a4ec"
+  },
+  "apps/web/src/app/setup/steps/line-bar.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.plan.add-a-usual-line",
+      "setup.insert.add-a-planned-line-or-save-and-add-another",
+      "controls.result.update"
+    ],
+    "reason": "A usual line's bar draws to its length as its sheet leaves and the margin follows, said once; any other line opens its row.",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed); line-bar.wiring (width plays, nothing under reduced motion). No moving capture, screen reader or device check.",
+    "area": "setup",
+    "digest": "e1b39f5178e74ad9a31ba9f5cbbccf81de09d2f0f34bf26bf2ac7a35668b4257"
+  },
+  "apps/web/src/app/setup/steps/usual-sheet.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "setup.plan.add-a-usual-line",
+      "setup.insert.add-a-planned-line-or-save-and-add-another",
+      "controls.result.update"
+    ],
+    "reason": "A usual line's bar draws to its length as its sheet leaves and the margin follows, said once; any other line opens its row.",
+    "evidence": "plan, setup-flow and setup-edits e2e (22 passed), first-month's last step; setup wiring tests. No moving capture, screen reader or device check. line-bar.wiring (width plays, nothing under reduced motion).",
+    "area": "setup",
+    "digest": "bee78f267e56a116d1ec95877fa1ba3033c2b038a6ec557b6229634cb946ae12"
+  },
+  "apps/web/src/app/setup/steps/pick.tsx": {
+    "decision": "reuse",
+    "ids": [
+      "controls.state.layer",
+      "setup.segment.choose-an-account-or-loan-type"
+    ],
+    "reason": "The prototype's dashed choices: the state layer and a 2px press, none under reduced motion.",
+    "evidence": "setup-flow, setup-edits, plan and first-month e2e; setup wiring tests; measured against prototypes/decouverte. No moving capture, screen reader or device check.",
+    "area": "setup",
+    "digest": "c817c596236c9f41a1a20cf7f409454123f6f4ac3eaf749447a2e892ee1378ce"
   }
 }

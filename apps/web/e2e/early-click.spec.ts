@@ -158,7 +158,7 @@ const ENTRIES = [
   "/?month=2026-11",
   "/reports?range=12",
   "/setup/start-day",
-  "/setup/groups",
+  "/setup/lines",
   "/unlock",
   "/confidentialite",
   "/compte/supprimer",

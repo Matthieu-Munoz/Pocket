@@ -1,9 +1,6 @@
-import type { Metadata } from "next";
-import { SetupStepPage } from "../setup-step";
-import { STEP_TITLES } from "../setup-steps";
+import { redirect } from "next/navigation";
 
-export const metadata: Metadata = { title: STEP_TITLES.groups };
-
+/** An older app's step (onboarding design § Setup): a setup left there reopens at the plan. */
 export default function Page() {
-  return <SetupStepPage step="groups" />;
+  redirect("/setup/lines");
 }

@@ -335,7 +335,7 @@
   "PotTile": {
     "guide": "components/pocket-components.md#pot-tile",
     "owners": {
-      "web": "apps/web/src/ui/plan/pot-tile.tsx",
+      "web": "apps/web/src/ui/accounts/parts.tsx",
       "android": "apps/mobile/src/ui/accounts/parts.tsx"
     },
     "rules": "[Progress bars](#other-changes), [arrival](#screen-arrival) fill"

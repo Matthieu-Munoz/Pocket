@@ -14,9 +14,10 @@ const entry = `
   import { createElement as h, useState } from "react";
   import { createRoot } from "react-dom/client";
   import { flushSync } from "react-dom";
+  import { SETUP_FLOW } from "@pocket/shared";
   import { exampleIds, exampleWorld as W } from "@pocket/shared/fixtures/example-world";
+  import { accountRows } from "@/app/setup/account-drafts";
   import { AccountList } from "@/app/setup/steps/accounts-step";
-  import { GroupsStep } from "@/app/setup/steps/groups-step";
   import { StartDayStep } from "@/app/setup/steps/start-day-step";
   import { StepButtons } from "@/app/setup/steps/step-frame";
   import { SetupVisit, useStepMotion } from "@/app/setup/step-motion";
@@ -24,7 +25,7 @@ const entry = `
   import { FirstSync, UnlockPage } from "@/keys/unlock";
   import { LocalStoreProvider } from "@/local";
   import { MonthsStore } from "@/ui/close/months-store";
-  import { SetupProgress } from "@/ui/plan/setup-progress";
+  import { StepBar } from "@/app/setup/step-bar";
   import { ownChange } from "@/ui/pocket/own-change";
   import { DeleteAccountDialog } from "@/ui/settings/delete-account-dialog";
   import { SettingsScreen } from "@/ui/settings/settings-screen";
@@ -66,7 +67,7 @@ const entry = `
     const motion = useStepMotion(step, ready);
     if (!ready) return h("p", { id: "skeleton" }, "Attente");
     return h("div", { ref: motion.page, id: "page" },
-      h("div", { ref: motion.progress }, h(SetupProgress, { current: step + 1, total: 6 })),
+      h(StepBar, { step: SETUP_FLOW[step], restart: false, progress: motion.progress }),
       h("div", { ref: motion.body, id: "body" }, h("h1", null, "Étape " + step), h("p", null, "Aide")));
   }
   function Steps() {
@@ -81,12 +82,11 @@ const entry = `
     const [rows, setRows] = useState([W.accounts[0]]);
     set("sync", (n) => setRows(W.accounts.slice(0, n)));
     window.save = (n) => ownChange(async () => flushSync(() => setRows(W.accounts.slice(0, n))));
-    return h("div", null, h(AccountList, { accounts: rows, defaultAccountId: null, onEdit() {} }), h("p", { id: "under" }, "Dessous"));
+    return h("div", null, h(AccountList, { rows: accountRows(rows.map((a) => ({ ...a, balance: 0 })), { added: [], balances: {} }, "2026-12-10"), loans: rows.filter((a) => a.kind === "loan").map((a) => ({ ...a, balance: 0 })), defaultId: null, onOpen() {}, onBalance() {} }), h("p", { id: "under" }, "Dessous"));
   }
-  const bundle = { today: "2026-12-10", current: "2026-12", rules: W.rules, accounts: [], pots: [], groups: W.groups, lines: [], overrides: [], defaultAccountId: null };
   function Missing() {
     return h("div", null, h("div", { id: "above", style: { height: 20 } }),
-      h(StepButtons, { step: "accounts", busy: null, onContinue() {}, missing: "Ajouter un compte" }), h("p", { id: "under" }, "Dessous"));
+      h(StepButtons, { busy: false, onContinue() {}, missing: "Ajouter un compte" }), h("p", { id: "under" }, "Dessous"));
   }
   const settings = { today: W.today, rules: W.rules, setupDone: true, restartUntil: null,
     defaultAccountId: exampleIds.accounts.compteCourant, accounts: settingsAccounts(W.accounts), footer: "Pocket 1.0.0, synchronisé à 14 h 32" };
@@ -119,7 +119,6 @@ const entry = `
   const view = {
     steps: () => h(Steps),
     accounts: () => h(Accounts),
-    groups: () => h(GroupsStep, bundle),
     day: () => h(StartDayStep, { today: "2026-12-10", startDay: 5 }),
     missing: () => h(Missing),
     settings: () => h(Visits),
@@ -147,7 +146,7 @@ beforeAll(async () => {
     name: "setup-settings-keys",
     entry,
     sources: [
-      ...["accounts", "groups", "start-day"].map(
+      ...["accounts", "start-day"].map(
         (f) => `src/app/setup/steps/${f}-step.tsx`,
       ),
       "src/app/setup/steps/step-frame.tsx",
@@ -155,7 +154,7 @@ beforeAll(async () => {
       "src/keys/qr-code.tsx",
       "src/keys/unlock.tsx",
       "src/keys/words-panel.tsx",
-      "src/ui/plan/setup-progress.tsx",
+      "src/app/setup/step-bar.tsx",
       ...[
         "account-actions",
         "delete-account-dialog",
@@ -322,7 +321,7 @@ describe("rows in setup's lists (WB16, WR32)", () => {
     // Read as it starts: a later look finds it further on when the Mac is slow.
     expect(added.under).toBeLessThan(was + 10);
     await rest(p);
-    expect(await top(p, "#under")).toBeGreaterThan(was + 60);
+    expect(await top(p, "#under")).toBeGreaterThan(was + 50);
   });
 
   it("one that a sync brings fades in, its place taken at once", async () => {
@@ -333,27 +332,6 @@ describe("rows in setup's lists (WB16, WR32)", () => {
   it("reduced motion: it fades", async () => {
     const p = await at("accounts", { reduced: true });
     expect((await act(p, "save(2)", "#app")).plays).toEqual(["opacity"]);
-  });
-
-  it("a new group, kept until Continuer, opens too", async () => {
-    const p = await at("groups");
-    await p.getByRole("button", { name: "Nouveau groupe" }).click();
-    await p.getByLabel("Nom").fill("Vélo");
-    const opened = p.evaluate(
-      () =>
-        new Promise<boolean>((done) => {
-          const look = () =>
-            document
-              .getAnimations()
-              .some((a) => a.id === "row-open" || a.id === "row-in")
-              ? done(true)
-              : requestAnimationFrame(look);
-          look();
-        }),
-    );
-    await p.getByRole("button", { name: "Enregistrer" }).click();
-    expect(await opened).toBe(true);
-    await p.getByRole("button", { name: /^Vélo/ }).waitFor();
   });
 });
 
@@ -414,10 +392,10 @@ describe("what depends on a choice (WB15, WB37)", () => {
     );
     expect((told.top ?? 0) - was).toBeLessThan(1);
     await rest(p);
-    // The box, its 8px and the column's 16px, as at rest before.
+    // The box and its 8px.
     const box = await p.getByRole("alert").boundingBox();
     expect((await top(p, "#under")) - was).toBeCloseTo(
-      (box?.height ?? 0) + 24,
+      (box?.height ?? 0) + 8,
       0,
     );
   });

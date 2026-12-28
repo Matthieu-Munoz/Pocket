@@ -122,7 +122,7 @@ test.describe("setup's last step", () => {
   }) => {
     await openStep(page);
     await expect(
-      page.getByRole("heading", { level: 1, name: /^Étape 6 sur 6, / }),
+      page.getByRole("heading", { level: 1, name: /^Étape 4 sur 4, / }),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "Passer" })).toHaveCount(0);
     await expect(main(page)).toContainText("Sur tes comptes aujourd’hui");
@@ -312,12 +312,12 @@ test.describe("setup's last step", () => {
     await expect(repay).toBeVisible();
   });
 
-  test("the 5th, the month's first day: six steps, due today unticked @2026-12-05", async ({
+  test("the 5th, the month's first day: the last step, due today unticked @2026-12-05", async ({
     page,
   }) => {
     await openStep(page);
     await expect(
-      page.getByRole("heading", { level: 1, name: /^Étape 6 sur 6, / }),
+      page.getByRole("heading", { level: 1, name: /^Étape 4 sur 4, / }),
     ).toBeVisible();
     await expect(line(page, "Salaire")).not.toBeChecked();
     await expect(line(page, "Loyer")).not.toBeChecked();

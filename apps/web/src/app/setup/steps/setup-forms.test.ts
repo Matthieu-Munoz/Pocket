@@ -15,23 +15,20 @@ describe("setup's steps reuse the locked forms", () => {
     expect(source(file)).not.toMatch(/function (Account|Pot|Line)Form\b/);
   });
 
-  it.each(["accounts-step.tsx", "pots-step.tsx", "lines-step.tsx"])(
+  it.each(["accounts-step.tsx", "lines-step.tsx"])(
     "%s draws no form element itself",
     (file) => {
       expect(source(file)).not.toMatch(/<form\b/);
     },
   );
 
-  it("step 2 and step 3 open Comptes' forms", () => {
+  it("step 2 opens Comptes' form", () => {
     expect(source("accounts-step.tsx")).toMatch(
       /import \{[^}]*\bAccountForm\b[^}]*\} from "@\/ui\/accounts\/dialogs"/,
     );
-    expect(source("pots-step.tsx")).toMatch(
-      /import \{[^}]*\bPotForm\b[^}]*\} from "@\/ui\/accounts\/dialogs"/,
-    );
   });
 
-  it("step 5 gives the line editor the month, so it opens its locked branch", () => {
+  it("step 3 gives the line editor the month, so it opens its locked branch", () => {
     expect(source("lines-step.tsx")).toMatch(/input: data\.input/);
     expect(source("lines-step.tsx")).not.toMatch(/LineRow/);
   });

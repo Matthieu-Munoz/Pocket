@@ -51,6 +51,8 @@ const SEEDED = [
   "reports.spec.ts",
   "server-error.spec.ts",
   "settings.spec.ts",
+  "setup-edits.spec.ts",
+  "setup-flow.spec.ts",
   "separator.spec.ts",
   "undated.spec.ts",
   "visual.spec.ts",

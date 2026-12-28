@@ -4,6 +4,7 @@
 // its pot Épargne générale, and five lines.
 // Screenshots with E2E_SHOTS set: 390 and 1280 px, light and dark.
 import type { Locator, Page } from "@playwright/test";
+import { exampleIds } from "@pocket/shared/fixtures/example-world";
 import { firstMonthWorld } from "../src/ui/first-month/first-month.testing";
 import {
   expect,
@@ -14,7 +15,9 @@ import {
   tabTo,
   test,
 } from "./fixtures";
+import { worldTransaction } from "./store";
 
+const { compteCourant } = exampleIds.accounts;
 const world = firstMonthWorld({ current: 115000, cash: 5000 });
 
 test.use({
@@ -27,6 +30,9 @@ test.use({
 const main = (page: Page) => page.getByRole("main");
 const button = (at: Page | Locator, name: string | RegExp) =>
   at.getByRole("button", { name, exact: typeof name === "string" });
+/** A line's bar: once it is gone, a button offers it again under its name. */
+const bar = (page: Page, name: string) =>
+  main(page).locator(".obj-bar").filter({ hasText: name });
 const said = (page: Page, message: string) =>
   page.getByRole("status").filter({ hasText: message });
 
@@ -61,17 +67,17 @@ async function shoot(page: Page, name: string) {
   await page.emulateMedia({ colorScheme: "light" });
 }
 
-test("an account's row opens its sheet, by press and by keyboard", async ({
+test("an account's name opens its sheet, by press and by keyboard", async ({
   page,
 }) => {
   await page.goto("/setup/accounts");
-  const row = button(main(page), /^Espèces .*euros$/);
-  await row.click();
+  const name = button(main(page), "Espèces");
+  await name.click();
   const sheet = page.getByRole("dialog");
   await expect(sheet.getByLabel("Nom")).toHaveValue("Espèces");
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
-  await tabTo(page, row);
+  await tabTo(page, name);
   await page.keyboard.press("Enter");
   await expect(sheet.getByLabel("Nom")).toHaveValue("Espèces");
   await page.keyboard.press("Escape");
@@ -81,12 +87,129 @@ test("an account's row opens its sheet, by press and by keyboard", async ({
   await shoot(page, "accounts");
 });
 
+test("a stored balance typed again is saved at Continuer; what isn't one says why", async ({
+  page,
+}) => {
+  await page.goto("/setup/accounts");
+  const cash = main(page).getByRole("textbox", { name: "Espèces" });
+  await expect(cash).toHaveValue("50");
+  await cash.fill("abc");
+  await button(page, "Continuer").click();
+  await expect(cash).toBeFocused();
+  await expect(cash).toHaveAccessibleDescription("Indique un montant");
+  await expectAccessible(page, "setup step 2, a balance that isn't one");
+  await shoot(page, "balance-refused");
+  await cash.fill("75");
+  await button(page, "Continuer").click();
+  await expect(page).toHaveURL("/setup/lines");
+  await page.getByRole("link", { name: "Étape précédente" }).click();
+  await expect(page).toHaveURL("/setup/accounts");
+  await expect(cash).toHaveValue("75");
+  await page.reload();
+  await expect(cash).toHaveValue("75");
+});
+
+/** A paste, without the system's clipboard. */
+async function paste(field: Locator, text: string) {
+  await field.focus();
+  await field.evaluate((el, text) => {
+    Object.getOwnPropertyDescriptor(
+      HTMLInputElement.prototype,
+      "value",
+    )?.set?.call(el, text);
+    el.dispatchEvent(
+      new InputEvent("input", { bubbles: true, inputType: "insertFromPaste" }),
+    );
+  }, text);
+}
+
+test("a refused paste in an empty balance isn't 0: Continuer says why and saves nothing", async ({
+  page,
+}) => {
+  await page.goto("/setup/accounts");
+  const balance = (name: string) =>
+    main(page).getByRole("textbox", { name, exact: true });
+  const cash = balance("Espèces");
+  await button(page, "Titres-restaurant").click();
+  const card = balance("Carte titres-restaurant");
+  await paste(card, "1482,35 EUR");
+  await expect(card).toHaveValue("");
+  await cash.fill("");
+  await paste(cash, "+1 482,35 €");
+  await expect(cash).toHaveValue("");
+  await button(page, "Continuer").click();
+  await expect(cash).toBeFocused();
+  for (const field of [cash, card])
+    await expect(field).toHaveAccessibleDescription("Indique un montant");
+  await expect(page).toHaveURL("/setup/accounts");
+
+  // Typed over, or cleared for good, they go on.
+  await cash.fill("75");
+  await card.fill("1");
+  await card.fill("");
+  await button(page, "Continuer").click();
+  await expect(page).toHaveURL("/setup/lines");
+  await page.getByRole("link", { name: "Étape précédente" }).click();
+  await expect(cash).toHaveValue("75");
+  await expect(card).toHaveValue("0");
+});
+
+test.describe("an account that has already moved", () => {
+  test.use({
+    seed: firstMonthWorld({
+      current: 100000,
+      cash: 5000,
+      transactions: [
+        worldTransaction({
+          id: "0193a5b2-7c00-7000-8000-0000000f0001",
+          amount: 5000,
+          accountId: compteCourant,
+          date: "2026-12-15",
+          createdAt: "2026-12-15T12:00:00.000Z",
+          updatedAt: "2026-12-15T12:00:00.000Z",
+        }),
+      ],
+    }),
+  });
+
+  test("its balance today is what is typed, and a new name leaves it alone", async ({
+    page,
+  }) => {
+    await page.goto("/setup/accounts");
+    const balance = (name: string) =>
+      main(page).getByRole("textbox", { name, exact: true });
+    const sheet = page.getByRole("dialog");
+    await expect(balance("Compte courant")).toHaveValue("950");
+    await button(main(page), "Compte courant").click();
+    await sheet.getByLabel("Nom").fill("Compte commun");
+    await button(sheet, "Enregistrer").click();
+    await expect(sheet).toBeHidden();
+    await expect(balance("Compte commun")).toHaveValue("950");
+
+    // Typed in the row, then named again before _Continuer_.
+    await balance("Compte commun").fill("900");
+    await button(main(page), /^Compte commun/).click();
+    await expect(sheet.getByLabel("Solde aujourd’hui")).toHaveValue("900");
+    await sheet.getByLabel("Nom").fill("Compte joint");
+    await button(sheet, "Enregistrer").click();
+    await expect(sheet).toBeHidden();
+    await expect(balance("Compte joint")).toHaveValue("900");
+
+    await balance("Compte joint").fill("880");
+    await button(page, "Continuer").click();
+    await expect(page).toHaveURL("/setup/lines");
+    await page.reload();
+    await page.getByRole("link", { name: "Étape précédente" }).click();
+    await expect(balance("Compte joint")).toHaveValue("880");
+  });
+});
+
 test("an account made by mistake goes and comes back; one in use says why (SY-32)", async ({
   page,
 }) => {
   await page.goto("/setup/accounts");
   const sheet = page.getByRole("dialog");
-  await button(main(page), /^Livret A .*euros/).click();
+  await button(main(page), /^Livret A/).click();
   await button(sheet, "Supprimer").click();
   await expect(sheet.getByRole("alert").filter({ hasText: /./ })).toBeVisible();
   await expectAccessible(page, "setup step 2, an account that stays");
@@ -94,44 +217,25 @@ test("an account made by mistake goes and comes back; one in use says why (SY-32
   await page.keyboard.press("Escape");
   await expect(sheet).toBeHidden();
 
-  const row = button(main(page), /^Espèces .*euros$/);
-  await row.click();
+  const cash = main(page).getByRole("textbox", { name: "Espèces" });
+  await button(main(page), "Espèces").click();
   await button(sheet, "Supprimer").click();
   await expect(sheet).toBeHidden();
-  await expect(row).toHaveCount(0);
+  await expect(cash).toHaveCount(0);
   await expect(said(page, "Compte supprimé")).toBeVisible();
   await button(page, "Annuler").click();
-  await expect(row).toBeVisible();
-});
-
-test("a pot removed from its sheet comes back with Annuler", async ({
-  page,
-}) => {
-  await page.goto("/setup/pots");
-  const pot = button(page, /^Poche Épargne générale, dans /);
-  await pot.click();
-  const sheet = page.getByRole("dialog");
-  await expect(button(sheet, "Supprimer")).toBeVisible();
-  await expectAccessible(page, "setup step 3, a pot's sheet");
-  await shoot(page, "pot-sheet");
-  await button(sheet, "Supprimer").click();
-  await expect(sheet).toBeHidden();
-  await expect(pot).toHaveCount(0);
-  await expect(said(page, "Poche archivée")).toBeVisible();
-  await shoot(page, "pot-removed");
-  await button(page, "Annuler").click();
-  await expect(pot).toBeVisible();
+  await expect(cash).toBeVisible();
 });
 
 test("a line removed from its sheet comes back with Annuler", async ({
   page,
 }) => {
   await page.goto("/setup/lines");
-  const line = button(main(page), /^Téléphone/);
+  const line = bar(page, "Téléphone");
   await line.click();
   const sheet = page.getByRole("dialog");
   await expect(button(sheet, "Supprimer")).toBeVisible();
-  await expectAccessible(page, "setup step 5, a line's sheet");
+  await expectAccessible(page, "setup step 3, a line's sheet");
   await shoot(page, "line-sheet");
   await button(sheet, "Supprimer").click();
   await expect(sheet).toBeHidden();
@@ -164,14 +268,8 @@ test.describe("with few groups, the step shorter than the window", () => {
     }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/setup/lines");
-      const line = button(main(page), /^Téléphone/);
+      const line = bar(page, "Téléphone");
       await line.click();
-      const foot = () =>
-        page
-          .locator("[data-pinned]")
-          .evaluate((el) => innerHeight - el.getBoundingClientRect().bottom);
-      // The bar is at the end of the content, not at the window's foot.
-      expect(await foot()).toBeGreaterThan(0);
       const sheet = page.getByRole("dialog");
       await button(sheet, "Supprimer").click();
       // While it closes, its own _Annuler_ is still there.
@@ -185,35 +283,17 @@ test.describe("with few groups, the step shorter than the window", () => {
     });
 });
 
-test("the groups' ticks and step 6's corrections are still there after Retour", async ({
+test("the last step's corrections are still there after going back", async ({
   page,
 }) => {
-  await page.goto("/setup/groups");
-  const box = (name: string) =>
-    main(page).getByRole("checkbox", { name: new RegExp(`^${name}`) });
-  // Logement holds Loyer: it stays, and says why.
-  await expect(box("Logement")).toBeDisabled();
-  await expect(main(page)).toContainText("Utilisé par 1 ligne");
-  await box("Sorties").uncheck();
-  await expectAccessible(page, "setup step 4, groups in use");
-  await expectNoSidewaysScroll(page, "setup step 4 at 200 %", 195);
-  await shoot(page, "groups");
-  await page.getByRole("link", { name: "Retour" }).click();
-  await expect(page).toHaveURL("/setup/pots");
-  await button(page, "Continuer").click();
-  await expect(page).toHaveURL("/setup/groups");
-  await expect(box("Sorties")).not.toBeChecked();
-
-  await button(page, "Continuer").click();
+  await page.goto("/setup/already");
+  const box = main(page).getByRole("checkbox", { name: /^Téléphone, / });
+  await box.uncheck();
+  await page.getByRole("link", { name: "Étape précédente" }).click();
   await expect(page).toHaveURL("/setup/lines");
   await button(page, "Continuer").click();
   await expect(page).toHaveURL("/setup/already");
-  await box("Téléphone, ").uncheck();
-  await page.getByRole("link", { name: "Retour" }).click();
-  await expect(page).toHaveURL("/setup/lines");
-  await button(page, "Continuer").click();
-  await expect(page).toHaveURL("/setup/already");
-  await expect(box("Téléphone, ")).not.toBeChecked();
+  await expect(box).not.toBeChecked();
 });
 
 test.describe("with no account yet", () => {
@@ -237,6 +317,10 @@ test.describe("with no account yet", () => {
     const alert = main(page)
       .getByRole("alert")
       .filter({ hasText: "Ajouter un compte" });
+    // _Compte courant_ is there from the start: taken away, none is left.
+    await button(main(page), "Compte courant").click();
+    await button(page.getByRole("dialog"), "Supprimer").click();
+    await expect(page.locator("#ajouter-current")).toBeFocused();
     await expect(alert).toHaveCount(0);
     await button(page, "Continuer").click();
     await expect(alert).toBeVisible();

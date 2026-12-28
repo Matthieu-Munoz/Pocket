@@ -3282,7 +3282,7 @@ Details and history open
 
 Retain account or pot identity and the existing detail route. Loans now open in place.
 
-- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
+- web — custom · unverified · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [comptes-screen.tsx](<../../../apps/web/src/ui/accounts/comptes-screen.tsx>)
 - android — native · unverified · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [ComptesList.tsx](<../../../apps/mobile/src/ui/accounts/ComptesList.tsx>)
 - Reduced — Cross-fade the destination. Restore the source on return without stagger.
 - Access — Keep history and scroll anchors. Restore focus on cancellation and return. Respect Back and Escape.
@@ -4897,7 +4897,7 @@ The fill changes up to the plan mark
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>) · [home-screen.tsx](<../../../apps/web/src/ui/home/home-screen.tsx>)
 - android — custom · partial · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>) · [HomeScreen.tsx](<../../../apps/mobile/src/ui/home/HomeScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.
@@ -4916,7 +4916,7 @@ Monthly progress is displayed
 
 Ease the fill between the two real values without passing the target.
 
-- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [pot-tile.tsx](<../../../apps/web/src/ui/plan/pot-tile.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
+- web — custom · unverified · [line-bar.tsx](<../../../apps/web/src/ui/pocket/line-bar.tsx>) · [plan-bars.tsx](<../../../apps/web/src/ui/plan/plan-bars.tsx>) · [parts.tsx](<../../../apps/web/src/ui/accounts/parts.tsx>) · [ahead-content.tsx](<../../../apps/web/src/ui/ahead/ahead-content.tsx>)
 - android — custom · unverified · [SpendingBar.tsx](<../../../apps/mobile/src/ui/objects/SpendingBar.tsx>) · [PlanBar.tsx](<../../../apps/mobile/src/ui/plan/PlanBar.tsx>) · [parts.tsx](<../../../apps/mobile/src/ui/accounts/parts.tsx>) · [AheadScreen.tsx](<../../../apps/mobile/src/ui/ahead/AheadScreen.tsx>)
 - Reduced — Jump to the exact final fill.
 - Access — Speak the final amount once. Hide decorative columns. Keep the existing pause for computed speech.

@@ -133,6 +133,24 @@ describe("MoneyField", () => {
     expect(html).toMatch(/text-pencil[^>]*>€/);
   });
 
+  it("in a row: its size there, named out of sight, no room kept under it", () => {
+    const html = renderToStaticMarkup(
+      <MoneyField
+        inRow
+        id="solde"
+        label="Livret A"
+        value={15500}
+        onValueChange={() => {}}
+      />,
+    );
+    expect(html).toMatch(/<label for="solde" class="sr-only"/);
+    expect(html).toMatch(/^<div class="[^"]*w-32\.5 shrink-0/);
+    expect(html).toContain("min-h-11.5");
+    expect(html).not.toMatch(/min-h-text-field|min-h-4|amount-field/);
+    expect(html).toMatch(/<input[^>]*class="[^"]*\btext-amount-account\b/);
+    expect(html).toMatch(/text-amount-body[^>]*>€/);
+  });
+
   it("makes a form's main amount larger", () => {
     const html = renderToStaticMarkup(
       <MoneyField

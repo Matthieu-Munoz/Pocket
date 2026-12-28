@@ -2,38 +2,40 @@
 
 import {
   type Cents,
-  formatMoney,
   type Group,
+  type Id,
   type Line,
   type MonthInput,
-  type MonthKey,
-  monthName,
-  NBSP,
-  type PlanBar,
-  parseMonthKey,
+  newId,
   planBoard,
-  spokenMoney,
+  SETUP_FLOW_COPY,
+  STARTER_GROUPS,
+  starterGroupCommands,
   startingKind,
+  type UsualLine,
+  usualLeft,
+  usualOf,
 } from "@pocket/shared";
-import { useMemo, useState } from "react";
-import { GroupAvatar } from "@/ui/plan/group-avatar";
+import { useEffect, useMemo, useState } from "react";
+import { iconOf } from "@/ui/objects/look";
+import { ObjectSheet } from "@/ui/objects/sheet";
 import { LineEditor } from "@/ui/plan/line-editor";
 import { emptyLineForm, lineFormFromLine } from "@/ui/plan/line-form";
 import { useStoreWriter } from "@/ui/plan/local-data";
-import { BudgetBar } from "@/ui/plan/plan-bars";
 import { deleteLineBody, deleteLineTitle, NEW_LINE } from "@/ui/plan/plan-copy";
-import { buildPlanView, type PlanRow, planContext } from "@/ui/plan/plan-view";
-import { ownChangeNow } from "@/ui/pocket/own-change";
-import { ResultStrip } from "@/ui/pocket/result-strip";
+import { buildPlanView, planContext } from "@/ui/plan/plan-view";
+import { createSettler } from "@/ui/pocket/result-strip";
 import { Button } from "@/ui/system/button";
-import { cx } from "@/ui/system/cx";
 import { Dialog } from "@/ui/system/dialog";
-import { Reveal } from "@/ui/system/reveal";
 import { RowFades } from "@/ui/system/row-fades";
-import { removeLine } from "../setup-writes";
-import { useOwnFlip } from "../step-motion";
+import { useValueFade } from "@/ui/system/use-value-motion";
+import { marginStrip, planRows } from "../plan-rows";
+import { removeLine, runAll } from "../setup-writes";
+import { LineBar, lineBarId } from "./line-bar";
+import { Pick, Picks } from "./pick";
 import { RemoveButton, useRemoval } from "./removal";
 import { StepButtons, type StepData, useSetupNav } from "./step-frame";
+import { UsualForm } from "./usual-sheet";
 
 export type Editing =
   | { kind: "new"; group: Group; round: number }
@@ -42,57 +44,10 @@ export type Editing =
 type LinesData = StepData & { input: MonthInput };
 
 /**
- * One row of step 5 as Plan's bar (WP-10, RC16): the board's bar for the
- * month (a payment the start balances hold already included, _avant
- * Pocket_), or, counted nowhere, a yearly line not due, outlined with the
- * month it falls in (S3), or one that starts later with its first month.
- */
-export function setupBar(
-  row: PlanRow,
-  bar: PlanBar | undefined,
-  month: MonthKey,
-): Pick<PlanBar, "amount" | "hint" | "outline" | "ratio" | "spoken"> {
-  if (bar) return bar;
-  const spoken = (amount: Cents, hint: string) =>
-    [row.line.name, spokenMoney(amount, { planned: true }), hint]
-      .filter(Boolean)
-      .join(", ");
-  if (row.notDue) {
-    const [, m] = parseMonthKey(row.notDue.dueMonth);
-    const hint = `en ${monthName(m, "long")}`;
-    return {
-      amount: row.notDue.amount,
-      hint,
-      outline: true,
-      ratio: 0,
-      spoken: spoken(row.notDue.amount, hint),
-    };
-  }
-  // A line that starts in a later month says when: _dès mars_, a one-off
-  // _en mars_ (setup.md § Step 5).
-  const { line } = row;
-  const start =
-    line.frequency === "once"
-      ? (line.anchorMonth ?? line.startMonth)
-      : line.startMonth;
-  const hint =
-    start > month
-      ? `${line.frequency === "once" ? "en" : "dès"} ${monthName(parseMonthKey(start)[1], "long")}`
-      : "";
-  return {
-    amount: row.amount,
-    hint,
-    outline: true,
-    ratio: 0,
-    spoken: spoken(row.amount, hint),
-  };
-}
-
-/**
- * Step 5's line editor: Plan's locked editor (amount first, its tray) in
+ * Step 3's line editor: Plan's locked editor (amount first, its tray) in
  * the step's dialog, which holds the title; a new line's tray adds
  * _Enregistrer et ajouter_, a line already there _Supprimer_ (setup.md §
- * Step 5).
+ * Step 3).
  */
 export function SetupLineEditor({
   editing,
@@ -145,64 +100,86 @@ export function SetupLineEditor({
 }
 
 /**
- * The step's pinned margin (setup.md § Step 5, Result strip): the figure in
- * pencil; below zero in words, _311 € de plus que les revenus prévus_, never
- * a minus on money (audit S4), spoken with the amount's _prévus_. For a whole
- * month: the first one plans only its share (owner round 4, design §1.3).
+ * The pinned margin of a full month, said once the lines are done changing:
+ * a sheet's save may write several records.
  */
-export function marginStrip(margin: Cents): {
-  label: string;
-  amount?: Cents;
-  sentence?: string;
-  spoken?: string;
-} {
-  const label = "Marge prévue pour un mois complet";
-  if (margin >= 0) return { label, amount: margin };
-  const over = -margin;
-  return {
-    label,
-    sentence: `${formatMoney(over)} de plus que les revenus prévus`,
-    spoken: `${label}${NBSP}: ${spokenMoney(over, { planned: true })} de plus que les revenus prévus.`,
-  };
+export function MarginStrip({
+  margin,
+  hasLines,
+}: {
+  margin: Cents;
+  hasLines: boolean;
+}) {
+  const { text, spoken } = marginStrip(margin, hasLines);
+  const figure = useValueFade<HTMLElement>(text);
+  const [said, setSaid] = useState(spoken);
+  const [settler] = useState(() => createSettler(spoken, setSaid));
+  useEffect(() => {
+    settler.push(spoken);
+    return settler.cancel;
+  }, [settler, spoken]);
+  return (
+    <div className="px-1 pt-2.5">
+      <div
+        aria-hidden
+        className="flex items-baseline justify-between gap-x-3 max-narrow:flex-wrap text-object-label-loose text-on-surface"
+      >
+        <span>{SETUP_FLOW_COPY.margin}</span>
+        <b
+          ref={figure}
+          className="num-pencil shrink-0 whitespace-nowrap text-amount-title text-pencil"
+        >
+          {text}
+        </b>
+      </div>
+      <p aria-live="polite" className="sr-only">
+        {said}
+      </p>
+    </div>
+  );
 }
 
-/**
- * The step's groups in the owner's order (sortOrder): setup.md § Step 5
- * draws no band headings, so a group stays where it is when its first line
- * is saved instead of moving to its band's place (`buildPlanView`'s order).
- */
-export function stepGroups(
-  view: ReturnType<typeof buildPlanView>,
-): ReturnType<typeof buildPlanView>["groups"] {
-  return [...view.groups].sort((a, b) => a.group.sortOrder - b.group.sortOrder);
-}
+type Short = { usual: UsualLine; line: Line | null };
+
+const usualId = (key: string) => `habituelle-${key}`;
+const OTHER = "autre-ligne";
 
 /**
- * Step 5, _Lignes_: the groups with their lines (the yearly ones not due
- * this month listed with their month, S3), _Ajouter une ligne_ opening the
- * quick line form; the margin of the current month pinned underneath with
- * the buttons, updating as lines go in. Optional, but without income the
- * note says what follows.
+ * Step 3, _Ton plan_ (onboarding design § Setup): the usual lines as buttons
+ * whose short sheet asks for an amount, what is planned as flat bars on one
+ * scale, and the margin of a full month pinned underneath. A line the short
+ * sheet can't say whole opens Plan's editor, and so does _Autre ligne_. The
+ * starter groups come with the first line, or at _Continuer_.
  */
 export function LinesStep(props: LinesData) {
-  const { current, groups, lines } = props;
-  const { busy, advance, errorBox } = useSetupNav("lines");
+  const { current, groups, lines, today, input } = props;
+  const { busy, advance, attempt, errorBox } = useSetupNav("lines");
+  const [groupIds] = useState<readonly Id[]>(() =>
+    STARTER_GROUPS.map(() => newId()),
+  );
+  const [short, setShort] = useState<Short | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
+  /** The usual line being added: its bar waits, empty, for its sheet to leave. */
+  const [adding, setAdding] = useState<Id | null>(null);
   /** _Supprimer_ on a line that already has operations: asked first. */
   const [asked, setAsked] = useState<{ line: Line; count: number } | null>(
     null,
   );
   const store = useStoreWriter();
   const removal = useRemoval();
-  const remove = (line: Line, asked = false) =>
+
+  const remove = (line: Line, asked = false) => {
+    const usual = usualOf(line);
     void removal(
       "Ligne supprimée",
       () => removeLine(store, line),
-      `add-${line.groupId}`,
+      usual ? usualId(usual.key) : OTHER,
       asked,
     );
+  };
   const askRemove = (line: Line) => {
     setEditing(null);
+    setShort(null);
     const count = store
       .state()
       .all("transaction")
@@ -228,96 +205,96 @@ export function LinesStep(props: LinesData) {
       }),
     [current, groups, lines, props.rules, props.overrides, props.accounts],
   );
-  const hasIncome = lines.some((l) => l.kind === "income");
-  const ownIncome = useOwnFlip(hasIncome);
+  const rows = useMemo(
+    () => planRows(view, planBoard(input, today), current),
+    [view, input, today, current],
+  );
 
-  const bars = useMemo(() => {
-    const board = planBoard(props.input, props.today);
-    return new Map(
-      board.sections.flatMap((section) =>
-        section.clusters.flatMap((c) =>
-          c.rows.map((bar) => [bar.line.id, bar] as const),
-        ),
-      ),
-    );
-  }, [props.input, props.today]);
+  const starters = () =>
+    runAll(store.run, starterGroupCommands(store.state(), groupIds));
+  const other = () =>
+    void attempt(async () => {
+      await starters();
+      const group = store
+        .state()
+        .all("group")
+        .filter((g) => g.archivedAt === null)
+        .sort((a, b) => a.sortOrder - b.sortOrder)[0];
+      if (group) setEditing({ kind: "new", group, round: 0 });
+    });
 
-  const editor =
-    editing === null ? null : (
-      <SetupLineEditor
-        {...props}
-        editing={editing}
-        onClose={() => setEditing(null)}
-        onRemove={askRemove}
-        onSaved={(_line, again) => {
-          if (again && editing.kind === "new") {
-            setEditing({ ...editing, round: editing.round + 1 });
-          } else {
-            setEditing(null);
-          }
-        }}
-      />
-    );
+  // The button that opened the sheet has gone: the new bar takes the focus,
+  // once the sheet (its effects run first) has closed.
+  const [landed, setLanded] = useState<Id | null>(null);
+  useEffect(() => {
+    if (landed === null) return;
+    document.getElementById(lineBarId(landed))?.focus({ preventScroll: true });
+    setLanded(null);
+  }, [landed]);
+  const added = (id: Id) => {
+    setShort(null);
+    setAdding(null);
+    setLanded(id);
+  };
 
   return (
     <>
       {errorBox}
-      <RowFades scope="lines" rows="[data-row]" own>
-        <div className="flex flex-col gap-6">
-          {stepGroups(view).map(({ group, rows }) => (
-            <section key={group.id} aria-labelledby={`group-${group.id}`}>
-              <h2
-                id={`group-${group.id}`}
-                className="flex min-h-12 items-center gap-2 px-4 text-title-small text-on-surface"
-              >
-                <GroupAvatar
-                  color={group.color}
-                  icon={group.icon}
-                  size="chip"
-                />
-                {group.name}
-              </h2>
-              {rows.length > 0 ? (
-                <ul className="grid gap-spending-bar-gap">
-                  {rows.map((row) => (
-                    <li key={row.line.id} data-row="">
-                      <BudgetBar
-                        group={group}
-                        name={row.line.name}
-                        {...setupBar(row, bars.get(row.line.id), current)}
-                        onClick={() =>
-                          setEditing({ kind: "line", line: row.line })
-                        }
-                      />
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-              {/* The icon on the line names (16 + 32 + 12), or on the group
-                name (16 + 24 + 8) with no lines; 12px padding before it. It
-                moves there with the person's own first or last line. */}
-              <div
-                className={cx(
-                  rows.length > 0 ? "ms-12" : "ms-9",
-                  ownChangeNow() &&
-                    "motion-safe:transition-[margin] motion-safe:duration-(--duration-standard-spatial-default) motion-safe:ease-standard-spatial-default",
-                )}
-              >
-                <Button
-                  id={`add-${group.id}`}
-                  variant="text"
-                  tone="muted"
-                  icon="add"
-                  aria-label={`Ajouter une ligne dans ${group.name}`}
-                  onClick={() => setEditing({ kind: "new", group, round: 0 })}
-                >
-                  Ajouter une ligne
-                </Button>
-              </div>
-            </section>
+      {/* A usual line's bar draws in its own way; the others open. */}
+      <RowFades scope="lines" rows="[data-row]" own={adding === null}>
+        <ul className="grid grid-cols-1 gap-spending-bar-gap">
+          {rows.map((row) => (
+            <li key={row.line.id} data-row="">
+              <LineBar
+                row={row}
+                empty={row.line.id === adding}
+                onClick={() => {
+                  const usual = usualOf(row.line);
+                  if (usual) setShort({ usual, line: row.line });
+                  else setEditing({ kind: "line", line: row.line });
+                }}
+              />
+            </li>
           ))}
-        </div>
+        </ul>
       </RowFades>
+      <Picks>
+        {usualLeft(lines).map((usual) => (
+          <Pick
+            key={usual.key}
+            id={usualId(usual.key)}
+            icon={iconOf(usual.icon)}
+            sheet
+            onClick={() => setShort({ usual, line: null })}
+          >
+            {usual.name}
+          </Pick>
+        ))}
+        <Pick id={OTHER} icon="add" sheet onClick={other}>
+          {SETUP_FLOW_COPY.otherLine}
+        </Pick>
+      </Picks>
+
+      <ObjectSheet
+        open={short !== null}
+        onClose={() => setShort(null)}
+        title={short?.usual.name ?? ""}
+      >
+        {short ? (
+          <UsualForm
+            key={short.usual.key}
+            {...short}
+            pots={props.pots}
+            accountId={props.defaultAccountId}
+            groupIds={groupIds}
+            month={current}
+            today={today}
+            onSaving={setAdding}
+            onSaved={added}
+            onRemove={askRemove}
+          />
+        ) : null}
+      </ObjectSheet>
 
       <Dialog
         open={editing !== null}
@@ -331,7 +308,21 @@ export function LinesStep(props: LinesData) {
         }
         form
       >
-        {editor}
+        {editing === null ? null : (
+          <SetupLineEditor
+            {...props}
+            editing={editing}
+            onClose={() => setEditing(null)}
+            onRemove={askRemove}
+            onSaved={(_line, again) =>
+              setEditing(
+                again && editing.kind === "new"
+                  ? { ...editing, round: editing.round + 1 }
+                  : null,
+              )
+            }
+          />
+        )}
       </Dialog>
 
       <Dialog
@@ -361,20 +352,13 @@ export function LinesStep(props: LinesData) {
       </Dialog>
 
       <StepButtons
-        step="lines"
         busy={busy}
-        pinned
-        onSkip={() => void advance("skip")}
-        onContinue={() => void advance("continue")}
+        onContinue={() => void advance(starters)}
         before={
-          <>
-            <ResultStrip {...marginStrip(view.summary.margin)} kind="planned" />
-            <Reveal show={!hasIncome} fade={!ownIncome}>
-              <p className="pb-1 text-body-medium text-on-surface-variant">
-                Aucun revenu prévu.
-              </p>
-            </Reveal>
-          </>
+          <MarginStrip
+            margin={view.summary.margin}
+            hasLines={rows.length > 0}
+          />
         }
       />
     </>

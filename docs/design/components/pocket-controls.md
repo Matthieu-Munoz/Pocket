@@ -349,6 +349,7 @@ Member differences:
 - **Search:** a pill (`corner.full`), 52dp, `search` 24dp leading in `onSurfaceVariant`, placeholder _Rechercher une opération_ (or _Rechercher une ligne_) in `onSurfaceVariant` with the same words as its accessible name, no visible label. On Android, Activity's `search` icon button opens a full-screen search view (a React Native screen) with this field at the top, `arrow_back` before it, the filter chips under it and results grouped by day below. On web it sits at the top of Activity's list at every width. Matches in results are highlighted with `pocket.highlight` / `pocket.onHighlight` on the matched characters only, `corner.extraSmall` ([../02-color.md](../02-color.md#the-highlighter-where-its-allowed)).
 - **Notes:** multi-line, grows to 4 lines then scrolls; same border, halo and label.
 - **Dense:** the 40px field (`size.textFieldDense`) only where [../04-layout.md](../04-layout.md#fixed-sizes) allows it (a field inline in a web row on mouse-first web, today only the weekly check-in's balance). Its label sits inline before the value, on the same line, in `bodyMedium` `onSurfaceVariant`.
+- **In a row** (web, `inRow`): an amount at the end of a list row that already shows its name, today only setup's balances. 130 × 46px, `space.3` start/end, the value in `amount.account` and its `€` in `amount.body`; the label is out of sight but still names the field, and the line under it takes room only when it has something to say.
 
 ### States (`fieldLook`)
 
