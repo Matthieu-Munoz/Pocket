@@ -26,7 +26,7 @@ import Animated, {
   withSpring,
 } from "react-native-reanimated";
 import Svg, { Path } from "react-native-svg";
-import { objectTextStyle, textStyle } from "../fonts";
+import { objectTextStyle, textFamily, textStyle } from "../fonts";
 import { EXIT, fadeFor } from "../motion";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useTheme } from "../theme";
@@ -82,6 +82,11 @@ export type ButtonProps = {
    * 15/550, more room at its sides.
    */
   object?: boolean;
+  /**
+   * The one button at the foot of a first-run screen (setup's steps, the
+   * tour): 48 high, 24 at its sides, its label 16/550.
+   */
+  foot?: boolean;
   /** Opens a menu: a trailing `expand_more`, said as a menu, open or not. */
   menu?: { expanded: boolean };
   /** Opens what is under it: a leading `expand_more` that turns, said open or not. */
@@ -115,6 +120,7 @@ export function Button({
   tone = "default",
   fullWidth = false,
   object = false,
+  foot = false,
   menu,
   expanded = menu?.expanded,
   accessibilityLabel,
@@ -129,7 +135,11 @@ export function Button({
     object && variant === "text"
       ? space[2] + space.half
       : BUTTON_METRICS.paddingHorizontal;
-  const labelStyle = [textStyle("labelLarge"), object && styles.objectLabel];
+  const labelStyle = [
+    textStyle("labelLarge"),
+    object && styles.objectLabel,
+    foot && styles.footLabel,
+  ];
   const reduced = useReducedMotion();
   const [delayed, setDelayed] = useState(false);
   useEffect(() => {
@@ -176,6 +186,7 @@ export function Button({
         object && {
           paddingHorizontal: variant === "text" ? side : 18,
         },
+        foot && styles.foot,
         bar && styles.bar,
         {
           backgroundColor: look.container ?? undefined,
@@ -254,6 +265,8 @@ const styles = StyleSheet.create({
   },
   barRow: { gap: space[1] },
   objectLabel: objectTextStyle("label"),
+  foot: { minHeight: size.touchTarget, paddingHorizontal: space[6] },
+  footLabel: { ...objectTextStyle("name"), fontFamily: textFamily(550) },
   row: {
     flexDirection: "row",
     alignItems: "center",
