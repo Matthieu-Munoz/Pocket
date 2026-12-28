@@ -407,7 +407,6 @@ export const TOUR_COPY = {
   paySpoken: `Glisser le salaire dans la poche, ${TOUR_PAY / 100} euros`,
   addExpense: "Ajouter une dépense",
   test: "Tester un achat",
-  testHint: "Flèche haut pour tester un achat",
   noteTitle: "Dépense",
   noteHint: "Un montant, puis sa ligne.",
   noteMissing: "Indique d’abord un montant.",

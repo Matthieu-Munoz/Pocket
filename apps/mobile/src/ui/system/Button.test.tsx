@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
+import type { ButtonProps } from "./Button";
 
 const spinner = vi.hoisted(() => vi.fn(() => null));
 vi.mock("react-native", async () => {
@@ -40,8 +41,9 @@ vi.mock("../theme", async () => {
 });
 
 const { Button } = await import("./Button");
+const { StyleSheet } = (await import("@/test/native-host")).reactNative;
 const { colors } = await import("@pocket/tokens");
-const { textStyle } = await import("../fonts");
+const { textFamily, textStyle } = await import("../fonts");
 const { separatorSpacing } = await import("../pocket/separator");
 
 describe("Button's label", () => {
@@ -57,6 +59,40 @@ describe("Button's label", () => {
     expect(tree.text("Prendre sur une autre ligne").style).toMatchObject({
       textAlign: "center",
       flexShrink: 1,
+    });
+  });
+});
+
+describe("A first-run screen's button (`foot`)", () => {
+  const drawn = (props: Partial<ButtonProps>) => {
+    const tree = render(
+      <Button
+        foot
+        variant="primary"
+        label="Continuer"
+        onPress={() => {}}
+        {...props}
+      />,
+    );
+    const base = tree.nodes.find((n) => n.props.testID === "press-base");
+    const face = StyleSheet.flatten(base?.props.objectStyle);
+    const label = StyleSheet.flatten(tree.text("Continuer").style);
+    return { face, label };
+  };
+  it("is 48 high, 24 at its sides, 12 for a text button, its label 16/550", () => {
+    expect(drawn({})).toMatchObject({
+      face: { minHeight: 48, paddingHorizontal: 24 },
+      label: { fontSize: 16, fontFamily: textFamily(550) },
+    });
+    expect(drawn({ variant: "text" })).toMatchObject({
+      face: { minHeight: 48, paddingHorizontal: 12 },
+      label: { fontSize: 16 },
+    });
+  });
+  it("in a sheet (`object`), the same size with the label at 15/550", () => {
+    expect(drawn({ object: true })).toMatchObject({
+      face: { minHeight: 48, paddingHorizontal: 24 },
+      label: { fontSize: 15, fontFamily: textFamily(550) },
     });
   });
 });

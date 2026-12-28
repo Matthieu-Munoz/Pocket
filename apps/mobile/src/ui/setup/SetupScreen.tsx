@@ -11,8 +11,8 @@ import {
   type LocalState,
   type PlanContext,
 } from "@pocket/shared";
-import { router } from "expo-router";
-import { useCallback, useEffect, useMemo } from "react";
+import { router, useFocusEffect } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { BackHandler } from "react-native";
 import { deviceToday } from "@/data/today";
 import { buildPlanContext } from "../plan/plan-data";
@@ -80,13 +80,20 @@ export function SetupScreen({ param }: { param: string | undefined }) {
     else close();
   };
 
+  const onBack = useRef(back);
   useEffect(() => {
-    const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      back();
-      return true;
-    });
-    return () => sub.remove();
+    onBack.current = back;
   });
+  // Only while setup is on top: a screen opened over it pops itself.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        onBack.current();
+        return true;
+      });
+      return () => sub.remove();
+    }, []),
+  );
 
   const bar = (
     <StepBar

@@ -80,7 +80,7 @@ const ALLOWED: Record<string, string> = {
   "account/SignInScreen.tsx: size={64}": "sign-in's brand mark",
   "account/SignInScreen.tsx: const WORDMARK_WIDTH = 168": "sign-in's wordmark",
   "setup/frame.tsx: const NARROW = 360":
-    "decouverte's width from which a step's title is 25/31, not 22/27",
+    "decouverte's last width with a step's title at 22/27, not 25/31",
   "system/FieldFrame.tsx: width: 130": "decouverte's balance field in its row",
   "accounts/AccountDayReader.tsx: strokeWidth={2.5}": "the day reader's line",
   "accounts/AccountDayReader.tsx: strokeWidth={2}": "the day reader's marks",

@@ -83,8 +83,9 @@ export type ButtonProps = {
    */
   object?: boolean;
   /**
-   * The one button at the foot of a first-run screen (setup's steps, the
-   * tour): 48 high, 24 at its sides, its label 16/550.
+   * At the foot of a first-run screen (setup's steps, the tour): 48 high, 24
+   * at its sides (a text button's 12), its label 16/550. With `object`, in one
+   * of their sheets: the same size, the label staying 15/550.
    */
   foot?: boolean;
   /** Opens a menu: a trailing `expand_more`, said as a menu, open or not. */
@@ -131,14 +132,18 @@ export function Button({
 }: ButtonProps) {
   const theme = useTheme();
   const look = buttonLook(variant, theme, disabled, tone);
-  const side =
-    object && variant === "text"
-      ? space[2] + space.half
+  const text = variant === "text";
+  const side = foot
+    ? space[text ? 3 : 6]
+    : object
+      ? text
+        ? space[2] + space.half
+        : 18
       : BUTTON_METRICS.paddingHorizontal;
   const labelStyle = [
     textStyle("labelLarge"),
     object && styles.objectLabel,
-    foot && styles.footLabel,
+    foot && !object && styles.footLabel,
   ];
   const reduced = useReducedMotion();
   const [delayed, setDelayed] = useState(false);
@@ -183,9 +188,7 @@ export function Button({
       ]}
       objectStyle={[
         styles.object,
-        object && {
-          paddingHorizontal: variant === "text" ? side : 18,
-        },
+        { paddingHorizontal: side },
         foot && styles.foot,
         bar && styles.bar,
         {
@@ -256,7 +259,6 @@ const styles = StyleSheet.create({
     minHeight: size.button,
     justifyContent: "center",
     alignItems: "center",
-    paddingHorizontal: BUTTON_METRICS.paddingHorizontal,
   },
   bar: {
     paddingHorizontal: undefined,
@@ -265,7 +267,7 @@ const styles = StyleSheet.create({
   },
   barRow: { gap: space[1] },
   objectLabel: objectTextStyle("label"),
-  foot: { minHeight: size.touchTarget, paddingHorizontal: space[6] },
+  foot: { minHeight: size.touchTarget },
   footLabel: { ...objectTextStyle("name"), fontFamily: textFamily(550) },
   row: {
     flexDirection: "row",

@@ -67,6 +67,7 @@ export function TestSheet({
       action={(close) => (
         <SheetButton
           object
+          foot
           label={C.understood}
           onPress={() => {
             understood.current = true;

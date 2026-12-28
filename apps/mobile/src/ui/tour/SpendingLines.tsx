@@ -6,11 +6,13 @@ import { StyleSheet, View } from "react-native";
 import { FadedHatch } from "../objects/FadedHatch";
 import { SlantedLevel } from "../objects/SlantedLevel";
 import { Fade } from "../system/Fade";
+import { useReducedMotion } from "../system/useReducedMotion";
 import { useTheme } from "../theme";
 import { TourLineRow } from "./TourLine";
 
 export function SpendingLines({ tour }: { tour: TourState }) {
   const { colors, group } = useTheme();
+  const reduced = useReducedMotion();
   return (
     <View style={styles.lines}>
       {tourBars(tour).map((bar) => (
@@ -26,9 +28,17 @@ export function SpendingLines({ tour }: { tour: TourState }) {
             level={bar.over ? 0 : bar.level}
             color={group(bar.color).fill}
           />
-          <Fade slow shown={bar.over} style={StyleSheet.absoluteFill}>
-            <FadedHatch ground={colors.surface} />
-          </Fade>
+          {reduced ? (
+            bar.over && (
+              <View style={StyleSheet.absoluteFill}>
+                <FadedHatch ground={colors.surface} />
+              </View>
+            )
+          ) : (
+            <Fade slow shown={bar.over} style={StyleSheet.absoluteFill}>
+              <FadedHatch ground={colors.surface} />
+            </Fade>
+          )}
         </TourLineRow>
       ))}
     </View>

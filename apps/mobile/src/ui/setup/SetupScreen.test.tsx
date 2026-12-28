@@ -33,12 +33,15 @@ vi.mock("react-native", () =>
 vi.mock("react-native-reanimated", () =>
   import("@/test/motion-host").then((m) => m.reanimated),
 );
-vi.mock("expo-router", () => {
+vi.mock("expo-router", async () => {
+  const { useEffect } = await import("react");
   const go =
     (how: string) =>
     (...to: unknown[]) =>
       void seen.went.push([how, ...to]);
   return {
+    useFocusEffect: (effect: () => undefined | (() => void)) =>
+      useEffect(effect, [effect]),
     router: {
       setParams: go("setParams"),
       replace: go("replace"),

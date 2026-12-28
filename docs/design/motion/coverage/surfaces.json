@@ -2942,7 +2942,7 @@
     "digest": "54da70d540c0ae7b25ab614f818a57b463f05452ed04d05ee9296590e111dc26"
   },
   "apps/mobile/src/ui/setup/SetupScreen.tsx": {
-    "decision": "reuse",
+    "decision": "unchanged",
     "ids": [
       "setup.step.continue-to-the-next-setup-step",
       "setup.step.skip-an-optional-step",
@@ -2955,10 +2955,10 @@
       "controls.arrival.open-a-new-destination",
       "setup.progress.follow-the-step"
     ],
-    "reason": "Four segments in the bar, each fading from its own resting colour; Retour and Terminer plus tard are the bar's buttons.",
-    "evidence": "StepBar.test, SetupScreen.test (back, the phone's back). Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "Android's back answers only while setup is on top, as the tour's; nothing drawn changed.",
+    "evidence": "SetupScreen.test, the phone's back on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "setup",
-    "digest": "d76c144429847470ed1f9ff992ae8953b774ed035ef703af4cb3aa0df2e4bd9e"
+    "digest": "0d23df56a30554b8ba218eff83fe5c97690cf409311eb7db7e869633c5586abd"
   },
   "apps/mobile/src/ui/setup/frame.tsx": {
     "decision": "reuse",
@@ -3016,10 +3016,10 @@
       "setup.select.choose-a-default-account",
       "setup.step.missing"
     ],
-    "reason": "A balance emptied in the sheet is 0 in its row, whose error leaves as before; no motion changed",
-    "evidence": "vitest src/ui/setup: AccountsStep tests; emulator not run",
+    "reason": "A loan's row waits, as the others, while a save is on; no motion changed.",
+    "evidence": "AccountsStep.test on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "setup",
-    "digest": "afbd30b4a00dab5d23854fec1b93d9f0bf55f23244311c587d01d539d241d945"
+    "digest": "a5b9fae505bf5b0889e6baa8c2417d5e2fd6aa33d19a75d10495b84e18735bca"
   },
   "apps/mobile/src/ui/setup/steps/BeginStep.tsx": {
     "decision": "unchanged",
@@ -3271,10 +3271,10 @@
       "controls.details.open",
       "controls.pending.submit-a-slow-request"
     ],
-    "reason": "A larger size for the foot of the first run; the press is the same.",
-    "evidence": "Button and kit tests. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "The first-run foot's size, for a text button and in a sheet too; the press and the progress are the same.",
+    "evidence": "Button.test, the drawn sizes on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "controls",
-    "digest": "81af1d5ca17f692a9998bb54ae5ac8cb42f1d2cb1cb8c42d64ed721e1e4956ff"
+    "digest": "c3f28f4458e7ad0becfb22d2beff63219bc03eff460186946ea8e9b48f53a04c"
   },
   "apps/mobile/src/ui/system/Checkbox.tsx": {
     "decision": "extend",
@@ -3384,17 +3384,17 @@
     "digest": "85401b941ab6a0aa8640124b1699425b00637a9286d6c8c354b25bd85fe664f9"
   },
   "apps/mobile/src/ui/system/FormSheet.tsx": {
-    "decision": "extend",
+    "decision": "unchanged",
     "ids": [
       "controls.sheet.dismiss-a-sheet-via-back-scrim-or-drag",
       "controls.pending.submit-a-slow-request",
       "controls.dialog.close-an-edited-form",
       "controls.message.open"
     ],
-    "reason": "Motion round (M1-M15): the file now also plays these interactions through the shared parts and their tokens, with their reduced-motion form. The resting look is unchanged.",
-    "evidence": "Motion round, 23-24 Dec 2026 (plan docs/superpowers/plans/2026-12-23-motion-round.md). Unit tests with the fake Reanimated host pass (mobile suite 4347). Emulator tour, debug build: main screens filmed in light, dark, reduced motion and at 200 % text, for order and end states. No verdict on smoothness, haptics not felt, no physical phone.",
+    "reason": "Its button takes the first-run size where asked; the sheet's motions are untouched.",
+    "evidence": "FormSheet and tour tests on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "controls",
-    "digest": "14361228146b02edb5831d6823d688adbfc7bcdef73ccfdf1c6bca7b43461f68"
+    "digest": "5b98f59513a89fed7f2cc7638d0583ed32b198ee7a08a45294e6ed77ecd7ddee"
   },
   "apps/mobile/src/ui/system/Icon.tsx": {
     "area": "controls",
@@ -8654,10 +8654,10 @@
       "controls.result.update",
       "controls.snack.undo-a-recent-change"
     ],
-    "reason": "A usual line's bar waits empty behind its sheet and draws to its length as it leaves; at its final length at once under reduced motion. The margin dips in place and is said once settled. Other lines keep Plan's editor.",
-    "evidence": "LinesStep.test (real store: empty then drawn, reduced motion, focus on the new bar, retry), LineBar.test. Component tests on this revision only; no emulator, phone, moving capture or TalkBack check.",
+    "reason": "Its button is the locked 48 high; the bar still waits behind the sheet and draws as it leaves.",
+    "evidence": "LinesStep.test on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "setup",
-    "digest": "d7b3becb1012d4b067457bdfbc97b092d74faf7a777bc182c5cc6c4a1b9747df"
+    "digest": "13bc7cbbf82ae35f68691a2687ea40abc748d74cfb98d9a5d6b21625565ff860"
   },
   "apps/mobile/src/ui/setup/steps/Pick.tsx": {
     "decision": "reuse",
@@ -8736,10 +8736,10 @@
   "apps/mobile/src/ui/tour/TestSheet.tsx": {
     "decision": "reuse",
     "ids": ["controls.result.update"],
-    "reason": "The app's own sheets and keys; the answer changes at once and is said once it settles.",
-    "evidence": "TourScreen.test (28 cases: touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "reason": "Its button is the locked 48 high; the finger holds the slider against the sheet's scroll.",
+    "evidence": "TourScreen.test on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "setup",
-    "digest": "fef05b46d58cbee926f957440b03f11b5c173b9e82d6bbc200b9deaf3122672f"
+    "digest": "45617808d10a78708c0259b4797d555c3a773d2e044183dcf6596737e5ee0bee"
   },
   "apps/mobile/src/app/tour.tsx": {
     "decision": "reuse",
@@ -8786,10 +8786,10 @@
   "apps/mobile/src/ui/tour/SpendingLines.tsx": {
     "decision": "reuse",
     "ids": ["home.bar.record-spending-against-a-line"],
-    "reason": "Home's level and hatch on the example's two lines, the person's own change.",
-    "evidence": "TourScreen.test (touch, TalkBack actions, back, reduced motion, haptics, short window and large text) and the mobile suite, on recorded hosts. Sizes and colours taken from the locked prototype's CSS. Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "reason": "Home's level and hatch on the example's lines; under reduced motion the hatch is there at once, as Home's.",
+    "evidence": "TourScreen.test, reduced motion included on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "controls",
-    "digest": "b521bc25ec8d630b0a11c0a2b560a18936009df3a123d709e233e9a1982570ed"
+    "digest": "14a5928408fb7d88abb312c6649f9bb92161145f24a1a316aa5da8cb139cece7"
   },
   "apps/mobile/src/ui/tour/TourLine.tsx": {
     "decision": "reuse",
@@ -8808,9 +8808,9 @@
       "setup.tour.empty-the-example",
       "navigation.add.second-action"
     ],
-    "reason": "The approved tour motions on token springs; Add's shortcut, the sheets and the buttons keep the app's own. Android's back is the tour's only while it is focused: no motion changed.",
-    "evidence": "TourScreen.test (touch, TalkBack actions, back, back with a screen over the tour, reduced motion, haptics, short window and large text), on recorded hosts. Sizes and colours taken from the locked prototype's CSS, except the foot's buttons, which keep the kit's 40 dp (contract request). Not seen moving: no emulator, TalkBack or phone check yet, the phase session runs them.",
+    "reason": "The approved tour motions; the foot's buttons at the locked 48; Add's pill is gone once chosen or put away, and takes TalkBack's focus when a tap shows it.",
+    "evidence": "TourScreen.test, the focus and the menu included on 28 Dec 2026 after the merge (mobile system, tour and setup suites, 873 passed). Recorded hosts only: emulator and TalkBack still to come from the phase session.",
     "area": "controls",
-    "digest": "6cc29f3cca2cb89274c3c4746c94d4e6d95305af420045112cc186d76d69d89e"
+    "digest": "5ff1ac1698d4852b0b7e94f82585d050d4e4b0d1d0b096fdc67890d2a5638a6c"
   }
 }

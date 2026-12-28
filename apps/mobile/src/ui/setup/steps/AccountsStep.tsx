@@ -335,7 +335,12 @@ export function AccountsStep() {
             );
           })}
         </RowMotion>
-        <Loans loans={loans} onOpen={(id) => setSheet({ mode: "edit", id })} />
+        <Loans
+          loans={loans}
+          onOpen={(id) => {
+            if (!busy) setSheet({ mode: "edit", id });
+          }}
+        />
         <Picks>
           {kindsLeft(rows).map((kind) => (
             <Pick

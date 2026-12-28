@@ -156,6 +156,7 @@ export function UsualSheet({
           ) : null}
           <SheetButton
             object
+            foot
             label={line ? COPY.save : COPY.addToPlan}
             loading={saving}
             disabled={!ready}

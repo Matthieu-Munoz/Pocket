@@ -1,6 +1,7 @@
 // A finger across a control that is read or set by its place on it (the
 // months, the price): from where it lands, wherever it goes, until it lifts.
-// The page and the sheet under it don't move meanwhile. TalkBack adjusts it
+// The page and the sheet under it don't move meanwhile: `true` on the grant
+// holds Android's own scrolling (`AccountDayReader` does the same). TalkBack adjusts it
 // one step at a time.
 import { useRef } from "react";
 import type {
@@ -38,7 +39,10 @@ export function useAcross({
     onStartShouldSetResponder: () => true,
     onMoveShouldSetResponder: () => true,
     onResponderTerminationRequest: () => false,
-    onResponderGrant: at,
+    onResponderGrant: (e: GestureResponderEvent) => {
+      at(e);
+      return true;
+    },
     onResponderMove: at,
   };
 }

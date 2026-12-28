@@ -102,6 +102,31 @@ describe("step 3's flat bars", () => {
     expect(row?.note).toBe("en mars");
     expect(plain(row?.spoken ?? "")).toContain("en mars");
   });
+
+  it.each(["every2", "every3", "every6"] as const)(
+    "a line %s that doesn't fall this month says its first month",
+    (frequency) => {
+      expect(
+        rowsOf([
+          named({
+            frequency,
+            startMonth: DEC,
+            anchorMonth: "2027-01" as MonthKey,
+          }),
+        ]),
+      ).toMatchObject([{ note: "dès janvier", outline: true, level: 0 }]);
+      // Begun already, this month is only one it skips.
+      expect(
+        rowsOf([
+          named({
+            frequency,
+            startMonth: "2026-11" as MonthKey,
+            anchorMonth: "2026-11" as MonthKey,
+          }),
+        ]),
+      ).toMatchObject([{ note: "", outline: true }]);
+    },
+  );
 });
 
 describe("step 3's pinned margin", () => {

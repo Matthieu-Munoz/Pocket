@@ -349,7 +349,7 @@ export function TourScreen({
         >
           {holds === "continue" ? (
             <Button
-              object
+              foot
               variant="primary"
               label={C.continue}
               onPress={onNext}
@@ -433,6 +433,7 @@ function useBack(onBack: () => void) {
 /**
  * Gesture 4's Add: holding it offers _Tester un achat_, as in the app, and a
  * tap shows the same (`offer`), since that is what the gesture teaches.
+ * TalkBack goes to what the tap showed.
  */
 function useTest(
   on: boolean,
@@ -442,17 +443,25 @@ function useTest(
   useEffect(() => {
     run.current = onTest;
   }, [onTest]);
+  const [tapped, setTapped] = useState(false);
+  const shown = useRef<HostInstance | null>(null);
+  useEffect(() => {
+    if (tapped) focusOn(() => shown.current);
+  }, [tapped]);
   const [offers] = useState<readonly SecondAction[]>(() => [
     {
       id: "test",
       label: C.test,
       icon: "shopping_bag",
-      onPress: () => run.current(),
+      onPress: () => {
+        setTapped(false);
+        run.current();
+      },
     },
   ]);
-  const [tapped, setTapped] = useState(false);
-  if (!on && tapped) setTapped(false);
   const state = useSecondAction(on ? offers : NOTHING);
+  // Held after a tap, what shows is the hold's: it puts it away.
+  if (tapped && (!on || state?.up)) setTapped(false);
   if (!state) return null;
   return {
     ...state,
@@ -466,6 +475,13 @@ function useTest(
       state.choose(index);
     },
     offer: () => setTapped(true),
+    pill: (index) => {
+      const place = state.pill(index);
+      return (view) => {
+        shown.current = view;
+        place(view);
+      };
+    },
   };
 }
 
@@ -576,13 +592,11 @@ function End({
   onLeave,
 }: Pick<TourScreenProps, "replay" | "onPrepare" | "onLater" | "onLeave">) {
   if (replay)
-    return (
-      <Button object variant="primary" label={C.finish} onPress={onLeave} />
-    );
+    return <Button foot variant="primary" label={C.finish} onPress={onLeave} />;
   return (
     <>
-      <Button object variant="text" label={C.later} onPress={onLater} />
-      <Button object variant="primary" label={C.prepare} onPress={onPrepare} />
+      <Button foot variant="text" label={C.later} onPress={onLater} />
+      <Button foot variant="primary" label={C.prepare} onPress={onPrepare} />
     </>
   );
 }

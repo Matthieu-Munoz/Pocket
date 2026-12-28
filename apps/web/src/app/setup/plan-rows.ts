@@ -37,7 +37,8 @@ const SHORTEST = 0.12;
 /**
  * The month's bar on Plan's board, or, counted nowhere, a yearly line not due
  * with the month it falls in (S3), or one that starts later with its first
- * month: _dès mars_, a one-off _en mars_.
+ * month: _dès mars_, a one-off _en mars_. One every few months starts in the
+ * first month it falls in.
  */
 function barOf(
   row: PlanRow,
@@ -58,7 +59,10 @@ function barOf(
     return off(row.notDue.amount, `en ${long(row.notDue.dueMonth)}`);
   const { line } = row;
   const once = line.frequency === "once";
-  const start = once ? (line.anchorMonth ?? line.startMonth) : line.startMonth;
+  // A yearly line's anchor is only the month it comes back in.
+  const first = line.frequency === "yearly" ? null : line.anchorMonth;
+  const start =
+    first !== null && first > line.startMonth ? first : line.startMonth;
   return off(
     row.amount,
     start > month ? `${once ? "en" : "dès"} ${long(start)}` : "",

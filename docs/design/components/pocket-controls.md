@@ -107,11 +107,12 @@ Not used: elevated buttons, split buttons, connected button groups (segmented bu
 
 ### Sizes
 
-| Size            | Height                                                                              | Padding (start/end)          | Icon                | Label              | Pocket use                                                                                                          |
-| --------------- | ----------------------------------------------------------------------------------- | ---------------------------- | ------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
-| Small (default) | 40dp (`size.button`), plus the 3dp base on primary and secondary; 48dp touch target | `space.4`                    | 20dp, gap `space.2` | `labelLarge` 500   | Everything except below                                                                                             |
-| Object          | 40dp, plus the 3dp base on a primary; 48dp touch target                             | 18dp, 10dp for a text button | none                | 15 / 20 weight 550 | On [objects](pocket-objects.md): slips, opened bars, and their sheets                                               |
-| Medium          | 56dp (`size.buttonMedium`), plus the 3dp base                                       | `space.6`                    | 24dp, gap `space.2` | `titleMedium`      | The single primary action at the bottom of a full-screen flow on Android: Setup steps, Month close, Weekly check-in |
+| Size            | Height                                                                              | Padding (start/end)                    | Icon                | Label                                             | Pocket use                                                                                             |
+| --------------- | ----------------------------------------------------------------------------------- | -------------------------------------- | ------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Small (default) | 40dp (`size.button`), plus the 3dp base on primary and secondary; 48dp touch target | `space.4`                              | 20dp, gap `space.2` | `labelLarge` 500                                  | Everything except below                                                                                |
+| Object          | 40dp, plus the 3dp base on a primary; 48dp touch target                             | 18dp, 10dp for a text button           | none                | 15 / 20 weight 550                                | On [objects](pocket-objects.md): slips, opened bars, and their sheets                                  |
+| First run       | 48dp, plus the 3dp base on a primary                                                | `space.6`, `space.3` for a text button | none                | 16 / 24 weight 550; in a sheet 15 / 20 weight 550 | The foot of the tour and of setup's steps, and the primary button of their own sheets, on both apps    |
+| Medium          | 56dp (`size.buttonMedium`), plus the 3dp base                                       | `space.6`                              | 24dp, gap `space.2` | `titleMedium`                                     | The single primary action at the bottom of a full-screen flow on Android: Month close, Weekly check-in |
 
 ### Tokens
 

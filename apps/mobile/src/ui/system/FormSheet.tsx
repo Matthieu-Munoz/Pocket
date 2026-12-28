@@ -295,6 +295,7 @@ export function SheetButton({
   loading,
   disabled,
   object = false,
+  foot = false,
 }: {
   label: string;
   onPress: () => void;
@@ -302,6 +303,8 @@ export function SheetButton({
   disabled?: boolean;
   /** A Pocket object's button, as wide as its label. */
   object?: boolean;
+  /** In a first-run sheet (the tour's, setup's): 48 high. */
+  foot?: boolean;
 }) {
   const [guard] = useState(pressOnce);
   // A render after the tap: the caller's state is on screen.
@@ -313,6 +316,7 @@ export function SheetButton({
       label={label}
       fullWidth={!object}
       object={object}
+      foot={foot}
       loading={loading}
       disabled={disabled}
       onPress={() =>

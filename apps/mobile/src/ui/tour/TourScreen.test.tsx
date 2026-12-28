@@ -405,6 +405,17 @@ describe("gesture 4: test a purchase", () => {
     expect(named(C.progress(3))).not.toBeNull();
   });
 
+  it("the tap takes TalkBack to it, and its own menu leaves nothing over the page", async () => {
+    await open(FOUR);
+    await press(C.addExpense);
+    await wait(50);
+    expect(focused.at(-1)).toBe(C.test);
+    await act(C.addExpense, "test");
+    await wait(1000);
+    expect(named(sheet)).not.toBeNull();
+    expect(named(C.test)).toBeNull();
+  });
+
   it("TalkBack has it in Add's own actions; the price is adjustable", async () => {
     await open(FOUR);
     await act(C.addExpense, "test");
@@ -468,13 +479,17 @@ describe("gesture 5: the months ahead", () => {
   it("follows the finger from where it lands", async () => {
     await open(FIVE);
     await wide(C.months, 350);
-    const at = (name: string, locationX: number) =>
-      live(() =>
-        (onScreen(C.months)[name] as (e: unknown) => void)({
+    const at = async (name: string, locationX: number) => {
+      let answer: unknown;
+      await live(() => {
+        answer = (onScreen(C.months)[name] as (e: unknown) => unknown)({
           nativeEvent: { locationX },
-        }),
-      );
-    await at("onResponderGrant", 120);
+        });
+      });
+      return answer;
+    };
+    // Held: Android's own scrolling can't take the finger back.
+    expect(await at("onResponderGrant", 120)).toBe(true);
     expect(texts()).toContain("De côté fin février");
     await at("onResponderMove", 400);
     expect(texts()).toContain("De côté fin juin");
