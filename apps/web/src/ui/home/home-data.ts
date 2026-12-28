@@ -4,6 +4,7 @@ import {
   type Cents,
   type DueItem,
   dueItems,
+  flowStep,
   getTransactionOf,
   type HomeBundle,
   type HomeObjects,
@@ -17,6 +18,7 @@ import {
   monthInputFor,
   monthKeySchema,
   monthSummaryOf,
+  type SetupStep,
 } from "@pocket/shared";
 import { pendingLook } from "@/ui/accounts/accounts-view";
 import type { HomePot } from "@/ui/pocket/budget-rows";
@@ -61,7 +63,7 @@ export function homeData(
     return {
       kind: "setup",
       resume: bundle.step !== "start-day",
-      href: `/setup/${bundle.step ?? "start-day"}`,
+      href: `/setup/${flowStep((bundle.step ?? "start-day") as SetupStep)}`,
     };
   }
   // Whichever month is shown, _Tester un achat_ is on today's.

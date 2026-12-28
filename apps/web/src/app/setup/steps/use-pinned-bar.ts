@@ -1,15 +1,15 @@
 import { type RefObject, useLayoutEffect } from "react";
 
 /**
- * A bar pinned to the window's foot (setup's steps 5 and 6): the snackbars
- * show above it, so they never cover what it says. On a step shorter than the
- * window it stands at the end of the content, and moves with all that grows or
- * shrinks above it (a line that goes, the offline banner): no scroll says so.
+ * A bar pinned to the window's foot (setup's steps): the snackbars
+ * show above it, so they never cover what it says. It is measured
+ * again with all that grows or shrinks above it (a line that goes, the offline
+ * banner): no scroll says so.
  */
-export function usePinnedBar(ref: RefObject<HTMLElement | null>, on: boolean) {
+export function usePinnedBar(ref: RefObject<HTMLElement | null>) {
   useLayoutEffect(() => {
     const bar = ref.current;
-    if (!on || !bar) return;
+    if (!bar) return;
     const { style } = document.documentElement;
     const place = () =>
       style.setProperty(
@@ -32,5 +32,5 @@ export function usePinnedBar(ref: RefObject<HTMLElement | null>, on: boolean) {
       window.removeEventListener("animationend", place);
       style.removeProperty("--pinned-bar");
     };
-  }, [ref, on]);
+  }, [ref]);
 }

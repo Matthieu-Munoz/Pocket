@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { apiErrorMessage } from "@/lib/api";
 import { useLoadedState, useStoreWriter } from "@/ui/plan/local-data";
-import { Button } from "@/ui/system/button";
+import { IconButton } from "@/ui/system/icon-button";
 import { useSnackbar } from "@/ui/system/snackbar";
 import { finishLaterPatch } from "./setup-steps";
 
@@ -44,8 +44,12 @@ export function FinishLaterButton() {
 
   if (done) return null;
   return (
-    <Button variant="text" loading={busy} onClick={() => void leave()}>
-      Terminer plus tard
-    </Button>
+    <IconButton
+      icon="close"
+      label="Terminer plus tard"
+      aria-busy={busy || undefined}
+      className="size-12!"
+      onClick={() => void leave()}
+    />
   );
 }

@@ -1,6 +1,6 @@
 // Setup's messages stay above its pinned bar (brief act-gaps), in Chromium:
-// on a page shorter than the window the bar isn't at the window's foot but at
-// the end of the content, and moves with it without a scroll or a resize.
+// at the window's foot, on a page shorter than the window too, and still there
+// once what is above it grows or shrinks without a scroll or a resize.
 import type { Page } from "@playwright/test";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
@@ -29,15 +29,15 @@ beforeAll(async () => {
         const [banner, setBanner] = useState(false);
         const snackbar = useSnackbar();
         useEffect(() => snackbar.show("Ligne supprimée"), [snackbar]);
-        return h("div", { style: { minHeight: "100dvh" } },
+        return h("div", { className: "flex min-h-dvh flex-col" },
           h("div", { role: "status" }, banner ? h("p", { style: { height: 56 } }, "Pas de connexion.") : null),
-          h("main", null,
-            h("div", { className: arrives ? "pocket-arrive" : "" },
+          h("main", { className: "flex flex-1 flex-col px-4" },
+            h("div", { className: "flex flex-1 flex-col" + (arrives ? " pocket-arrive" : "") },
               h("button", { id: "remove", onClick: () => setRows(rows - 1) }, "Supprimer"),
               h("button", { id: "add", onClick: () => setRows(rows + 1) }, "Ajouter"),
               h("button", { id: "banner", onClick: () => setBanner(!banner) }, "Hors ligne"),
               Array.from({ length: rows }, (_, i) => h("div", { key: i, style: { height: 56 } }, "Ligne " + i)),
-              h(StepButtons, { step: "lines", busy: null, pinned: true, onContinue() {},
+              h(StepButtons, { busy: false, onContinue() {},
                 before: h("p", null, "Marge prévue pour un mois complet") }))));
       }
       createRoot(document.getElementById("root")).render(

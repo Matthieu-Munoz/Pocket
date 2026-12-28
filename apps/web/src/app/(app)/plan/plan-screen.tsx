@@ -4,6 +4,7 @@ import {
   type Account,
   type AccountWithBalance,
   type Cents,
+  flowStep,
   type Group,
   type Id,
   type IsoDate,
@@ -446,7 +447,7 @@ export function PlanScreen(props: PlanScreenProps) {
   };
 
   const empty = lines.length === 0;
-  const setupHref = setupStep ? `/setup/${setupStep}` : null;
+  const setupHref = setupStep ? `/setup/${flowStep(setupStep)}` : null;
   const hasDetail =
     selection !== null ||
     panel === "split" ||

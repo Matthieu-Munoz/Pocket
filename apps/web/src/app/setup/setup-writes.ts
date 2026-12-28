@@ -1,4 +1,4 @@
-// Setup's multi-command saves (steps 2 and 4), on the local store, passed in
+// Setup's multi-command saves, on the local store, passed in
 // so tests can make a command fail partway. Each save can be pressed again
 // after a failure: new rows carry an id chosen once by the client, and the
 // save first reads what the store already holds, so a retry finishes the job
@@ -16,64 +16,22 @@ import {
   type IsoDate,
   type Line,
   type LocalState,
-  newId,
   setupAccountRemoval,
 } from "@pocket/shared";
 import { createOrPatch } from "@/ui/plan/create-or-patch";
 import { LOANS_GROUP } from "@/ui/plan/group-style";
 import type { LineBody } from "@/ui/plan/line-form";
 import type { Run } from "@/ui/plan/local-data";
-import type { GroupItem } from "./setup-steps";
 
 /** The store a save writes through: its commands, and its records as they are now. */
 export type SetupStore = { run: Run; state: () => LocalState };
 
-/**
- * Gives each new group its id, once: the step keeps the result in state, so
- * pressing _Continuer_ again creates the same groups, not new ones.
- */
-export function withGroupIds(items: readonly GroupItem[]): GroupItem[] {
-  return items.map((item) =>
-    item.id === null ? { ...item, id: newId() } : item,
-  );
-}
-
-/**
- * Step 4's _Continuer_: creates, updates and removes groups to match the
- * list, against the groups the server holds now (items need their ids:
- * `withGroupIds`).
- */
-export async function saveGroupItems(
-  { run, state }: SetupStore,
-  items: readonly GroupItem[],
+/** One press's commands, in order: the first refusal stops them and is thrown. */
+export async function runAll(
+  run: Run,
+  commands: readonly CommandInput[],
 ): Promise<void> {
-  const stored = new Map(
-    state()
-      .all("group")
-      .map((g) => [g.id, g]),
-  );
-  let order = 0;
-  for (const item of items) {
-    const id = item.id;
-    if (id === null) throw new Error("Group item without an id");
-    const current = stored.get(id);
-    const { look } = item;
-    if (item.checked) {
-      const sortOrder = order++;
-      if (!current) {
-        await run({ type: "group.create", body: { id, ...look, sortOrder } });
-      } else if (
-        current.name !== look.name ||
-        current.icon !== look.icon ||
-        current.color !== look.color ||
-        current.sortOrder !== sortOrder
-      ) {
-        await run({ type: "group.patch", id, body: { ...look, sortOrder } });
-      }
-    } else if (current && item.usedBy === 0) {
-      await run({ type: "group.delete", id });
-    }
-  }
+  for (const command of commands) await run(command);
 }
 
 // ---- step 2: an account sheet ----
@@ -178,7 +136,7 @@ async function loansGroupId({ run, state }: SetupStore, id: Id): Promise<Id> {
   return group.id;
 }
 
-// ---- steps 2, 3 and 5: a row added by mistake ----
+// ---- steps 2 and 3: a row added by mistake ----
 
 /** _Supprimer_ on an account or a loan, with its bill line. The answer is its undo. */
 export async function removeAccount(
@@ -192,11 +150,8 @@ export async function removeAccount(
       "conflict",
       removal?.blocked ?? COMPTES_COPY.goneAccount,
     );
-  const all = async (commands: readonly CommandInput[]) => {
-    for (const command of commands) await run(command);
-  };
-  await all(removal.commands);
-  return () => all(removal.undo);
+  await runAll(run, removal.commands);
+  return () => runAll(run, removal.undo);
 }
 
 /** _Supprimer_ on a line: gone with its months. The answer is its undo, the same line back in its place. */
@@ -220,13 +175,4 @@ export async function removeLine(
       });
     }
   };
-}
-
-/** _Supprimer_ on a pot: archived, its money back in _Sans poche_. The answer is its undo. */
-export async function removePot(
-  { run }: SetupStore,
-  id: Id,
-): Promise<() => Promise<unknown>> {
-  await run({ type: "pot.archive", id });
-  return () => run({ type: "pot.unarchive", id });
 }

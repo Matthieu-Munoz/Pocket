@@ -114,12 +114,12 @@ export function BeginStep({
   // With only what the spending lines still plan, its own row says it.
   const help =
     step.lines.length > 0 ? C.help : planned > 0 ? null : C.nothingLeft;
-  const saving = busy !== null;
+  const saving = busy;
   const fieldId = (accountId: Id) => `${uid}-balance-${accountId}`;
 
   const now = { step, draft };
   const confirm = () =>
-    void advance("continue", async () => {
+    void advance(async () => {
       const { step, draft } = latest.current ?? now;
       const empty = missingBalance(step, draft);
       setMissing(empty);
@@ -260,12 +260,9 @@ export function BeginStep({
       {/* A Result strip pinned with the buttons: ink, `amount.display`, the
           hero it announces (audit S1). */}
       <StepButtons
-        step="already"
         busy={busy}
-        pinned
         onContinue={confirm}
         continueLabel={restart ? C.restart : C.begin}
-        backHref={restart ? "/" : undefined}
         before={
           <ResultStrip {...beginStrip(left)} kind="real" size="display" />
         }
