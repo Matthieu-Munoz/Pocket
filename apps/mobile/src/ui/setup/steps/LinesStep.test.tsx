@@ -102,8 +102,10 @@ vi.mock("../../objects/focus", () => ({
   focusOn: (view: () => { focus?: () => void } | null) =>
     setTimeout(() => view()?.focus?.()),
   // Once the sheet's window has gone.
-  focusAfterSheet: (view: () => { focus?: () => void } | null) =>
-    setTimeout(() => view()?.focus?.()),
+  focusAfterSheet: (view: () => { focus?: () => void } | null) => {
+    const timer = setTimeout(() => view()?.focus?.());
+    return () => clearTimeout(timer);
+  },
 }));
 vi.mock("../../objects/SlantedLevel", () => ({
   SlantedLevel: (p: { level: number; own?: boolean }) => {

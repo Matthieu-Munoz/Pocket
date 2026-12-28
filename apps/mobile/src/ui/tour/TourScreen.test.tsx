@@ -386,8 +386,14 @@ describe("gesture 3: note an expense", () => {
     expect(figure()).toBe("600 euros");
     expect(named(C.continue)).not.toBeNull();
     // The sheet's window has gone: only then is TalkBack asked to move.
-    await wait(1000);
+    // Until then the bar is kept from it, or its first arrow takes the focus.
+    expect(onScreen("tour-bar").importantForAccessibility).toBe(
+      "no-hide-descendants",
+    );
+    await wait(1500);
     expect(focused.at(-1)).toContain("Ta ligne raccourcit");
+    await wait(1500);
+    expect(onScreen("tour-bar").importantForAccessibility).toBe("auto");
   });
 
   it("closed and opened again, it is a new expense", async () => {
@@ -473,7 +479,7 @@ describe("gesture 4: test a purchase", () => {
     await wait(1000);
     expect(named(sheet)).toBeNull();
     expect(texts()).toContain("Tu sais avant d’acheter.");
-    await wait(1000);
+    await wait(1500);
     expect(focused.at(-1)).toContain("Tu sais avant d’acheter.");
   });
 

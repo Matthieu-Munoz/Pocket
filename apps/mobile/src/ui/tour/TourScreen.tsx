@@ -92,6 +92,8 @@ const SHUT = {
   ...springFor(motion.standard.spatialDefault),
   overshootClamping: true,
 };
+/** Longer than TalkBack takes to look at the screen under a sheet. */
+const HUSHED_MS = 4000;
 const GESTURES = [0, 1, 2, 3, 4] as const;
 const NOTHING: readonly SecondAction[] = [];
 
@@ -174,6 +176,13 @@ export function TourScreen({
   const before = useRef(sentence);
   /** A sheet did it, and is going. */
   const bySheet = useRef(false);
+  /** The bar is kept from TalkBack while a sheet goes: it lands on the words. */
+  const [hushed, setHushed] = useState(0);
+  useEffect(() => {
+    if (!hushed) return;
+    const timer = setTimeout(() => setHushed(0), HUSHED_MS);
+    return () => clearTimeout(timer);
+  }, [hushed]);
   useEffect(() => {
     if (before.current === sentence) return;
     before.current = sentence;
@@ -230,7 +239,11 @@ export function TourScreen({
       style={[styles.page, { backgroundColor: colors.surface }]}
     >
       <View style={[styles.column, { paddingTop: insets.top }]}>
-        <View style={styles.bar}>
+        <View
+          testID="tour-bar"
+          style={styles.bar}
+          importantForAccessibility={hushed ? "no-hide-descendants" : "auto"}
+        >
           {canGoBack ? (
             <IconButton
               icon="arrow_back"
@@ -408,6 +421,7 @@ export function TourScreen({
           onNote={(line, amount) => {
             setSheet(null);
             bySheet.current = true;
+            setHushed((sheets) => sheets + 1);
             act({ type: "spend", line, amount });
           }}
         />
@@ -419,6 +433,7 @@ export function TourScreen({
           onTested={() => {
             setSheet(null);
             bySheet.current = true;
+            setHushed((sheets) => sheets + 1);
             act({ type: "test" });
           }}
         />

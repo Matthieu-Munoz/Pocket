@@ -101,6 +101,14 @@ export function LinesStep() {
   );
   const bars = useRef(new Map<Id, HostInstance>());
   const picks = useRef(new Map<string, HostInstance>());
+  /** Calls off TalkBack's move to the last bar added. */
+  const toBar = useRef<(() => void) | null>(null);
+  // Another sheet opened before it, or the step left: it stays there.
+  const opened = short !== null || editing !== null || asked !== null;
+  useEffect(() => {
+    if (opened) toBar.current?.();
+  }, [opened]);
+  useEffect(() => () => toBar.current?.(), []);
   const removal = useRemoval();
 
   const setupStore = store && {
@@ -158,7 +166,7 @@ export function LinesStep() {
     if (id === null) return;
     setLanded(id);
     // The button that opened the sheet has gone: the new bar takes its place.
-    focusAfterSheet(() => bars.current.get(id));
+    toBar.current = focusAfterSheet(() => bars.current.get(id));
   };
 
   return (

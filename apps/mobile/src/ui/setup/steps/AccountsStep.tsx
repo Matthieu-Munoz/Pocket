@@ -776,10 +776,10 @@ const styles = StyleSheet.create({
   ruled: { borderTopWidth: size.hairline },
   stacked: { flexWrap: "wrap", paddingBottom: space[2] },
   name: {
-    // Said in full: a bare `flex: 1` isn't given back when `alone` goes.
+    // Its width is what changes with the text's size, not a `flexBasis`: the
+    // view keeps its first one. It doesn't shrink, or the end wouldn't wrap.
     flexGrow: 1,
-    flexShrink: 1,
-    flexBasis: 0,
+    width: 0,
     minWidth: 0,
     minHeight: size.touchTarget,
     flexDirection: "row",
@@ -787,7 +787,7 @@ const styles = StyleSheet.create({
     gap: space[3],
   },
   // The whole line: the end wraps under it.
-  alone: { flexBasis: "100%" },
+  alone: { width: "100%" },
   words: { flex: 1, minWidth: 0, paddingVertical: space["1half"] },
   meta: { ...objectTextStyle("detail"), lineHeight: lock.lineHeight.tight },
   end: {

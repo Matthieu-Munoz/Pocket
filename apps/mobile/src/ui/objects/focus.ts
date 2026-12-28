@@ -18,27 +18,31 @@ export function focusOn(
   });
 }
 
-/** TalkBack looks at the screen under a sheet a moment after it is back. */
-const LOOKED_AT_MS = 400;
+/**
+ * TalkBack looks at the screen under a sheet a moment after it is back:
+ * about 1.1 s, sometimes more.
+ */
+const LOOKED_AT_MS = 1500;
 /** The screen says it is back; in case it doesn't. */
 const NEVER_BACK_MS = 800;
 
 /**
  * The same, once a sheet has gone. It is a window of its own: when it goes,
  * TalkBack puts its focus on the screen's first control, whatever was asked
- * before.
+ * before. What it returns calls it off: another sheet opened meanwhile.
  */
 export function focusAfterSheet(
   view: () => HostInstance | null | undefined,
-): void {
-  let done = false;
+): () => void {
   const go = () => {
-    if (done) return;
-    done = true;
-    back.remove();
-    clearTimeout(never);
-    setTimeout(() => focusOn(view), LOOKED_AT_MS);
+    off();
+    timer = setTimeout(() => focusOn(view), LOOKED_AT_MS);
   };
   const back = AppState.addEventListener("focus", go);
-  const never = setTimeout(go, NEVER_BACK_MS);
+  let timer = setTimeout(go, NEVER_BACK_MS);
+  const off = () => {
+    back.remove();
+    clearTimeout(timer);
+  };
+  return off;
 }

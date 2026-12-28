@@ -38,10 +38,22 @@ it("waits for the screen to be back, then moves once", () => {
   vi.advanceTimersByTime(300);
   expect(phone.focused).toEqual([]);
   phone.back?.();
+  // TalkBack looks at the screen about 1.1 s later.
+  vi.advanceTimersByTime(1400);
   expect(phone.focused).toEqual([]);
   vi.advanceTimersByTime(5000);
   expect(phone.focused).toEqual([bar]);
   expect(phone.back).toBeNull();
+});
+
+it("called off, before the screen is back or after, it moves nothing", () => {
+  focusAfterSheet(() => bar)();
+  const off = focusAfterSheet(() => bar);
+  phone.back?.();
+  vi.advanceTimersByTime(500);
+  off();
+  vi.advanceTimersByTime(5000);
+  expect(phone.focused).toEqual([]);
 });
 
 it("moves all the same if the screen never says so", () => {

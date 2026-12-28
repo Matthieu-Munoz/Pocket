@@ -732,7 +732,10 @@ describe("the rows", () => {
     for (const scale of [Math.fround(1.3), 2]) {
       const tree = draw(scale);
       expect(rowOf(tree, "Livret A").style.flexWrap).toBe("wrap");
-      expect(button(tree, "Livret A").style.flexBasis).toBe("100%");
+      // Its width, not a basis, and no shrinking: the balance has to wrap.
+      const name = button(tree, "Livret A").style;
+      expect(name.width).toBe("100%");
+      expect(name.flexShrink).toBeUndefined();
       expect(tree.text("Livret A").props.numberOfLines).toBeUndefined();
     }
   });

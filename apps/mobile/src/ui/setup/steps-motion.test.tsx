@@ -67,7 +67,10 @@ vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("@/data/local-store", () => ({ useLocalStore: () => null }));
 vi.mock("../objects/focus", () => ({
   focusOn: (view: () => unknown) => seen.focused.push(view),
-  focusAfterSheet: (view: () => unknown) => seen.focused.push(view),
+  focusAfterSheet: (view: () => unknown) => {
+    seen.focused.push(view);
+    return () => {};
+  },
 }));
 vi.mock("../plan/pocket-store", () => ({ localApi: {} }));
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
