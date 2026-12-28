@@ -1,6 +1,6 @@
 // _Réglages_' body in each state (settings.md § Android layout, § States,
 // § Accessibility; Phase 6 plan, Task MS1).
-import type { Id } from "@pocket/shared";
+import { DISCOVER_COPY, type Id } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { device, type HostNode, render, type Tree } from "@/test/native-host";
@@ -139,6 +139,7 @@ function show(over: Partial<Props> = {}): Tree {
     onStartDay: () => {},
     onDefaultAccount: () => {},
     onExport: () => {},
+    onDiscover: () => {},
     ...over,
   };
   return render(<SettingsContent {...props} />);
@@ -183,6 +184,20 @@ const texts = (tree: Tree) =>
 
 afterEach(() => {
   device.fontScale = 1;
+});
+
+it("Découvrir Pocket is a row of its own, before the version", () => {
+  const onDiscover = vi.fn();
+  const tree = show({ onDiscover });
+  const row = byTestId(tree, "settings-discover");
+  expect(row.props.accessibilityLabel).toBe(
+    `${DISCOVER_COPY.title}, ${DISCOVER_COPY.rowDetail}`,
+  );
+  (row.props.onPress as () => void)();
+  expect(onDiscover).toHaveBeenCalledTimes(1);
+  const at = (id: string) => tree.nodes.indexOf(byTestId(tree, id));
+  expect(at("security-section")).toBeLessThan(at("settings-discover"));
+  expect(at("settings-discover")).toBeLessThan(at("version-row"));
 });
 
 // SY-09: signed in, the page is one press away, as on the web.

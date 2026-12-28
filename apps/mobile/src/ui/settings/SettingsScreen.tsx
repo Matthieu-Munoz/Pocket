@@ -4,11 +4,17 @@
 // section, in place), _Synchronisation_ (keys-ux's; sync off, device-safety's
 // backup tools), _Sécurité_ (device-safety's app lock), _Mes données_ (the
 // two exports, built from the local store, and the line saying the file is
-// readable by anyone), the version row in a block of its own, and
+// readable by anyone), _Découvrir Pocket_ and the version row, each in a
+// block of its own, and
 // the footer: _Confidentialité_, then the last sync. Back goes to Home.
 // The sections arrive one after the other once the store is open; what the
 // first sync still has to bring keeps its room, so nothing below it moves.
-import { FIRST_MONTH_COPY, type Id, type IsoDate } from "@pocket/shared";
+import {
+  DISCOVER_COPY,
+  FIRST_MONTH_COPY,
+  type Id,
+  type IsoDate,
+} from "@pocket/shared";
 import { space } from "@pocket/tokens";
 import { router } from "expo-router";
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -83,6 +89,8 @@ export type SettingsContentProps = {
   onStartDay: () => void;
   onDefaultAccount: (id: Id) => void;
   onExport: (kind: ExportKind) => void;
+  /** _Découvrir Pocket_: the tour again, and every feature. */
+  onDiscover: () => void;
   /** The notifications lane's _Rappels_ (a slot, so tests give their own). */
   reminders?: ReactNode;
   /** apk-update's version row (a slot, so tests give their own). */
@@ -109,6 +117,7 @@ export function SettingsContent({
   onStartDay,
   onDefaultAccount,
   onExport,
+  onDiscover,
   reminders = <RemindersSection />,
   version = <VersionRow />,
   account,
@@ -196,7 +205,17 @@ export function SettingsContent({
         </Reveal>
       </Arrive>
       {account}
-      <Arrive index={6} style={styles.footer}>
+      <Arrive index={6}>
+        <SettingsBlock>
+          <SettingsRow
+            label={DISCOVER_COPY.title}
+            value={DISCOVER_COPY.rowDetail}
+            onPress={onDiscover}
+            testID="settings-discover"
+          />
+        </SettingsBlock>
+      </Arrive>
+      <Arrive index={7} style={styles.footer}>
         <SettingsBlock>
           <View style={styles.version}>{version}</View>
         </SettingsBlock>
@@ -309,6 +328,7 @@ export function SettingsScreen() {
                 write(() => writes.patchSettings({ defaultAccountId: id }))
               }
               onExport={(kind) => exportState.start(kind)}
+              onDiscover={() => router.navigate("/decouvrir")}
               account={<AccountSection question={question} />}
             />
           )}
