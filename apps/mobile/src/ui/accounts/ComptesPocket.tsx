@@ -1,12 +1,17 @@
 import {
   type ComptesView,
   COMPTES_COPY as copy,
+  type DiscoverySlip,
+  discoveryUnderstood,
   type SlipView,
   stackSlips,
 } from "@pocket/shared";
 import { corner, size, space } from "@pocket/tokens";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type HostInstance, StyleSheet, Text, View } from "react-native";
+import { useSlipSheet } from "../discover/slip-sheet";
+import { putAway, triedNow } from "../discover/tried";
+import { useDiscoverySlip } from "../discover/use-discovery-slip";
 import { textStyle } from "../fonts";
 import { Pocket } from "../objects/Pocket";
 import { PocketAccountRows } from "../objects/PocketAccountRows";
@@ -20,9 +25,13 @@ import { useTheme } from "../theme";
 import { AccountDayReader, type ReaderRef } from "./AccountDayReader";
 import { usePendingTransfer } from "./account-sheet-save";
 import type { ListPocketProps } from "./ComptesList";
-import { openAccount } from "./routes";
+import { openAccount, openNewPot } from "./routes";
 
-type Slip = ComptesView["slips"]["all"][number];
+/** What waits, then a discovery slip. */
+type Slip = ComptesView["slips"]["all"][number] | DiscoverySlip;
+
+/** Its detail is a sentence (Découverte, locked). */
+const tall = (slip: SlipView) => slip.key === "discovery";
 
 export function ComptesPocket({
   view,
@@ -37,7 +46,22 @@ export function ComptesPocket({
   );
   const pending = usePendingTransfer();
   const { lead, others, conclusion, total } = view.everyday;
-  const { all } = view.slips;
+  const discovery = useDiscoverySlip({
+    screen: "accounts",
+    waiting: view.slips.all,
+    // No curve to run a finger along: nothing to teach.
+    unable: view.line ? null : "day",
+  });
+  const review = useSlipSheet();
+  const all = useMemo<Slip[]>(
+    () => (discovery ? [...view.slips.all, discovery] : view.slips.all),
+    [view.slips.all, discovery],
+  );
+  // One the list names that has nothing more to say comes to the front; the
+  // next request from outside takes its place.
+  const [raised, raise] = useState<{ id: string } | null>(null);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new request, whatever it is
+  useEffect(() => raise(null), [request]);
   useEffect(() => {
     if (!all.length) setFromList(null);
   }, [all.length]);
@@ -60,12 +84,25 @@ export function ComptesPocket({
     if (pending.isBusy()) return;
     const slip = resolve(shown);
     if (!slip) return;
+    if (slip.key === "discovery") {
+      if (slip.more) return review.more(slip);
+      return raise({ id: slip.id });
+    }
     if (slip.key === "low") openAccount(slip.accountId);
     else return onSheet({ kind: "pending", id: slip.action.id });
   }
   function submit(shown: SlipView, choice: "done" | "ignore") {
     const slip = resolve(shown);
     if (!slip || pending.isBusy()) return false;
+    if (slip.key === "discovery") {
+      if (discoveryUnderstood(slip.action.slip)) {
+        putAway(slip.action.slip);
+        return true;
+      }
+      // It leaves once there is a pot.
+      openNewPot();
+      return false;
+    }
     if (slip.key === "low") {
       if (slip.action.kind === "transfer")
         onSheet({ kind: "transfer", draft: slip.action });
@@ -85,7 +122,9 @@ export function ComptesPocket({
     <SlipStack
       slips={stack}
       figure={figure}
-      request={request}
+      request={raised ?? request}
+      tall={tall}
+      gesture={triedNow}
       asks={(slip) => slip.key === "low"}
       failure={
         error && failed
@@ -151,6 +190,7 @@ export function ComptesPocket({
           onClose={() => setFromList(null)}
         />
       )}
+      {review.sheet}
     </>
   );
 }

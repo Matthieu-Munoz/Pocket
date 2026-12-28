@@ -6,6 +6,7 @@ import {
   type LineType,
   type MonthKey,
   monthSwitcherText,
+  type PlanBoard,
   planBoard,
   planPocket,
 } from "@pocket/shared";
@@ -23,6 +24,7 @@ import { HomeHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
+import { DiscoveryMouth } from "../discover/DiscoveryMouth";
 import { resumeTarget, setupStateOf } from "../setup/route";
 import { SETUP_PHASE_STEPS } from "../setup/steps";
 import { useSharedMonth } from "../shared-month";
@@ -42,7 +44,7 @@ import { PLAN_COPY, PLAN_SCREENS_COPY as PS } from "./copy";
 import { useGroupActions } from "./GroupActions";
 import { groupBands, movable } from "./group-order";
 import { planMonth } from "./month-axis";
-import { Board } from "./PlanBoard";
+import { Board, openLine } from "./PlanBoard";
 import { PlanSkeleton } from "./PlanSkeleton";
 import {
   buildPlanContext,
@@ -64,6 +66,18 @@ function newLine(group?: string, kind?: LineType) {
   });
 }
 const openGroupOrder = () => router.push("/plan/groups");
+
+/**
+ * What the discovery slip's _Voir_ opens: the first spending line whose amount
+ * can differ for one month, where its editor asks (_[Mois] seulement_).
+ */
+const changeable = (board: PlanBoard) =>
+  board.sections
+    .filter((section) => section.kind === "spending")
+    .flatMap((section) => section.clusters.flatMap((c) => c.rows))
+    .find(
+      ({ line }) => line.frequency === "monthly" || line.frequency === "weekly",
+    )?.line;
 
 export function PlanScreen({ position }: { position?: PlanPosition }) {
   const { state } = usePlan();
@@ -230,6 +244,7 @@ function PlanContent({
     board: display,
   });
 
+  const example = display ? changeable(display) : undefined;
   const note = monthSwitcherText(
     month,
     today,
@@ -266,6 +281,15 @@ function PlanContent({
                 pots={input?.pots}
                 scroll={scroll.ref}
                 choose={setMonth}
+                discovery={(figure) => (
+                  <DiscoveryMouth
+                    screen="plan"
+                    // A month that is over keeps its amounts.
+                    off={!example || month < bounds.current}
+                    onOpen={() => example && openLine(example.id)}
+                    figure={figure}
+                  />
+                )}
                 add={(kind) => newLine(undefined, kind)}
                 menu={(g, line) =>
                   line ? lineActions.menu(line) : groupMenu(g)

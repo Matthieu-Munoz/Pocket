@@ -8,14 +8,22 @@ import {
   spokenMoney,
 } from "@pocket/shared";
 import { corner, lock, motion, size, space, type } from "@pocket/tokens";
-import { type ReactNode, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import {
+  type ReactNode,
+  type RefObject,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { type HostInstance, StyleSheet, Text, View } from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withSpring,
   withTiming,
 } from "react-native-reanimated";
+import { type DiscoveryPlace, DiscoverySeat } from "../discover/DiscoverySeat";
+import { keepTried } from "../discover/tried";
 import { amountFamily, textStyle } from "../fonts";
 import { fadeFor, timingFor } from "../motion";
 import { MouthSlip } from "../objects/MouthSlip";
@@ -52,6 +60,8 @@ type Props = {
    * line: "keep their weekly progress"): _Cette semaine : 22,00 € sur 35 €_.
    */
   week?: HeaderProgress | null;
+  /** The discovery slip's place, while the mouth has nothing to do in it. */
+  discovery?: DiscoveryPlace;
 };
 /** A part's new share of the bar (`activity.pocket.filter`). */
 const SHARE = timingFor(motion.budget.plan);
@@ -158,7 +168,10 @@ function Segment({
           spokenMoney(part.amount),
           part.share,
         )}
-        onPress={() => onFilter(selected ? null : part.key)}
+        onPress={() => {
+          if (!selected) keepTried("colour");
+          onFilter(selected ? null : part.key);
+        }}
         style={styles.center}
       >
         {/* Paint the cut edge on first render, even when the pager remounts. */}
@@ -216,7 +229,9 @@ function Spending({
   animate,
   tall,
   week,
+  figure,
 }: Pick<Props, "board" | "filter" | "onFilter" | "week"> & {
+  figure: RefObject<HostInstance | null>;
   value: number;
   animate: string | null;
   /** Two pages: the page keeps the pocket's height. */
@@ -235,6 +250,7 @@ function Spending({
     >
       <View style={styles.row}>
         <View
+          ref={figure}
           style={styles.flex}
           accessible
           accessibilityLiveRegion="polite"
@@ -375,8 +391,10 @@ export function ActivityPocketView({
   ctx,
   compare,
   week = null,
+  discovery,
 }: Props) {
   const { pocket } = useTheme();
+  const figure = useRef<HostInstance | null>(null);
   // Kept across the one-page / two-page change. Only a local filter or query
   // counts: a background change lands quietly.
   const query = JSON.stringify([search, filter]);
@@ -389,7 +407,7 @@ export function ActivityPocketView({
       name: C.spentThisMonth,
       content: (
         <Spending
-          {...{ board, filter, onFilter, value, animate, tall, week }}
+          {...{ board, filter, onFilter, value, animate, tall, week, figure }}
         />
       ),
     },
@@ -432,7 +450,14 @@ export function ActivityPocketView({
       <Pocket
         pages={pages}
         month={month}
-        slips={<MouthSlip scope="duplicate">{slip}</MouthSlip>}
+        slips={
+          <>
+            <MouthSlip scope="duplicate">{slip}</MouthSlip>
+            <DiscoverySeat busy={Boolean(slip)}>
+              {discovery?.(figure)}
+            </DiscoverySeat>
+          </>
+        }
       />
     </View>
   );

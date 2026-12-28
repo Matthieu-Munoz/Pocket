@@ -15,6 +15,8 @@ const at = vi.hoisted(() => ({
   arrival: [] as unknown[],
   axis: {} as Record<string, unknown>,
   board: {} as Record<string, unknown>,
+  slip: {} as Record<string, unknown>,
+  opened: vi.fn(),
 }));
 vi.mock("react-native", () =>
   import("@/test/native-host").then((m) => m.reactNative),
@@ -72,11 +74,18 @@ vi.mock("./GroupActions", () => ({
   openGroup() {},
   useGroupActions: () => ({ dialog: null, groupMenu: () => [] }),
 }));
+vi.mock("../discover/DiscoveryMouth", () => ({
+  DiscoveryMouth: (p: Props) => {
+    at.slip = p;
+    return null;
+  },
+}));
 vi.mock("./PlanBoard", () => ({
   Board: (p: Props) => {
     at.board = p;
-    return null;
+    return (p.discovery as (figure: unknown) => ReactNode)({ current: null });
   },
+  openLine: at.opened,
 }));
 vi.mock("../pocket/MoveSheet", () => ({ MoveSheetHost: nothing }));
 vi.mock("./useOnline", () => ({ writeErrorMessage: String }));
@@ -121,6 +130,20 @@ it("a month goes through the shared axis, by the way time goes", async () => {
   await live(() => sharedMonth.set(JAN));
   expect(at.axis.at).toBe(JAN);
   expect(at.board).toMatchObject({ month: JAN, own: false, saved: null });
+  await root.unmount();
+  sharedMonth.set(null);
+});
+
+it("the discovery slip opens a line whose amount can differ for a month, and leaves a month that is over", async () => {
+  const root = await mount(<PlanScreen position={{ current: null }} />);
+  expect(at.slip).toMatchObject({ screen: "plan", off: false });
+  (at.slip.onOpen as () => void)();
+  const id = at.opened.mock.calls[0]?.[0];
+  const line = at.world?.store.state.get("line", id);
+  expect(line?.kind).toBe("spending");
+  expect(["monthly", "weekly"]).toContain(line?.frequency);
+  await live(() => sharedMonth.set("2026-11" as MonthKey));
+  expect(at.slip.off).toBe(true);
   await root.unmount();
   sharedMonth.set(null);
 });

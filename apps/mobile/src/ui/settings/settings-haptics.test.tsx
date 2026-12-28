@@ -4,8 +4,10 @@
 import { type ReactNode, useState } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { type Live, live, mount } from "@/test/live-render";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 
 const world = vi.hoisted(() => ({
+  exported: "cancelled",
   question: null as [string | null, (next: string) => void] | null,
   felt: [] as string[],
   loading: false,
@@ -19,7 +21,10 @@ vi.mock("react-native", () =>
 );
 vi.mock("expo-router", () => ({ router: {} }));
 vi.mock("@/data/api", () => ({ API_URL: "" }));
-vi.mock("@/data/export-device", () => ({}));
+vi.mock("@/data/export-device", () => ({
+  pickExportFolder: () => {},
+  saveExport: () => {},
+}));
 vi.mock("@/data/local-store", () => ({
   useLocalStore: () => null,
   useRelaySync: () => ({ lastSyncedAt: null }),
@@ -75,6 +80,10 @@ vi.mock("../theme", async () => {
   return { useTheme: () => themeFor("light") };
 });
 vi.mock("./open-export", () => ({}));
+vi.mock("./export-flow", async (real) => ({
+  ...(await real<typeof import("./export-flow")>()),
+  runExport: async () => ({ kind: world.exported, saved: {}, mimeType: "" }),
+}));
 vi.mock("./SettingsBlock", () => ({
   SettingsBlock: (p: { children: ReactNode }) => p.children,
   SettingsSection: (p: { children: ReactNode }) => p.children,
@@ -170,4 +179,14 @@ it("what the account section asks is still asked once the sections are back", as
   world.loading = false;
   await root.rerender(<SettingsScreen />);
   expect(world.question).toMatchObject({ 0: "sign out" });
+});
+
+it("an export is tried once its file is saved, not when its folder is given up", async () => {
+  changeDiscovery((r) => ({ ...r, tried: [] }));
+  world.exported = "cancelled";
+  await call("settings-export-json");
+  expect(readDiscovery().tried).toEqual([]);
+  world.exported = "saved";
+  await call("settings-export-json");
+  expect(readDiscovery().tried).toEqual(["export"]);
 });

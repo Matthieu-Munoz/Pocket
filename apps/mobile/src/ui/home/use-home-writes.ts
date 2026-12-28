@@ -24,6 +24,7 @@ import { useMemo, useRef } from "react";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
 import { pendingItem } from "../accounts/comptes-model";
+import { keepMonthChanged } from "../discover/tried";
 import { rulesOrDefault } from "../plan/plan-data";
 import type { SheetMove } from "../pocket/MoveSheet";
 import type { ValidateResult } from "../pocket/ValidateSheet";
@@ -131,6 +132,7 @@ export function useHomeWrites(data: LocalData) {
             ...at,
             body: { amount },
           });
+          keepMonthChanged(amount);
           say(COMPTES_COPY.potEdited, () =>
             writes.undoMove([{ ...at, amount: before?.amount ?? null }]),
           );

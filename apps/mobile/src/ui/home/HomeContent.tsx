@@ -7,7 +7,6 @@ import {
   type BarView,
   type HomeMonthKind,
   type HomeObjects,
-  type HomeSlip,
   type Id,
   type MonthKey,
   OBJECTS_COPY,
@@ -20,6 +19,7 @@ import {
 import { corner, lock, objectType, size, space } from "@pocket/tokens";
 import { type ReactNode, useMemo, useRef } from "react";
 import { type HostInstance, StyleSheet, Text, View } from "react-native";
+import { triedNow } from "../discover/tried";
 import { amountFamily, pencilTextStyle, textStyle } from "../fonts";
 import {
   AccountPath,
@@ -33,6 +33,7 @@ import {
   SpendingBars,
   Tickets,
 } from "../objects";
+import type { WaitingSlip } from "../objects/SlipDetail";
 import { usePocketInk } from "../objects/tone";
 import { widenSeparators } from "../pocket/MoneyText";
 import { useSplashTarget, type ViewInstance } from "../splash/target";
@@ -46,9 +47,10 @@ import { withOpacity } from "../theme-map";
 
 export type HomeActions = {
   /** Does what the slip's button says; resolved as `SlipStack`'s `onAct`. */
-  onSlip: (slip: HomeSlip) => Promise<boolean>;
-  onSlipChoice: (slip: HomeSlip, choice: SlipChoice) => Promise<boolean>;
-  onSlipMore: (slip: HomeSlip) => void;
+  onSlip: (slip: WaitingSlip) => Promise<boolean>;
+  onSlipChoice: (slip: WaitingSlip, choice: SlipChoice) => Promise<boolean>;
+  /** A discovery slip's sheet answers the stack once it has left. */
+  onSlipMore: (slip: WaitingSlip) => undefined | Promise<"ignore" | false>;
   onAllSlips: () => void;
   onFigure: () => void;
   /** _Modifié après clôture_: what changed since. */
@@ -69,9 +71,12 @@ export type HomeActions = {
 
 /** A slip whose button opens a sheet, which shows the progress itself. */
 const asks = (slip: SlipView) => {
-  const { kind } = (slip as HomeSlip).action;
+  const { kind } = (slip as WaitingSlip).action;
   return kind === "validate" || kind === "cover";
 };
+
+/** Its detail is a sentence (Découverte, locked). */
+const tall = (slip: SlipView) => slip.key === "discovery";
 
 const POCKET_MONTH = {
   current: "current",
@@ -91,7 +96,7 @@ export function HomeContent({
   kind: HomeMonthKind;
   month: MonthKey;
   objects: HomeObjects;
-  slips: Slips<HomeSlip>;
+  slips: Slips<WaitingSlip>;
   writeKey: string;
   actions: HomeActions;
 }) {
@@ -167,12 +172,14 @@ export function HomeContent({
           slips={
             <SlipStack
               slips={slips}
-              onAct={(slip) => actions.onSlip(slip as HomeSlip)}
+              onAct={(slip) => actions.onSlip(slip as WaitingSlip)}
               onChoice={(slip, choice) =>
-                actions.onSlipChoice(slip as HomeSlip, choice)
+                actions.onSlipChoice(slip as WaitingSlip, choice)
               }
               asks={asks}
-              onMore={(slip) => actions.onSlipMore(slip as HomeSlip)}
+              tall={tall}
+              gesture={triedNow}
+              onMore={(slip) => actions.onSlipMore(slip as WaitingSlip)}
               onAll={actions.onAllSlips}
               figure={figureButton}
             />

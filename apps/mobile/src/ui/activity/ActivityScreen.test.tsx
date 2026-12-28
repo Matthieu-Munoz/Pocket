@@ -11,6 +11,8 @@ type Pocket = {
   onFilter: (f: string | null) => void;
   filter: string | null;
   month: string;
+  board: { segments: { group: unknown }[] };
+  discovery?: (figure: { current: null }) => ReactNode;
 };
 const seen = vi.hoisted(() => ({
   world: null as WorldStore | null,
@@ -25,6 +27,7 @@ const seen = vi.hoisted(() => ({
   actions: null as ReactElement<{ onPress: () => void }> | null,
   back: null as (() => void) | null,
   onMonth: null as ((m: string) => void) | null,
+  slip: null as Record<string, unknown> | null,
 }));
 vi.mock("@/data/local-store/device", () => ({
   localController: () => {
@@ -122,6 +125,12 @@ vi.mock("./DayHeader", () => ({
   YearHeader: () => null,
 }));
 vi.mock("./routes", () => ({ openTransaction: () => {} }));
+vi.mock("../discover/DiscoveryMouth", () => ({
+  DiscoveryMouth: (p: Record<string, unknown>) => {
+    seen.slip = p;
+    return null;
+  },
+}));
 vi.mock("./ActivityPocketView", async () => {
   const { useState } = await import("react");
   return {
@@ -131,7 +140,7 @@ vi.mock("./ActivityPocketView", async () => {
         return null;
       });
       seen.pocket = p;
-      return null;
+      return p.discovery?.({ current: null }) ?? null;
     },
   };
 });
@@ -189,6 +198,20 @@ it("another month keeps the filter, and Back clears it before it leaves", async 
   await live(() => seen.onMonth?.("2026-12"));
   await settled();
   expect(seen.pocket?.filter).toBeNull();
+  await root.unmount();
+});
+
+it("the discovery slip knows how many colours the pocket has, none once it is filtered", async () => {
+  const root = await mount(<ActivityScreen />);
+  expect(seen.slip?.screen).toBe("activity");
+  const lines = seen.pocket?.board.segments.filter((s) => s.group) ?? [];
+  expect(lines.length).toBeGreaterThanOrEqual(2);
+  // _Hors plan_, there too, isn't one.
+  expect(seen.pocket?.board.segments.length).toBeGreaterThan(lines.length);
+  expect(seen.slip?.colours).toBe(lines.length);
+  await live(() => seen.pocket?.onFilter("unplanned"));
+  await settled();
+  expect(seen.slip?.colours).toBe(0);
   await root.unmount();
 });
 

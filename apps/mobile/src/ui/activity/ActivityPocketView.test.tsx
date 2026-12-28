@@ -6,6 +6,7 @@ import type { ActivityPocket } from "@pocket/shared";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@/test/native-host";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 
 const seen = vi.hoisted(() => ({ figures: [] as { cents: number }[] }));
 vi.mock("react-native", () =>
@@ -228,5 +229,34 @@ describe("ActivityPocketView", () => {
         (n) => n.style.backgroundColor === fill && n.style.transform,
       ),
     ).toBe(true);
+  });
+});
+
+describe("the discovery slip", () => {
+  const view = (over: object = {}) =>
+    render(
+      <ActivityPocketView
+        board={board({ segments: [segment] })}
+        month="current"
+        filter={null}
+        onFilter={() => {}}
+        ctx={{ today: "2026-12-10" } as never}
+        {...over}
+      />,
+    );
+  const colour = (tree: ReturnType<typeof view>) => {
+    const part = tree.nodes.find((n) =>
+      String(n.props.accessibilityLabel ?? "").startsWith("Courses"),
+    );
+    if (!part) throw new Error("no part");
+    (part.props.onPress as () => void)();
+  };
+
+  it("knows a colour was touched, not that one was let go of", () => {
+    changeDiscovery((r) => ({ ...r, tried: [] }));
+    colour(view({ filter: segment.key }));
+    expect(readDiscovery().tried).toEqual([]);
+    colour(view());
+    expect(readDiscovery().tried).toEqual(["colour"]);
   });
 });

@@ -319,7 +319,10 @@ export function MonthStripHeader({
   );
 }
 
-/** Comptes: the title, and _Soldes au 10 déc._ with the sync segment. */
+/**
+ * Comptes: the title, and _Soldes au 10 déc._ with the sync segment. Home
+ * before setup: the month, and its dates once they are known.
+ */
 export function TitleHeader({
   title,
   subtitle,
@@ -327,7 +330,7 @@ export function TitleHeader({
   actions,
 }: {
   title: string;
-  subtitle: string;
+  subtitle: string | null;
   sync?: LocalData | null;
   actions?: ReactNode;
 }) {
@@ -352,14 +355,20 @@ export function TitleHeader({
         >
           {title}
         </Text>
-        <View
-          accessible
-          accessibilityLabel={
-            status.view ? `${subtitle}, ${status.view.text}` : subtitle
-          }
-        >
-          <RangeLine range={subtitle} sync={status.view} onSync={status.open} />
-        </View>
+        {subtitle === null ? null : (
+          <View
+            accessible
+            accessibilityLabel={
+              status.view ? `${subtitle}, ${status.view.text}` : subtitle
+            }
+          >
+            <RangeLine
+              range={subtitle}
+              sync={status.view}
+              onSync={status.open}
+            />
+          </View>
+        )}
       </View>
       {actions ? (
         <View style={[styles.actions, styles.titleActions]}>{actions}</View>

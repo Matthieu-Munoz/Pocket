@@ -15,6 +15,7 @@ import { logAutomaticForTest, TestStore } from "@pocket/shared/views/testing";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 
 type Props = Record<string, unknown> & { children?: ReactNode };
 const seen = vi.hoisted(() => ({
@@ -48,6 +49,7 @@ vi.mock("../accounts/routes", () => ({
   loanRoute: (id: string) => ({ pathname: "/accounts", params: { loan: id } }),
 }));
 vi.mock("../home/store-data", () => ({ useTodayStore: () => ({}) }));
+vi.mock("../discover/DiscoveryMouth", () => ({ DiscoveryMouth: () => null }));
 vi.mock("../objects/Unfold", () => ({
   Unfold: ({ open, children }: Props) => (open ? children : null),
 }));
@@ -228,5 +230,18 @@ it("goes for a savings account with what was typed, and takes it back", async ()
   // Without an account, Terminé saves nothing.
   await live(() => (seen.name.onSubmit as () => void)());
   expect(seen.save).not.toHaveBeenCalled();
+  await root.unmount();
+});
+
+it("a project is tried once its price has an answer", async () => {
+  changeDiscovery((r) => ({ ...r, tried: [] }));
+  const empty = await mount(project({ draft: null }));
+  expect(readDiscovery().tried).toEqual([]);
+  await empty.unmount();
+  const spread = await mount(project({ spread: true }));
+  expect(readDiscovery().tried).toEqual([]);
+  await spread.unmount();
+  const root = await mount(project());
+  expect(readDiscovery().tried).toEqual(["project"]);
   await root.unmount();
 });

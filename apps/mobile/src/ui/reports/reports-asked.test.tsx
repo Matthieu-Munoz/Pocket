@@ -40,6 +40,7 @@ vi.mock("../home/store-data", () => ({
     failed: false,
   }),
 }));
+vi.mock("../discover/DiscoveryMouth", () => ({ DiscoveryMouth: () => null }));
 vi.mock("../home/line-routes", () => ({ openOperations: vi.fn() }));
 vi.mock("../theme", async () => {
   const { themeFor } = await import("../theme-map");

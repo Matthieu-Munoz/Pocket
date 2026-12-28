@@ -37,6 +37,7 @@ import Animated, {
   withTiming,
 } from "react-native-reanimated";
 import { aheadOrigin } from "../ahead/open-month";
+import { type DiscoveryPlace, DiscoverySeat } from "../discover/DiscoverySeat";
 import { textStyle } from "../fonts";
 import { timingFor } from "../motion";
 import { MouthSlip } from "../objects/MouthSlip";
@@ -88,7 +89,7 @@ type Pots = readonly { id: string; icon: string }[];
  * A line's editor, on the month Plan shows unless `month` names another:
  * that one goes in the address, so Back finds Plan as it was left.
  */
-function openLine(
+export function openLine(
   id: string,
   { proposed, month }: { proposed?: number; month?: MonthKey } = {},
 ) {
@@ -109,15 +110,18 @@ function Margin({
   color,
   saved,
   saves,
+  figure,
 }: {
   amount: number;
   color: string;
   saved: Saved;
   saves: number;
+  figure: RefObject<HostInstance | null>;
 }) {
   const shown = useCount(amount, saved, saved !== null);
   return (
     <View
+      ref={figure}
       accessible
       accessibilityLabel={`${amount < 0 ? PLAN_COPY.short : PLAN_COPY.margin}, ${spokenMoney(Math.abs(amount), { centsMode: "always" })}`}
     >
@@ -148,6 +152,7 @@ function Overview({
   jump,
   go,
   cover,
+  discovery,
 }: {
   board: PlanBoard;
   month: MonthKey;
@@ -158,8 +163,10 @@ function Overview({
   jump: (kind: LineKind) => void;
   go: (month: MonthKey) => void;
   cover: () => void;
+  discovery?: DiscoveryPlace;
 }) {
   const { pocket } = useTheme();
+  const figure = useRef<HostInstance | null>(null);
   const {
     short,
     pocket: { marker, margin, slices },
@@ -212,9 +219,14 @@ function Overview({
     <Pocket
       month={future ? "future" : month === current ? "current" : "past"}
       slips={
-        <MouthSlip scope={month} own={own}>
-          {slip}
-        </MouthSlip>
+        <>
+          <MouthSlip scope={month} own={own}>
+            {slip}
+          </MouthSlip>
+          <DiscoverySeat busy={Boolean(slip)}>
+            {discovery?.(figure)}
+          </DiscoverySeat>
+        </>
       }
       pages={[
         {
@@ -227,6 +239,7 @@ function Overview({
                 color={color}
                 saved={saved}
                 saves={saves}
+                figure={figure}
               />
               {board.pocket.opening !== 0 ? (
                 <MoneyInText style={[textStyle("bodyMedium"), { color }]}>
@@ -728,6 +741,7 @@ export function Board({
   add,
   menu,
   pots,
+  discovery,
   children,
 }: {
   board: PlanBoard;
@@ -746,6 +760,7 @@ export function Board({
   add: (kind: LineKind) => void;
   menu: Menu;
   pots?: Pots;
+  discovery?: DiscoveryPlace;
   children?: ReactNode;
 }) {
   const { pocket } = useTheme();
@@ -810,6 +825,7 @@ export function Board({
           jump={jump}
           go={go}
           cover={() => setCover(true)}
+          discovery={discovery}
         />
       </Arrive>
       {bands.map((section, band) => {

@@ -7,25 +7,16 @@ import {
   type IsoDate,
   type SlipFacts,
   slipsView,
-  TIPS,
   type Tip,
 } from "@pocket/shared";
-import Storage from "expo-sqlite/kv-store";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useRelaySync } from "@/data/local-store";
 import { useWordsToNote } from "@/keys";
 import { useSessionExpired } from "../account/useSessionExpired";
+import { seeTips, useTipsSeen } from "../discover/device-record";
 import { sessionSet, useSessionSet } from "../session-store";
 import { relayFailed } from "./relay-status";
 import { useRestartOffer } from "./restart-offer";
-
-/** Remembered on this phone for good, beside the store and never synced. */
-const TIPS_KEY = "pocket.tips.seen";
-
-export function tipsSeen(): Tip[] {
-  const kept = Storage.getItemSync(TIPS_KEY)?.split(",") ?? [];
-  return TIPS.filter((tip) => kept.includes(tip));
-}
 
 /** The slips put off with _Plus tard_, until the next launch. */
 export const putOff = sessionSet<string>();
@@ -35,7 +26,7 @@ export function useSlips(facts: SlipFacts, today: IsoDate) {
   const unsent = relayFailed(useRelaySync());
   const expired = useSessionExpired();
   const offer = useRestartOffer(today);
-  const [seen, setSeen] = useState(tipsSeen);
+  const seen = useTipsSeen();
   const later = useSessionSet(putOff);
   const restart = facts.restart && offer.home;
   const slips = useMemo(
@@ -50,11 +41,7 @@ export function useSlips(facts: SlipFacts, today: IsoDate) {
       }),
     [facts, restart, words, unsent, expired, seen, later],
   );
-  const see = useCallback((tip: Tip) => {
-    const next = [...new Set([...tipsSeen(), tip])];
-    Storage.setItemSync(TIPS_KEY, next.join(","));
-    setSeen(next);
-  }, []);
+  const see = useCallback((tip: Tip) => seeTips([tip]), []);
   return {
     slips,
     /** _Compris_. */

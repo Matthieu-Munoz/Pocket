@@ -2,6 +2,9 @@ import {
   type ComptesView,
   comptesRead,
   COMPTES_COPY as copy,
+  DISCOVERY_EMPTY,
+  type DiscoverySlip,
+  discoverySlip,
   type Id,
   stackSlips,
 } from "@pocket/shared";
@@ -11,9 +14,10 @@ import {
 } from "@pocket/shared/fixtures/example-world";
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
 import { device, render } from "@/test/native-host";
+import { readDiscovery } from "../discover/device-record";
 import {
   choose,
   drawn,
@@ -30,6 +34,10 @@ const ui = vi.hoisted(() => ({
   sheet: vi.fn(),
   submit: vi.fn(),
   retry: vi.fn(),
+  newPot: vi.fn(),
+  /** What `useDiscoverySlip` answers, and what it was asked. */
+  slip: null as DiscoverySlip | null,
+  asked: {} as Record<string, unknown>,
   failure: null as {
     id: Id;
     action: "done" | "ignore";
@@ -105,7 +113,16 @@ vi.mock("./account-sheet-save", () => ({
     isBusy: () => false,
   }),
 }));
-vi.mock("./routes", () => ({ openAccount: ui.open }));
+vi.mock("./routes", () => ({ openAccount: ui.open, openNewPot: ui.newPot }));
+vi.mock("../discover/use-discovery-slip", () => ({
+  useDiscoverySlip: (asked: Record<string, unknown>) => {
+    ui.asked = asked;
+    return ui.slip;
+  },
+}));
+vi.mock("../discover/slip-sheet", () => ({
+  useSlipSheet: () => ({ more: ui.sheet, sheet: null }),
+}));
 
 const view = comptesRead(stateFromWorld(W), W.today);
 const warning = comptesRead(
@@ -146,6 +163,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubGlobal("requestAnimationFrame", (fn: () => void) => fn());
   ui.failure = null;
+  ui.slip = null;
   drawn.length = 0;
   timed.length = 0;
   motionOff.current = true;
@@ -392,4 +410,92 @@ it("opens all slips from the overflow count and closes that sheet before a detai
   expect(ui.sheet).toHaveBeenCalledOnce();
   expect(ui.sheet).toHaveBeenCalledWith({ kind: "pending", id: "3" });
   await root.unmount();
+});
+
+describe("a discovery slip (onboarding round, decision 12)", () => {
+  const facts = {
+    setupDoneAt: "2027-01-10T09:00:00.000Z",
+    expense: false,
+    monthChanged: false,
+    savingsAccount: true,
+    pot: false,
+    closedMonth: false,
+  };
+  const discovery = (pot: boolean) => {
+    const found = discoverySlip({
+      screen: "accounts",
+      record: DISCOVERY_EMPTY,
+      facts: { ...facts, pot },
+      today: "2027-01-11" as never,
+    });
+    if (!found) throw Error("no slip");
+    return found;
+  };
+  const alone = {
+    ...view,
+    slips: { ...stackSlips([]), focusId: view.slips.focusId },
+  } as ComptesView;
+
+  it("waits behind what there is to do, and comes to the front when chosen", async () => {
+    ui.slip = discovery(true);
+    const root = await mount(pocket());
+    expect(ui.asked).toMatchObject({ screen: "accounts", unable: null });
+    expect((ui.asked.waiting as unknown[]).length).toBe(view.slips.all.length);
+    expect(named(words(pending))).toBeDefined();
+    await live(() => press(named(ui.slip?.title ?? "")));
+    expect(named(ui.slip.spoken)).toBeDefined();
+    await root.unmount();
+  });
+
+  it("_Compris_ puts it away for good", async () => {
+    ui.slip = discovery(true);
+    const root = await mount(pocket(alone));
+    await live(() => press(named(ui.slip?.spoken ?? "")));
+    expect(readDiscovery().away).toEqual(["day"]);
+    expect(ui.submit).not.toHaveBeenCalled();
+    await root.unmount();
+  });
+
+  it("_Créer_ opens a new pot and leaves the slip; its words open _Plus tard_", async () => {
+    ui.slip = discovery(false);
+    const root = await mount(pocket(alone));
+    await live(() => press(named(ui.slip?.spoken ?? "")));
+    expect(ui.newPot).toHaveBeenCalledOnce();
+    expect(named(ui.slip.spoken)).toBeDefined();
+    await live(() => press(named(/^Un projet en tête/)));
+    expect(ui.sheet).toHaveBeenCalledWith(ui.slip);
+    await root.unmount();
+  });
+
+  it("doesn't teach a line that isn't there", () => {
+    render(pocket({ ...alone, line: null }));
+    expect(ui.asked.unable).toBe("day");
+  });
+
+  it("in the list, _Compris_'s slip comes to the front when chosen", async () => {
+    ui.slip = discovery(true);
+    const extras = [1, 2, 3].map((i) => ({
+      ...pending,
+      id: `transfer:${i}`,
+      title: `Virement ${i}`,
+      action: { ...pending.action, id: String(i) as Id },
+    }));
+    const root = await mount(
+      pocket({
+        ...view,
+        slips: { ...stackSlips(extras), focusId: view.slips.focusId },
+      }),
+    );
+    await live(() => press(named("et 2 autres")));
+    await live(() => press(named(new RegExp(`^${ui.slip?.title},`))));
+    drawn.length = 0;
+    await root.rerender(
+      pocket({
+        ...view,
+        slips: { ...stackSlips(extras), focusId: view.slips.focusId },
+      }),
+    );
+    expect(named(ui.slip.spoken)).toBeDefined();
+    await root.unmount();
+  });
 });

@@ -2,11 +2,13 @@
 // each part opens, on a real local store holding the example world.
 import {
   ApiError,
+  HOME_COPY,
   type Id,
   type IsoDate,
   type MonthKey,
   newId,
   OBJECTS_COPY,
+  setupSlip,
 } from "@pocket/shared";
 import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import { type ReactNode, useState } from "react";
@@ -42,6 +44,8 @@ const at = vi.hoisted(() => ({
   /** A held row's menu, and the sheet one of its items opened. */
   menu: [] as MenuItem[],
   request: null as unknown,
+  /** Before setup: the month in the header, and its dates. */
+  title: null as null | { title: string; subtitle: string | null },
   header: null as null | {
     month: string;
     onChange: (m: string) => void;
@@ -119,6 +123,10 @@ vi.mock("../checkin/useCheckInBanner", async (real) => ({
   useMinuteClock: () => new Date(at.now),
 }));
 vi.mock("../bars/Headers", () => ({
+  TitleHeader: (p: { title: string; subtitle: string | null }) => {
+    at.title = { title: p.title, subtitle: p.subtitle };
+    return null;
+  },
   HomeHeader: ({ model }: { model: typeof at.header }) => {
     at.header = model;
     return null;
@@ -272,6 +280,9 @@ vi.mock("../theme", async () => {
 const { HomeScreen } = await import("./HomeScreen");
 const { beforeSetup } = await import("./purchase");
 const { putOff } = await import("./use-slips");
+const { forgetHeld, readDiscovery, seeTips } = await import(
+  "../discover/device-record"
+);
 const { homeReady } = await import("./home-ready");
 const { sharedMonth } = await import("../shared-month");
 const { writes } = await import("./writes");
@@ -380,6 +391,7 @@ beforeEach(async () => {
   at.offline = null;
   at.kept.clear();
   at.kept.set("pocket.tips.seen", ALL_TIPS);
+  forgetHeld();
   at.words = false;
   at.expired = false;
   at.went.length = 0;
@@ -478,6 +490,7 @@ describe("Home's states (home.md § States)", () => {
 
   it("first use: the tips one at a time, remembered on this phone", async () => {
     at.kept.clear();
+    forgetHeld();
     await settleAll();
     const home = await screen();
     expect(await home.texts()).toContain("Voici ton reste");
@@ -490,17 +503,37 @@ describe("Home's states (home.md § States)", () => {
     await home.unmount();
   });
 
-  it("before setup: the empty state, and Add is told to go", async () => {
+  it("before setup: one slip on a dry pocket, the month alone, and Add is told to go", async () => {
     at.world = await emptyStore(at.today as IsoDate);
     const home = await screen();
-    expect((await home.find((p) => p.testID === "savings"))?.title).toBe(
-      "Prépare ton premier mois",
-    );
+    const slip = setupSlip(false);
+    const said = await home.labels();
+    expect(said).toContain("À faire, 1");
+    expect(said).toContain(`${slip.title}, ${slip.detail}`);
+    // No month has begun: its name, without dates.
+    expect(at.title).toEqual({ title: "Décembre", subtitle: null });
+    expect(await home.headings()).toContain(HOME_COPY.heroLabel);
     expect(beforeSetup.get()).toBe(true);
-    await home.press("Commencer");
-    expect(at.went).toHaveLength(1);
+    await home.press(slip.spoken);
+    expect(at.went).toEqual(["/setup/start-day"]);
+    // It stays: only setup takes it away.
+    expect(await home.labels()).toContain(slip.spoken);
     await home.unmount();
     expect(beforeSetup.get()).toBe(false);
+  });
+
+  it("setup left halfway: Reprendre, at its step, under the budget month's dates", async () => {
+    at.world = await emptyStore(at.today as IsoDate);
+    await store().run({
+      type: "settings.startDay",
+      body: { startDay: 5 },
+    });
+    await store().run({ type: "setup.patch", body: { step: "lines" } });
+    const home = await screen();
+    expect(at.title?.subtitle).toMatch(/5 déc/);
+    await home.press(setupSlip(true).spoken);
+    expect(at.went).toEqual(["/setup/lines"]);
+    await home.unmount();
   });
 
   it("no spending line: the sentence and _Ajouter une ligne_", async () => {
@@ -1149,6 +1182,7 @@ describe("actions a person tries (actions round)", () => {
         .find((o) => o.lineId === line.id && o.month === month)?.amount;
     const before = own();
     await live(() => onSave(month, 1599));
+    expect(readDiscovery().tried).toEqual(["month"]);
     await live(onClose);
     expect(await home.sheet()).toBeNull();
     expect(own()).toBe(1599);
@@ -1245,6 +1279,105 @@ describe("how Home moves", () => {
     expect(at.haptics).toEqual(["reject"]);
     expect(at.said.map((s) => s.message)).toEqual(["Déjà fait"]);
     expect(await home.labels()).toContain("À faire, 2");
+    await home.unmount();
+  });
+});
+
+describe("Home's discovery slip (onboarding round, decision 12)", () => {
+  const SLIP = "Noter, Ta dernière dépense ?";
+  /** A Pocket whose setup has just ended, on a day after this release. */
+  async function justSetUp() {
+    at.today = "2027-01-06";
+    at.now = "2027-01-06T10:00:00.000Z";
+    at.world = await emptyStore(at.today as IsoDate);
+    // The month starts today: nothing to start again from here.
+    await store().run({ type: "settings.startDay", body: { startDay: 6 } });
+    await store().run({ type: "setup.patch", body: { done: true } });
+    return screen();
+  }
+
+  it("behind _Repartir d’aujourd’hui_, it asks for the last expense and opens Add", async () => {
+    const home = await justSetUp();
+    // The first month's own slip is in front; this one has its name behind.
+    expect(await home.labels()).toContain("À faire, 2");
+    expect(readDiscovery().shown).toEqual({ expense: at.today });
+    await home.press("Ta dernière dépense ?");
+    await home.press(SLIP);
+    expect(at.went).toEqual(["/add"]);
+    expect(await home.labels()).toContain(SLIP);
+    await home.unmount();
+  });
+
+  it("leaves with the first expense", async () => {
+    const home = await justSetUp();
+    expect(await home.labels()).toContain("Ta dernière dépense ?");
+    const accountId = newId();
+    await store().run({
+      type: "account.create",
+      body: {
+        id: accountId,
+        name: "Courant",
+        kind: "current",
+        startingBalance: 100_00,
+        startingDate: at.today as IsoDate,
+      },
+    });
+    await live(() =>
+      store().run({
+        type: "transaction.upsert",
+        id: newId(),
+        body: upsertBody({
+          accountId,
+          lineId: null,
+          date: at.today as IsoDate,
+        }),
+      }),
+    );
+    expect(rows()).toHaveLength(1);
+    expect(await home.labels()).not.toContain("Ta dernière dépense ?");
+    await home.unmount();
+  });
+
+  it("behind everything else: a tip comes first", async () => {
+    at.kept.clear();
+    forgetHeld();
+    const home = await justSetUp();
+    const said = await home.labels();
+    const heading = said.find((s) => /^À faire, /.test(s));
+    expect(heading).not.toBe("À faire, 1");
+    expect(said).not.toContain(SLIP);
+    await home.unmount();
+  });
+
+  it("only this month, and never for a Pocket set up before", async () => {
+    const home = await justSetUp();
+    await showMonth("2027-02");
+    expect(await home.labels()).not.toContain(SLIP);
+    await home.unmount();
+    // The example world was set up before this release.
+    at.world = await worldStore("2027-01-06" as IsoDate);
+    sharedMonth.set(null);
+    const old = await screen();
+    expect(await old.labels()).not.toContain(SLIP);
+    await old.unmount();
+  });
+
+  it("a tip read in Découvrir's tour leaves Home at once", async () => {
+    at.kept.clear();
+    forgetHeld();
+    const home = await screen();
+    const tips = async () =>
+      (await home.labels()).filter((s) => /^Compris/.test(s)).length;
+    const count = async () =>
+      Number(
+        (await home.labels())
+          .find((s) => /^À faire, /.test(s))
+          ?.replace(/\D/g, "") ?? 0,
+      );
+    const before = await count();
+    await live(() => seeTips());
+    expect(await count()).toBeLessThan(before);
+    expect(await tips()).toBe(0);
     await home.unmount();
   });
 });

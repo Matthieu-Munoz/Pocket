@@ -139,21 +139,17 @@ function monthInfoOf(
 // ---- before setup ----
 
 /**
- * Home's empty state while setup isn't done (home.md § States): _Commencer_
- * when it never started, _Reprendre les premiers pas_ at the resume step
- * when it was left; null once done.
+ * What Home's one slip opens while setup isn't done (`HomeBeforeSetup`): the
+ * first step when it never began, the resume step when it was left; null once
+ * done.
  */
 export function setupPrompt(
   settings: Pick<Settings, "setupStep" | "setupDoneAt">,
-): { label: string; target: string } | null {
+): { begun: boolean; target: string } | null {
   const state = setupStateOf(settings);
   const target = resumeTarget(state, SETUP_PHASE_STEPS);
   if (target === null) return null;
-  return {
-    label:
-      state.step === SETUP_PHASE_STEPS[0] ? HOME_COPY.start : HOME_COPY.resume,
-    target,
-  };
+  return { begun: state.step !== SETUP_PHASE_STEPS[0], target };
 }
 
 // ---- the Valider sheet ----

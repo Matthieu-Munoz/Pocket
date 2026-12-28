@@ -26,6 +26,7 @@ import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { refreshLocal } from "@/data/local-store";
 import { deviceToday } from "@/data/today";
 import type { LocalData } from "@/data/view";
+import { keepMonthChanged } from "../discover/tried";
 import { textStyle } from "../fonts";
 import { homeContext } from "../home/home-model";
 import { useStoreData, useTodayBundle } from "../home/store-data";
@@ -149,6 +150,7 @@ function LineActivity({
         month: m,
         body: { amount },
       });
+      keepMonthChanged(amount);
     },
     refresh: refreshLocal,
     show: snackbar.show,

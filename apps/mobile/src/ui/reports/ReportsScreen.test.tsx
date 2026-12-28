@@ -16,7 +16,9 @@ import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { bootstrapFixture, ids, month } from "@/data/test-fixtures";
+import { mount } from "@/test/live-render";
 import { render } from "@/test/native-host";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 import { sharedMonth } from "../shared-month";
 
 /** Presses the button that says `label`. */
@@ -41,6 +43,7 @@ const local = vi.hoisted(() => ({
   }[],
   reduced: false,
   params: null as Record<string, string> | null,
+  slip: null as Record<string, unknown> | null,
 }));
 
 vi.mock("react-native", () =>
@@ -229,6 +232,12 @@ vi.mock("../objects/Pocket", async () => {
     ),
   };
 });
+vi.mock("../discover/DiscoveryMouth", () => ({
+  DiscoveryMouth: (p: Record<string, unknown>) => {
+    local.slip = p;
+    return null;
+  },
+}));
 vi.mock("../ahead/Forecast", async () => {
   const { View } = await import("@/test/native-host");
   return {
@@ -596,4 +605,15 @@ describe("Prévoir", () => {
     expect(local.runs[1]).toEqual({ type: "line.delete", id: write.body.id });
     expect(local.runs).toHaveLength(2);
   });
+});
+
+it("is kept as opened; a month read is two months compared", async () => {
+  changeDiscovery((r) => ({ ...r, tried: [] }));
+  const root = await mount(<ReportsScreen />);
+  expect(readDiscovery().tried).toEqual(["reports"]);
+  expect(local.slip).toMatchObject({ screen: "reports" });
+  const { done } = local.reader.at(-1) as { done: () => void };
+  done();
+  expect(readDiscovery().tried).toEqual(["reports", "compare"]);
+  await root.unmount();
 });

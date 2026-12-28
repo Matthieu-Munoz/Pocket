@@ -14,6 +14,7 @@ import { exampleIds as X } from "@pocket/shared/fixtures/example-world";
 import type { ReactElement, ReactNode } from "react";
 import { expect, it, vi } from "vitest";
 import { live, mount } from "@/test/live-render";
+import { changeDiscovery, readDiscovery } from "../discover/device-record";
 import { emptyStore, type WorldStore, worldStore } from "../home/test-store";
 import { sharedMonth } from "../shared-month";
 import type { LineForm } from "./line-form";
@@ -879,4 +880,21 @@ it("a month's own amount opens on its month, unless it is closed (PL-53)", async
   await live(() => press?.());
   expect(at.sheet?.month).toBe(mar);
   await root.unmount();
+});
+
+it("a month alone is a month changed; the line for good isn't", async () => {
+  const changed = () => readDiscovery().tried.includes("month");
+  changeDiscovery((r) => ({ ...r, tried: [] }));
+  const all = await open("Carburant");
+  await all.patch({ amount: (all.line.amount + 500) as Cents });
+  await all.save();
+  await gone();
+  expect(changed()).toBe(false);
+  await all.root.unmount();
+  const one = await open("Carburant", { scope: "month" });
+  await one.patch({ amount: (one.line.amount + 500) as Cents });
+  await one.save();
+  await gone();
+  expect(changed()).toBe(true);
+  await one.root.unmount();
 });

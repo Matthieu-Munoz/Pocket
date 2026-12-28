@@ -4,6 +4,7 @@
 import {
   type ActivityDuplicate,
   type ActivityFilter,
+  type ActivitySegment,
   activityFilterMonths,
   activityMonthTotals,
   activityPocket,
@@ -34,6 +35,7 @@ import { HomeHeader } from "../bars/Headers";
 import { MonthNote } from "../bars/MonthNote";
 import { closedMonths } from "../bars/month-list";
 import { COPY } from "../copy";
+import { DiscoveryMouth } from "../discover/DiscoveryMouth";
 import { useStoreData, useTodayBundle } from "../home/store-data";
 import { noteOwnChange } from "../own-change";
 import { monthDirection } from "../plan/choreography";
@@ -76,6 +78,10 @@ import {
 } from "./session";
 import { useDelete } from "./useDelete";
 import { NO_OLDER } from "./useOlderMonth";
+
+/** The lines with spending in the month: _Hors plan_ has no colour. */
+const coloursOf = (segments: readonly ActivitySegment[]) =>
+  segments.filter((s) => s.group !== null && s.amount > 0).length;
 
 /** Search and the month aren't beside each other: one fades to the other. */
 const inPlace = () => 0 as const;
@@ -324,6 +330,18 @@ export function MonthView({
           }
           duplicate={duplicate}
           compare={compare}
+          discovery={
+            // A line's own page has its one colour.
+            focus
+              ? undefined
+              : (figure) => (
+                  <DiscoveryMouth
+                    screen="activity"
+                    colours={filter ? 0 : coloursOf(model.segments)}
+                    figure={figure}
+                  />
+                )
+          }
         />
       </Arrive>,
     );

@@ -32,6 +32,7 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { LocalData } from "@/data/view";
+import { keepTried } from "../discover/tried";
 import { textStyle } from "../fonts";
 import { useTodayStore } from "../home/store-data";
 import { rulesOrDefault } from "../plan/plan-data";
@@ -116,6 +117,10 @@ export function SearchView({
   const returned = useActivityReturn();
   const scroll = useRef<ScrollViewInstance>(null);
   const query = filters.query.trim();
+  const searched = query !== "";
+  useEffect(() => {
+    if (searched) keepTried("search");
+  }, [searched]);
   const scoped = setFilterCount(filters) > 0;
   const only = [...filters.lines, ...filters.accounts, ...filters.pots];
   const context = filters.report

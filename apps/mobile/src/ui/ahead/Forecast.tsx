@@ -12,13 +12,21 @@ import {
 } from "@pocket/shared";
 import { corner, motion, size, space } from "@pocket/tokens";
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { StyleSheet, Text, View, type ViewStyle } from "react-native";
+import {
+  type HostInstance,
+  StyleSheet,
+  Text,
+  View,
+  type ViewStyle,
+} from "react-native";
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
   withTiming,
 } from "react-native-reanimated";
 import { localController } from "@/data/local-store/device";
+import { type DiscoveryPlace, DiscoverySeat } from "../discover/DiscoverySeat";
+import { keepMonthChanged } from "../discover/tried";
 import { textFamily, textStyle } from "../fonts";
 import { timingFor } from "../motion";
 import { FadedHatch } from "../objects/FadedHatch";
@@ -160,6 +168,7 @@ export function useFutureSave() {
         body: { amount },
         requireOpen: true,
       });
+      keepMonthChanged(amount);
       // Only over what this wrote: a change made since stays.
       const target = {
         lineId,
@@ -192,6 +201,7 @@ export function Reader({
   count,
   read,
   clear,
+  done,
   children,
   box,
 }: {
@@ -201,6 +211,8 @@ export function Reader({
   count: number;
   read: (i: number) => void;
   clear?: () => void;
+  /** A month was read: the finger has lifted, or TalkBack moved. */
+  done?: () => void;
   children: ReactNode;
   box?: ViewStyle;
 }) {
@@ -230,7 +242,10 @@ export function Reader({
       onAccessibilityAction={(e) => {
         const action = e.nativeEvent.actionName;
         if (action === "activate") clear?.();
-        else read(clamp(index + (action === "increment" ? 1 : -1)));
+        else {
+          read(clamp(index + (action === "increment" ? 1 : -1)));
+          done?.();
+        }
       }}
       onLayout={(e) => {
         w.current = e.nativeEvent.layout.width;
@@ -257,7 +272,9 @@ export function Reader({
         if (d.moved) read(point(x));
       }}
       onTouchCancel={() => {
+        const moved = drag.current?.moved;
         drag.current = null;
+        if (moved) done?.();
       }}
       onTouchEnd={(e) => {
         const d = drag.current;
@@ -265,7 +282,10 @@ export function Reader({
         if (!d) return;
         const i = point(e.nativeEvent.locationX);
         if (clear && !d.moved && d.initial === i) clear();
-        else read(i);
+        else {
+          read(i);
+          done?.();
+        }
       }}
     >
       <View pointerEvents="none" style={{ flex: 1 }}>
@@ -370,16 +390,20 @@ export function ForecastPocket({
   index,
   read,
   slips,
+  discovery,
   tried = "",
 }: {
   chart: Chart;
   index: number | null;
   read: (i: number | null) => void;
   slips?: ReactNode;
+  /** À venir's discovery slip, in its place while there is none. */
+  discovery?: DiscoveryPlace;
   /** What is being tried here: a new trial counts and moves the columns. */
   tried?: string;
 }) {
   const { pocket } = useTheme();
+  const figure = useRef<HostInstance | null>(null);
   const { columns, label, amount, note, caption } = chart;
   const ahead = columns.length === 13;
   const max = Math.max(
@@ -391,7 +415,14 @@ export function ForecastPocket({
   const moves = trial || ownChangeNow();
   return (
     <Pocket
-      slips={<MouthSlip scope="slip">{slips}</MouthSlip>}
+      slips={
+        <>
+          <MouthSlip scope="slip">{slips}</MouthSlip>
+          <DiscoverySeat busy={Boolean(slips)}>
+            {discovery?.(figure)}
+          </DiscoverySeat>
+        </>
+      }
       pages={[
         {
           name: label,
@@ -399,7 +430,10 @@ export function ForecastPocket({
           content: (
             <View style={boardStyle.inside}>
               <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={[textStyle("titleMedium"), { flex: 1, color }]}>
+                <Text
+                  ref={figure}
+                  style={[textStyle("titleMedium"), { flex: 1, color }]}
+                >
                   {label}
                 </Text>
                 <SharedAxis
