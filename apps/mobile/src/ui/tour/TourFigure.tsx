@@ -145,8 +145,8 @@ function Strokes({ look }: { look: FigureLook }) {
   const across = useAnimatedStyle(() => ({
     transform: [{ scaleX: drawn.value }],
   }));
-  // While it dries, it is still what it was.
-  const [last, setLast] = useState(look);
+  // While it dries, it is still what it was; drawn, it only grows.
+  const [last, setLast] = useState<FigureLook>(look === "dry" ? "swipe" : look);
   if (look !== "dry" && look !== last) setLast(look);
   const layer = (short: boolean) =>
     reduced ? (
