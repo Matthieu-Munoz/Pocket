@@ -176,6 +176,7 @@ Only _Maison_ is both a title and a name, on purpose: `cottage` is the Home them
 |                        |                       | `spa`                 | _Bien-être_      |
 |                        |                       | `content_cut`         | _Coiffeur_       |
 |                        |                       | `fitness_center`      | _Sport_          |
+|                        |                       | `shield`              | _Assurance_      |
 | Life                   | _Vie_                 | `pets`                | _Animaux_        |
 |                        |                       | `child_care`          | _Enfants_        |
 |                        |                       | `school`              | _École_          |

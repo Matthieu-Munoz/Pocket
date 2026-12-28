@@ -28,7 +28,7 @@ describe("group icons (07-iconography § Group icons, R15)", () => {
       "cleaning_services",
       "home_repair_service",
     ]);
-    expect(GROUP_ICONS).toHaveLength(51);
+    expect(GROUP_ICONS).toHaveLength(52);
   });
 
   it("names each icon in French, every name different", () => {

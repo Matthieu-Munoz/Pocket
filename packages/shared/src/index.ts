@@ -90,6 +90,7 @@ export {
 export * from "./ui/home-pages";
 export * from "./ui/notifications";
 export * from "./ui/objects";
+export * from "./ui/onboarding";
 // Lane shared-views (audit round): Plan's bands and the lines not due.
 export * from "./ui/plan-bands";
 export * from "./ui/subscriptions";

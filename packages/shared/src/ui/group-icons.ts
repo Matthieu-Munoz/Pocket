@@ -53,6 +53,7 @@ export const GROUP_ICON_THEMES = [
       "spa",
       "content_cut",
       "fitness_center",
+      "shield",
     ],
   },
   {
@@ -136,6 +137,7 @@ const LABELS: Record<GroupIcon, string> = {
   spa: "Bien-être",
   content_cut: "Coiffeur",
   fitness_center: "Sport",
+  shield: "Assurance",
   pets: "Animaux",
   child_care: "Enfants",
   school: "École",

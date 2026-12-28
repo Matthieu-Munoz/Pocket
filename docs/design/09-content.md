@@ -402,7 +402,7 @@ The amount field says _Montant en euros_. Its keys include _Virgule_, _Effacer_ 
 
 | Where                                                                                  | Headline                                                                 | Body / action                                                                                                                            |
 | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Home before setup                                                                      | _Prépare ton premier mois_                                               | Button _Commencer_                                                                                                                       |
+| Home before setup                                                                      | _Prépare ton premier mois_                                               | A slip on an empty pocket: _Quatre étapes, à ton rythme._, button _Commencer_; left halfway, _Reprendre_ (spoken _Reprendre les premiers pas_) |
 | Activity, no operations this month                                                     | _Rien ce mois-ci pour l’instant_                                         | _Ajouter une dépense_ or, for a future month, _Voir le plan de janvier_                                                                  |
 | Activity search, no results                                                            | _Aucune opération pour « vétérinaire »_                                  | Text button _Effacer la recherche_                                                                                                       |
 | Plan, no lines in a group                                                              | _Aucune ligne dans ce groupe_                                            | The group's own text button _Ajouter une ligne_                                                                                          |
@@ -741,18 +741,68 @@ The locked Rapports (D14; [screens/reports.md](screens/reports.md)), on web and 
 | Prévoir sheet             | _Prévoir les imprévus_ / _Prévoir [nom]_, _Par mois, dès [mois]_, _Moins_ / _Plus_, _Ta marge prévue passe de [montant] à [montant]._, _Ajouter au plan_, _Plus tard_, _Fermer_                                                                                                                                                                       |
 | Snackbar                  | _[Imprévus ou nom], [montant] par mois dès [mois]_ with _Annuler_. The surprises line is named _Imprévus_                                                                                                                                                                                                                                             |
 
+#### The tour
+
+Onboarding round, locked 28 December 2026 ([design](../superpowers/specs/2026-12-28-onboarding-design.md)). Before setup, on web and Android. Words in `packages/shared/src/ui/onboarding/tour.ts`.
+
+| Gesture | To do | Done |
+| --- | --- | --- |
+| 1 | _Glisse ta paie dans la poche._ | _2 000 € dans ta poche._ / _Mais une partie est déjà prise._ |
+| 2 | _Colorie ce qui est prévu._ / _D’un trait, ligne par ligne._ | _600 € : ton reste à dépenser._ / _Tout ce qui est prévu en est déjà retiré._ |
+| 3 | _Tu achètes quelque chose ? Note-le._ / _Un montant, une ligne, c’est noté._ | Within the plan: _Ta ligne raccourcit, ton reste ne bouge pas._ / _C’était prévu._ Over it: _Un peu plus que prévu._ / _Ton reste couvre les [montant] en trop._ More than is left: _Bien plus que prévu._ / _Il manque [montant] pour finir le mois._ |
+| 4 | _Envie d’un achat ? Garde + appuyé._ / _Pour le tester avant._ | _Tu sais avant d’acheter._ / _Un test n’enregistre rien._ |
+| 5 | _Et dans six mois ?_ / _Parcours les mois, jusqu’en juin._ | _En juin, le voyage est prêt._ / _200 € par mois, mis de côté avant de dépenser._ |
+| End | _À toi._ / _Quatre étapes, et cette poche est la tienne._ | _Préparer mon mois_, _Plus tard_; replayed from _Découvrir Pocket_: no detail, _Terminer_ |
+
+| Where | Copy |
+| --- | --- |
+| Always | _Passer_, _Geste précédent_ (Back's name), _Continuer_, _un exemple_, _Geste 2 sur 5_ |
+| Over the figure | _Dans ta poche_, _Reste à dépenser_, _Il manque_, _De côté fin mars_ |
+| The pay | _Salaire_, _reçu le 5_; spoken _Glisser le salaire dans la poche, 2000 euros_ |
+| A line | Spoken _Prévoir Courses, 320 euros_, then _Courses, 320 euros prévus_; once full, _Courses, prévu. Il reste 900 euros._; after an expense, _reste 296 €_ or _dépassé_ |
+| Noting | _Ajouter une dépense_, _Dépense_, _Un montant, puis sa ligne._, _Indique d’abord un montant._ |
+| Testing | _Tester un achat_, _Prix_, _Fais glisser le prix._, _Oui. Il te restera [montant]._, _Pas d’un coup. En deux fois, oui._ / _[montant] en décembre, [montant] en janvier._, _Compris_ |
+| The months | _Mois_, _Voyage_, _600 € sur 1 400 €_; spoken _février, 600 euros de côté_ |
+
+#### Découvrir Pocket
+
+A page opened from _Réglages_ (row _Découvrir Pocket_ / _Le tour, et tout ce que Pocket sait faire_). Words in `packages/shared/src/ui/onboarding/features.ts`.
+
+_Refaire le tour_ / _cinq gestes, une minute_; _À l’encre, ce que tu as déjà essayé._; a row already tried adds, spoken, _déjà essayé_.
+
+| Section | Rows |
+| --- | --- |
+| _Prévoir_ | _Les lignes de ton plan_ / _ce qui revient chaque mois_; _Un mois différent_ / _change un montant pour un seul mois_; _Abonnements_ / _leur total, et le prochain paiement_; _Une facture par an_ / _mise de côté un peu chaque mois_; _Un projet_ / _un prix, et le mois où tu peux_ |
+| _Noter_ | _Ajouter une dépense_ / _un montant, une ligne_; _Tester un achat_ / _avant de payer_; _Étiquettes_ / _le total d’un voyage_; _Recherche_ / _un nom, un montant, un mois_ |
+| _Voir_ | _Le solde d’un jour_ / _du doigt sur la courbe_; _À venir_ / _les douze prochains mois_; _Rapports_ / _ce qui change d’un mois à l’autre_ |
+| _Faire le point_ | _Point de la semaine_ / _deux minutes le dimanche_; _Clôture_ / _le reste va dans une poche, ou au mois suivant_ |
+| _Garder_ | _Tes 12 mots_ / _la seule clé de ton budget_; _Autres appareils_ / _le même budget partout_; _Exporter_ / _tout, quand tu veux_ |
+
+#### Discovery slips
+
+One new a day at most, behind what needs doing, in the 30 days after setup. Words in `packages/shared/src/ui/onboarding/discovery.ts`.
+
+| Screen | Title / detail | Button |
+| --- | --- | --- |
+| Accueil | _Ta dernière dépense ?_ / _Note-la, tu l’as encore en tête._ | _Noter_ |
+| Activité | _Une couleur, une ligne_ / _Touche la barre pour ne voir qu’elle._ | _Compris_ |
+| Plan | _Un mois différent ?_ / _Change un montant pour ce mois seulement._ | _Voir_ |
+| Comptes | _Un projet en tête ?_ / _Une poche met l’argent de côté._ | _Créer_ |
+| Comptes | _Lis n’importe quel jour_ / _Fais glisser le doigt sur la courbe._ (mouse: _Passe la souris sur la courbe._) | _Compris_ |
+| À venir | _Et ton prochain projet ?_ / _Donne un prix, Pocket te dit quand._ | _Essayer_ |
+| Rapports | _Compare deux mois_ / _Touche un mois pour le voir de près._ | _Compris_ |
+
+_Noter_, _Voir_, _Créer_ and _Essayer_ have _Plus tard_ in their detail: for good on this device.
+
 #### Setup
 
 | Step | Title                             | Help and other strings                                                                                                                                                                                                                                                                                                        |
 | ---- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1    | _Quand commence ton mois ?_       | _Le jour où ta paie arrive, en général._, _Le 1er du mois_, _Le [jour]_, _Un autre jour_, _Ton mois de [mois] ira du [date] au [date]._, _En février, ton mois commencera le 28._                                                                                                                                             |
-| 2    | _Tes comptes aujourd’hui_         | _Le solde affiché par ta banque maintenant. Rien à noter de ce qui s’est passé avant._, add chips by type _Compte courant_, _Compte épargne_, _Titres-restaurant_, _Espèces_, _Prêt_; sheet fields _Nom_, _Solde aujourd’hui_ (a loan: _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_); _par défaut_; heading _Prêts_ |
-| 3    | _Tes poches_                      | _Une poche met de l’argent de côté pour un projet. Elle vit dans un compte épargne._, _[compte] : [montant], dont [montant] sans poche_, _Créer une poche_, _Ajoute d’abord un compte épargne pour créer une poche._                                                                                                          |
-| 4    | _Tes groupes_                     | _Coche ceux qui te servent. Tu pourras en ajouter d’autres._, text button _Nouveau groupe_                                                                                                                                                                                                                                    |
-| 5    | _Ton plan_                        | _Ce que tu prévois pour un mois complet : paie, loyer, courses… Rien à noter de ce qui s’est passé avant aujourd’hui._, _Ajouter une ligne_, _Enregistrer et ajouter_, _Marge prévue pour un mois complet_; with no income line, the note _Aucun revenu prévu._ (_Continuer_ still works)                                     |
-| 6    | _Ce qui reste à venir ce mois-ci_ | See [Starting from today's balances](#starting-from-todays-balances)                                                                                                                                                                                                                                                          |
+| 2    | _Tes comptes aujourd’hui_         | _Le solde affiché par ta banque maintenant._; _Compte courant_ is there with its balance field, the others are added in one tap: _Compte épargne_, _Titres-restaurant_, _Espèces_, _Prêt_; the name opens the sheet _Nom_, _Solde aujourd’hui_ (a loan: _Reste à payer_, _Mensualité_, _Prélevé le_, _Jusqu’à_); _par défaut_; heading _Prêts_ |
+| 3    | _Ton plan_                        | _Touche ce qui revient chaque mois. Un montant suffit._; the usual lines _Salaire_, _Loyer_, _Courses_, _Électricité_, _Téléphone_, _Transport_, _Sorties_, _Assurance_, _Épargne_, then _Autre ligne_; the short sheet: _reçu le 5_, _prélevé le 5_, _versé le 28_, _Un jour plus tôt_, _Un jour plus tard_, _au fil du mois_, _Ajouter au plan_, _Enregistrer_; under _Épargne_, _Dans ta poche [poche]._, _Pocket crée la poche Épargne dans ton compte épargne._ or _Pocket crée un compte épargne et sa poche. Tu mettras son solde dans Comptes._; pinned _Marge prévue pour un mois_, below zero _[montant] de trop_ |
+| 4    | _Ce qui reste à venir ce mois-ci_ | See [Starting from today's balances](#starting-from-todays-balances)                                                                                                                                                                                                                                                          |
 
-Step 4, under a group that already holds lines (its box stays checked): _Utilisé par [n] lignes_ (_Utilisé par 1 ligne_).
 
 #### Starting from today's balances
 
@@ -1260,7 +1310,7 @@ Strings used inside [components/pocket-components.md](components/pocket-componen
 | _1 modification n’a pas pu être envoyée._, _1 dépense_, _[montant] pour 1 jour_                                                                                         | singular of _[n] modifications n’ont pas pu être envoyées._, _[n] dépenses_, _[montant] pour [n] jours_ |
 | _Aujourd’hui, automatique_                                                                                                                                              | Upcoming row, an automatic item due today that the phone hasn't seen logged yet                         |
 | _Calculé sur les 12 prochains mois_; at phone width with ending subscriptions: _Calculé sur les 12 prochains mois ([ligne] jusqu’à [mois])_, several joined with commas | subscription totals note                                                                                |
-| _Début du mois_, _Comptes_, _Poches_, _Groupes_, _Lignes_, _À venir_                                                                                                    | setup step names (six)                                                                                  |
+| _Début du mois_, _Comptes_, _Lignes_, _À venir_                                                                                                    | setup step names (four)                                                                                  |
 | _Étape passée : {nom}_                                                                                                                                                  | setup spoken summary                                                                                    |
 | _Reprendre les premiers pas_                                                                                                                                            | Home empty state (also in home.md)                                                                      |
 

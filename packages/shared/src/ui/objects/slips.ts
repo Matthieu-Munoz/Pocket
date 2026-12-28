@@ -45,7 +45,9 @@ export type SlipKey =
   | "checkin"
   | "transfer"
   /** Comptes only: an account that will go below zero. `slipsView` never returns it. */
-  | "low";
+  | "low"
+  /** The discovery slips (`ui/onboarding`). `slipsView` never returns it. */
+  | "discovery";
 
 export type SlipChoice = {
   kind: "later" | "edit" | "skip" | "move" | "ignore" | "amount";
