@@ -25,7 +25,7 @@ const DAY_OPTIONS = Array.from({ length: 31 }, (_, i) => ({
 export function StartDayStep() {
   const { colors } = useTheme();
   const { data, today } = useSetup();
-  const { busy, advance, errorBox } = useSetupNav();
+  const { busy: saving, advance, errorBox } = useSetupNav();
   const stored =
     data.rules.length > 0
       ? (data.rules[data.rules.length - 1]?.startDay ?? 5)
@@ -38,16 +38,15 @@ export function StartDayStep() {
   );
   const day = choice === "other" ? other : Number(choice);
   const preview = startDayPreview(today, day);
-  const saving = busy !== null;
 
   return (
     <StepLayout
       errorBox={errorBox}
       bottom={
         <StepButtons
-          busy={busy}
+          busy={saving}
           onContinue={() =>
-            void advance("continue", () =>
+            void advance(() =>
               api.settingsStartDay({ body: { startDay: day } }),
             )
           }

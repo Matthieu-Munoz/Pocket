@@ -2,7 +2,10 @@
 // Group identity: the colors with their French names,
 // the starter groups (02-color § Group colors). The curated icon grid and the
 // icons' French names are @pocket/shared's (GROUP_ICON_THEMES, groupIconLabel).
-import type { GroupColor } from "@pocket/shared";
+import {
+  type GroupColor,
+  STARTER_GROUPS as SHARED_STARTERS,
+} from "@pocket/shared";
 
 /** Table order in 02-color: new groups take the next unused one. */
 export const GROUP_COLOR_ORDER: readonly GroupColor[] = [
@@ -29,19 +32,8 @@ export { GROUP_COLOR_LABELS } from "@pocket/shared";
 /** A group as setup and the group editor hold it (the icon is a curated group icon). */
 export type GroupLook = { name: string; icon: string; color: GroupColor };
 
-/** setup.md § Step 4, with the fixed starter colors and the example's icons. */
-export const STARTER_GROUPS: readonly GroupLook[] = [
-  { name: "Logement", color: "ardoise", icon: "cottage" },
-  { name: "Courses", color: "menthe", icon: "shopping_cart" },
-  { name: "Transport", color: "bleuet", icon: "directions_car" },
-  { name: "Abonnements", color: "lilas", icon: "subscriptions" },
-  { name: "Sorties", color: "abricot", icon: "local_bar" },
-  { name: "Santé", color: "lagon", icon: "medical_services" },
-  { name: "Animaux", color: "cacao", icon: "pets" },
-  { name: "Cadeaux", color: "pivoine", icon: "redeem" },
-  { name: "Épargne", color: "mimosa", icon: "savings" },
-  { name: "Revenus", color: "olive", icon: "payments" },
-];
+/** The ten setup makes, @pocket/shared's. */
+export const STARTER_GROUPS: readonly GroupLook[] = SHARED_STARTERS;
 
 /** Created with the first loan at step 2; shares Ardoise with Logement. */
 export const LOANS_GROUP: GroupLook = {

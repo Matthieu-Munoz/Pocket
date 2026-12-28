@@ -414,3 +414,88 @@ describe("a sum in the field (PL-41, AC-69)", () => {
     await root.unmount();
   });
 });
+
+// Setup's step 2 (onboarding design § Setup): the balance at the end of the
+// account's row, which shows the name.
+describe("an amount in its row", () => {
+  const row = (value: number | null, errorText: string | null = null) => (
+    <AmountField
+      label="Compte courant"
+      inRow
+      blank
+      placeholder="0"
+      value={value}
+      errorText={errorText}
+      onChange={() => {}}
+    />
+  );
+
+  it("has the prototype's box, no label drawn, its name still said", () => {
+    const tree = render(row(1482_35));
+    expect(tree.nodes.some((n) => n.text === "Compte courant")).toBe(false);
+    expect(input(tree).props.accessibilityLabel).toBe("Compte courant");
+    expect(input(tree).style).toMatchObject({
+      fontSize: 18,
+      fontFamily: "PocketNum-SemiBold",
+      textAlign: "right",
+    });
+    const box = tree.nodes.find((n) => n.style.minHeight === 46);
+    expect(box?.style.borderRadius).toBe(12);
+    // 12 to the text, whatever the border's width.
+    expect(
+      (box?.style.paddingHorizontal as number) +
+        (box?.style.borderWidth as number),
+    ).toBe(12);
+    expect(tree.nodes.some((n) => n.style.width === 130)).toBe(true);
+    // "€", 4 after the figure.
+    expect(tree.parentOf(tree.text("€")).style.gap).toBe(4);
+  });
+
+  it("empty, reads 0 at rest; an error is under it, its icon there only", () => {
+    expect(input(render(row(null))).props.placeholder).toBe("0");
+    const tree = render(row(null, "Indique un montant"));
+    tree.text("Indique un montant");
+    expect(
+      tree.nodes.filter((n) => n.props.testID === "icon-error"),
+    ).toHaveLength(1);
+  });
+
+  it("is wider with the font, so the figure is never cut", () => {
+    device.fontScale = 1.5;
+    try {
+      expect(
+        render(row(1482_35)).nodes.some((n) => n.style.width === 195),
+      ).toBe(true);
+    } finally {
+      device.fontScale = 1;
+    }
+  });
+
+  it("left empty it is an answer; not read, or a refused paste, an error", async () => {
+    const onChange = vi.fn();
+    const root = await mount(
+      <Held
+        label="Compte courant"
+        inRow
+        blank
+        value={12_00}
+        onChange={onChange}
+      />,
+    );
+    const type = (text: string) =>
+      live(() => (latest.props.onChangeText as (t: string) => void)(text));
+    try {
+      await type("");
+      expect(onChange).toHaveBeenLastCalledWith(null, null);
+      await type("Livret A 12 €");
+      expect(onChange).toHaveBeenLastCalledWith(null, "Indique un montant");
+      await type("1");
+      await type("1,");
+      await type("1,2");
+      await type("1,2,");
+      expect(onChange).toHaveBeenLastCalledWith(null, expect.any(String));
+    } finally {
+      await root.unmount();
+    }
+  });
+});

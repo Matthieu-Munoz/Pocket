@@ -24,6 +24,13 @@ import { useSaidTotal, useSumTotal } from "./useSumTotal";
 export type AmountFieldProps = AmountInputOptions & {
   label: string;
   optional?: boolean;
+  /** Left empty is an answer too (a balance of 0), with no _(facultatif)_. */
+  blank?: boolean;
+  /**
+   * At the end of a row that shows its name (setup's accounts): the short
+   * box, the label only said, `placeholder` at rest too.
+   */
+  inRow?: boolean;
   /** The amount in cents, or null when empty. */
   value: Cents | null;
   /** Every keystroke: the cents read so far (null while unreadable) and the message to show on save. */
@@ -47,7 +54,8 @@ export type AmountFieldProps = AmountInputOptions & {
   ref?: Ref<TextInputInstance>;
 };
 
-function amountStyle(main: boolean): TextStyle {
+function amountStyle(main: boolean, inRow: boolean): TextStyle {
+  if (inRow) return amountTextStyle("account", "real");
   const title = amountTextStyle("title", "real");
   if (!main) return title;
   return {
@@ -60,6 +68,8 @@ function amountStyle(main: boolean): TextStyle {
 export function AmountField({
   label,
   optional,
+  blank = false,
+  inRow = false,
   value,
   onChange,
   main = false,
@@ -79,11 +89,11 @@ export function AmountField({
 }: AmountFieldProps) {
   const theme = useTheme();
   const [text, onType, { refused, settle }] = useAmountText(value, onChange, {
-    optional,
+    optional: optional || blank,
     allowZero,
     allowNegative,
   });
-  const style = amountStyle(main);
+  const style = amountStyle(main, inRow);
   // At rest the thousands are grouped, as read-only amounts are (AS-25);
   // typing, the text is as typed.
   const [focused, setFocused] = useState(false);
@@ -98,6 +108,7 @@ export function AmountField({
       ref={ref}
       label={label}
       optional={optional}
+      inRow={inRow}
       value={focused ? text : groupedAmountText(text)}
       onChangeText={onType}
       onFocus={() => setFocused(true)}
@@ -125,7 +136,7 @@ export function AmountField({
       errorText={error}
       supportingText={total === null ? supportingText : formatMoney(total)}
       placeholder={placeholder}
-      placeholderAtRest={placeholderAtRest}
+      placeholderAtRest={placeholderAtRest || inRow}
       disabled={disabled}
       testID={testID}
       inputStyle={[style, styles.amount]}

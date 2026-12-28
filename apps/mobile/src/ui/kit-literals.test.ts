@@ -79,6 +79,9 @@ const ALLOWED: Record<string, string> = {
   // request: a size token for each).
   "account/SignInScreen.tsx: size={64}": "sign-in's brand mark",
   "account/SignInScreen.tsx: const WORDMARK_WIDTH = 168": "sign-in's wordmark",
+  "setup/frame.tsx: const NARROW = 360":
+    "decouverte's width from which a step's title is 25/31, not 22/27",
+  "system/FieldFrame.tsx: width: 130": "decouverte's balance field in its row",
   "accounts/AccountDayReader.tsx: strokeWidth={2.5}": "the day reader's line",
   "accounts/AccountDayReader.tsx: strokeWidth={2}": "the day reader's marks",
   "accounts/AccountDayReader.tsx: strokeWidth={4}": "the day reader's dot ring",
@@ -161,6 +164,8 @@ const ALLOWED: Record<string, string> = {
   "bars/dock-geometry.ts: const DOCK_LABEL_SCALE_CAP = 1.15": "a font scale",
   "bars/dock-geometry.ts: const PILL_MIDDLE = 100": "the scaled middle's base",
   "bars/header.ts: const HEADER_LARGE_TEXT = 1.15": "a font scale",
+  "setup/plan-rows.ts: const SHORTEST = 0.12":
+    "decouverte's least share of a planned bar",
   "font-scale.ts: const STACK_AT_FONT_SCALE = 1.3": "a font scale",
   "font-scale.ts: const ONE_COLUMN_AT_FONT_SCALE = 1.7": "a font scale",
   "splash/exit.ts: const EXIT_FADE_FROM = 0.95": "a timeline fraction",

@@ -19,15 +19,12 @@ import {
 } from "@/test/motion-host";
 import { flatten } from "@/test/native-host";
 import { noteOwnChange } from "../own-change";
-import { themeFor } from "../theme-map";
 
 type Props = Record<string, unknown>;
 const seen = vi.hoisted(() => ({
   focused: [] as (() => unknown)[],
   announced: [] as string[],
   radio: null as Record<string, unknown> | null,
-  editor: null as Record<string, unknown> | null,
-  buttons: new Map<string, () => void>(),
 }));
 const nothing = () => null;
 
@@ -73,40 +70,25 @@ vi.mock("../objects/focus", () => ({
 }));
 vi.mock("../plan/pocket-store", () => ({ localApi: {} }));
 vi.mock("../plan/useOnline", () => ({ writeErrorMessage: () => "Erreur" }));
-vi.mock("../plan/GroupEditorSheet", () => ({
-  GroupEditorSheet: (p: Props) => {
-    seen.editor = p;
-    return null;
-  },
-}));
-vi.mock("../pocket/GroupAvatar", () => ({ GroupAvatar: nothing }));
 vi.mock("../system/BottomBar", () => ({
   BottomBar: (p: { children: ReactNode }) => p.children,
 }));
 vi.mock("../system/Screen", () => ({
   ScreenScrollView: (p: { children: ReactNode }) => p.children,
 }));
-vi.mock("../system/Button", () => ({
-  Button: (p: { label: string; onPress: () => void }) => {
-    seen.buttons.set(p.label, p.onPress);
-    return null;
-  },
-}));
+vi.mock("../system/Button", () => ({ Button: nothing }));
 vi.mock("../system/RadioGroup", () => ({
   RadioGroup: (p: Props) => {
     seen.radio = p;
     return null;
   },
 }));
-vi.mock("../system/Checkbox", async () => {
-  const { Text } = await import("react-native");
-  return { Checkbox: (p: { label: string }) => <Text>{p.label}</Text> };
-});
 vi.mock("../system/FormError", () => ({ FormError: nothing }));
 vi.mock("../system/FormSheet", () => ({
   FormSheet: nothing,
   SheetButton: nothing,
 }));
+vi.mock("../objects/Dashes", () => ({ Dashes: nothing }));
 vi.mock("../system/Icon", () => ({ Icon: nothing }));
 vi.mock("../system/IconButton", () => ({ IconButton: nothing }));
 vi.mock("../system/Chip", () => ({ Chip: nothing }));
@@ -126,7 +108,6 @@ vi.mock("../theme", async () => {
 const { Steps, StepLayout } = await import("./frame");
 const { SETUP_PHASE_STEPS, STEP_TITLES } = await import("./steps");
 const { AccountsStep } = await import("./steps/AccountsStep");
-const { GroupsStep } = await import("./steps/GroupsStep");
 const { StartDayStep } = await import("./steps/StartDayStep");
 
 type Step = (typeof SETUP_PHASE_STEPS)[number];
@@ -139,20 +120,17 @@ const at = (
     </StepLayout>
   ),
   data = world(),
-  skipped: number[] = [],
 ) => (
   <Steps
     value={
       {
         step,
-        steps: SETUP_PHASE_STEPS,
         data,
         rules: data.rules,
         today: "2026-12-10",
         current: "2026-12",
         help: "",
         restart: false,
-        skipped,
       } as never
     }
   >
@@ -247,27 +225,6 @@ describe("the steps", () => {
     await root.unmount();
   });
 
-  it("the highlighter comes from the step before", async () => {
-    const { pocket, colors } = themeFor("light");
-    const root = await mount(at("start-day"));
-    await later();
-    reset();
-    await root.rerender(at("accounts"));
-    // The new step's wells, as they first draw: where the last one left them.
-    const wells = drawn
-      .map((d) => flatten(d.props.style).backgroundColor)
-      .filter((c) => c !== undefined)
-      .slice(-12, -6);
-    expect(wells.slice(0, 2)).toEqual([
-      pocket.highlight,
-      colors.surfaceContainerHigh,
-    ]);
-    expect(moves.map((m) => String(m.to))).toEqual(
-      expect.arrayContaining([pocket.ink, pocket.highlight]),
-    );
-    await root.unmount();
-  });
-
   it("TalkBack goes to the new step's title, once it shows", async () => {
     const root = await mount(at("start-day"));
     await later();
@@ -279,40 +236,6 @@ describe("the steps", () => {
       accessibilityRole: "header",
       children: STEP_TITLES.accounts,
     });
-    await root.unmount();
-  });
-
-  it("the last step says the skipped one in the title TalkBack goes to", async () => {
-    const passed = "Étape passée\u00a0: Poches.";
-    const root = await mount(at("lines", undefined, undefined, [3]));
-    await later();
-    await root.rerender(at("already", undefined, undefined, [3]));
-    await later();
-    const title = seen.focused[0]?.() as { accessibilityLabel: string };
-    expect(title.accessibilityLabel).toContain(STEP_TITLES.already);
-    expect(title.accessibilityLabel.endsWith(` ${passed}`)).toBe(true);
-    // An announcement would be cut off by the focus.
-    expect(seen.announced).toEqual([]);
-    await root.unmount();
-  });
-
-  it("opened on the last step, no focus moves: the skipped one is announced, once", async () => {
-    const last = () => at("already", undefined, undefined, [3]);
-    const root = await mount(last());
-    await root.rerender(last());
-    await later();
-    expect(seen.focused).toEqual([]);
-    expect(seen.announced).toEqual(["Étape passée\u00a0: Poches."]);
-    await root.unmount();
-  });
-
-  it("before the last step, nothing is said of a skipped one", async () => {
-    const root = await mount(at("groups", undefined, undefined, [3]));
-    await root.rerender(at("lines", undefined, undefined, [3]));
-    await later();
-    const title = seen.focused[0]?.() as { accessibilityLabel: string };
-    expect(title.accessibilityLabel).not.toContain("passée");
-    expect(seen.announced).toEqual([]);
     await root.unmount();
   });
 });
@@ -328,7 +251,12 @@ describe("what a step gains", () => {
       ...data,
       accounts: [
         ...data.accounts,
-        { ...first, id: "new" as typeof first.id, name: "Livret" },
+        {
+          ...first,
+          id: "new" as typeof first.id,
+          kind: "savings" as const,
+          name: "Livret",
+        },
       ],
     };
   };
@@ -345,23 +273,6 @@ describe("what a step gains", () => {
       await root.unmount();
       await later();
     }
-  });
-
-  it("a new group opens its row", async () => {
-    const root = await mount(at("groups", <GroupsStep />));
-    await later();
-    await live(() => seen.buttons.get("Nouveau groupe")?.());
-    reset();
-    await live(() =>
-      (seen.editor as { onSave: (look: object) => void }).onSave({
-        name: "Jardin",
-        icon: "cottage",
-        color: "blue",
-      }),
-    );
-    expect(shownTexts()).toContain("Jardin");
-    expect(folds()).toBeGreaterThan(0);
-    await root.unmount();
   });
 
   it("Un autre jour opens the day under the choice, and closes on another", async () => {
