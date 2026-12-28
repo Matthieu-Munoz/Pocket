@@ -1,4 +1,9 @@
-import { type ComptesView, comptesRead, type Id } from "@pocket/shared";
+import {
+  type ComptesView,
+  comptesRead,
+  type DiscoverySlip,
+  type Id,
+} from "@pocket/shared";
 import {
   exampleWorld as W,
   exampleIds as X,
@@ -6,6 +11,7 @@ import {
 import { stateFromWorld } from "@pocket/shared/fixtures/state-from-world";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
+import { SnackbarProvider } from "@/ui/system/snackbar";
 import { accountHref } from "./account-href";
 import { ComptesPocket, slipActions } from "./comptes-pocket";
 
@@ -16,9 +22,14 @@ const props = (v: ComptesView) => ({
   onSheet: vi.fn(),
   onCreateAccount: vi.fn(),
   onPending: vi.fn(),
+  onCreatePot: vi.fn(),
 });
 const render = (v: ComptesView) =>
-  renderToStaticMarkup(<ComptesPocket {...props(v)} />);
+  renderToStaticMarkup(
+    <SnackbarProvider>
+      <ComptesPocket {...props(v)} />
+    </SnackbarProvider>,
+  );
 it("uses the Home pocket, front slip, account link, plain rows and one total without a pager", () => {
   const html = render(view);
   const { lead, others, total } = view.everyday;
@@ -196,4 +207,24 @@ it("promotes a request from beyond the count before rendering and ignores missin
   expect(render(stale)).toContain(
     'aria-label="C’est fait, 180 euros repris de la poche Voyage"',
   );
+});
+
+it("Créer opens the new pot's form and leaves the slip; Compris puts the day's away", async () => {
+  const p = props(view);
+  const putAway = vi.fn();
+  const review = vi.fn(async () => "ignore" as const);
+  const acts = slipActions(p, vi.fn(), { putAway, more: review });
+  const slip = (key: "pot" | "day") =>
+    ({
+      id: `discovery:${key}`,
+      key: "discovery",
+      action: { kind: "discovery", slip: key },
+    }) as DiscoverySlip;
+  expect(acts.act(slip("pot"))).toBeUndefined();
+  expect(p.onCreatePot).toHaveBeenCalledOnce();
+  expect(putAway).not.toHaveBeenCalled();
+  await expect(acts.act(slip("day"))).resolves.toBe(true);
+  expect(putAway).toHaveBeenCalledWith("day");
+  await expect(acts.more(slip("pot"))).resolves.toBe("ignore");
+  expect(p.onSheet).not.toHaveBeenCalled();
 });

@@ -15,6 +15,7 @@ import {
   type IsoDateTime,
   type LocalState,
   type MonthKey,
+  type MonthStartRule,
   monthInputFor,
   monthKeySchema,
   monthSummaryOf,
@@ -42,6 +43,9 @@ export type HomeData =
       /** Never started: _Commencer_; left halfway: _Reprendre les premiers pas_. */
       resume: boolean;
       href: string;
+      today: IsoDate;
+      /** The month's first day, once step 1 has saved it: its name and dates. */
+      rules: MonthStartRule[];
     }
   | HomeMonth;
 
@@ -60,9 +64,16 @@ export function homeData(
 ): HomeData {
   const bundle = homeBundle(state, options);
   if (bundle.kind === "setup") {
+    const resume = bundle.step !== "start-day";
     return {
       kind: "setup",
-      resume: bundle.step !== "start-day",
+      resume,
+      today: options.today,
+      rules: resume
+        ? [...state.all("monthStartRule")].sort((a, b) =>
+            a.fromMonth < b.fromMonth ? -1 : 1,
+          )
+        : [],
       href: `/setup/${flowStep((bundle.step ?? "start-day") as SetupStep)}`,
     };
   }

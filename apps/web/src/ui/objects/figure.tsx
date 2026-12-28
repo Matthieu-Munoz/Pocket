@@ -1,6 +1,6 @@
 "use client";
 
-import type { FigureView, MonthKey } from "@pocket/shared";
+import { type FigureView, formatMoney, type MonthKey } from "@pocket/shared";
 import Link from "next/link";
 import { type CSSProperties, type Ref, useRef } from "react";
 import { cx } from "@/ui/system/cx";
@@ -83,6 +83,22 @@ function Digits({
         </span>
       ) : null}
     </span>
+  );
+}
+
+/** Nothing in the pocket yet, before setup: no stroke, a pale 0 to read. */
+export function DryFigure({ label }: { label: string }) {
+  const text = formatMoney(0);
+  const sized = sizedBy(text);
+  return (
+    <div>
+      <h2 className="px-pocket-inset pt-3.25 text-object-name">{label}</h2>
+      <p className="mt-2" data-figure="dry">
+        <span className="obj-swipe obj-sized" {...sized}>
+          <Digits text={text} />
+        </span>
+      </p>
+    </div>
   );
 }
 

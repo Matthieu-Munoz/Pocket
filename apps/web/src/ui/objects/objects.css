@@ -162,6 +162,11 @@
     );
   }
 
+  /* Nothing in the pocket yet (the tour, Home before setup). */
+  [data-figure="dry"] .obj-figure-text {
+    opacity: 0.55;
+  }
+
   /* A highlighter that came in from the margin: it starts outside the
      pocket, which cuts it. */
   .obj-stroke {

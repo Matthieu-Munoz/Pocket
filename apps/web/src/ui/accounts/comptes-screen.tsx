@@ -52,6 +52,8 @@ export type ComptesPocketProps = {
   onSheet: (sheet: AccountSheetRequest, finish?: SheetClose) => void;
   onCreateAccount: () => void;
   onPending: ReturnType<typeof usePendingSave>;
+  /** _Créer_, on the discovery slip: the new pot's form. */
+  onCreatePot: () => void;
 };
 type Props = {
   request: ComptesRequest;
@@ -262,6 +264,7 @@ export function ComptesScreen({
               onSheet: openSheet,
               onCreateAccount: newAccount,
               onPending: pending,
+              onCreatePot: () => newPot(),
             })}
           </div>
           <ComptesSections
