@@ -35,8 +35,17 @@ export type DiscoveryScreen =
   | "upcoming"
   | "reports";
 
+/**
+ * A slip's gesture, apart from the features: opening Rapports tries the
+ * feature, reading a month there (`compare`) puts its slip away.
+ */
+const GESTURE_KEYS = ["colour", "compare"] as const;
+export type GestureKey = (typeof GESTURE_KEYS)[number];
+export const isGesture = (k: TriedKey): k is GestureKey =>
+  (GESTURE_KEYS as readonly string[]).includes(k);
+
 /** What was done on this device: a feature of Découvrir, or a slip's gesture. */
-export type TriedKey = FeatureKey | "colour";
+export type TriedKey = FeatureKey | GestureKey;
 
 /** One device's memory of the tour and the slips. */
 export type DiscoveryRecord = {
@@ -65,7 +74,8 @@ export const DISCOVERY_STORAGE_KEY = "pocket.discovery";
 const isKey = (k: unknown): k is DiscoveryKey =>
   (DISCOVERY_KEYS as readonly unknown[]).includes(k);
 const isTried = (k: unknown): k is TriedKey =>
-  k === "colour" || (FEATURE_KEYS as readonly unknown[]).includes(k);
+  (GESTURE_KEYS as readonly unknown[]).includes(k) ||
+  (FEATURE_KEYS as readonly unknown[]).includes(k);
 
 /** Reads what a device stored; anything unreadable counts as never written. */
 export function parseDiscovery(text: string | null): DiscoveryRecord {
@@ -146,6 +156,25 @@ export type DiscoveryFacts = {
   closedMonth: boolean;
 };
 
+/**
+ * An amount changed by hand for one month: not a skip (0), not a split
+ * purchase's own payments, not what setup's last step corrected.
+ */
+export function monthChanged(state: LocalState): boolean {
+  const doneAt = state.all("settings")[0]?.setupDoneAt ?? null;
+  return (
+    doneAt !== null &&
+    state
+      .all("lineOverride")
+      .some(
+        (o) =>
+          o.amount !== 0 &&
+          (o.instalmentIndex === undefined || o.instalmentEdited === true) &&
+          Date.parse(o.updatedAt) > Date.parse(doneAt),
+      )
+  );
+}
+
 export function discoveryFacts(state: LocalState): DiscoveryFacts {
   const live = <T extends { archivedAt: unknown }>(rows: T[]) =>
     rows.filter((r) => r.archivedAt === null);
@@ -154,15 +183,12 @@ export function discoveryFacts(state: LocalState): DiscoveryFacts {
     expense: state
       .all("transaction")
       .some((t) => t.type === "expense" && t.source === "manual"),
-    // A purchase split in payments writes amounts of its own: not a change.
-    monthChanged: state
-      .all("lineOverride")
-      .some((o) => o.instalmentIndex === undefined || o.instalmentEdited),
+    monthChanged: monthChanged(state),
     savingsAccount: live(state.all("account")).some(
       (a) => a.kind === "savings",
     ),
     pot: live(state.all("pot")).length > 0,
-    closedMonth: state.all("monthClose").length > 0,
+    closedMonth: state.all("monthClose").some((c) => c.reopenedAt === null),
   };
 }
 
@@ -193,7 +219,7 @@ const GESTURE: Partial<Record<DiscoveryKey, TriedKey>> = {
   colour: "colour",
   day: "day",
   project: "project",
-  compare: "reports",
+  compare: "compare",
 };
 
 /** Its moment has come, and what it teaches isn't done. */
@@ -287,14 +313,17 @@ export const discoveryUnderstood = (key: DiscoveryKey): boolean =>
  */
 export function discoverySlip(i: DiscoveryInput): DiscoverySlip | null {
   if (!discoveryOpen(i.facts.setupDoneAt, i.today)) return null;
-  // In order: a later one waits for the one above to be done.
-  const key = SCREEN_KEYS[i.screen].find((k) => due(k, i));
+  const keys = SCREEN_KEYS[i.screen].filter((k) => due(k, i));
+  const { shown } = i.record;
+  const fresh = !i.busy && !Object.values(shown).includes(i.today);
+  // In order: a new one waits for the one above it to be done, and gives way
+  // to one already on the screen while it can't show.
+  const first = keys[0];
+  const key =
+    first !== undefined && fresh
+      ? first
+      : keys.find((k) => shown[k] !== undefined);
   if (key === undefined) return null;
-  const since = i.record.shown[key];
-  if (since === undefined) {
-    if (i.busy) return null;
-    if (Object.values(i.record.shown).includes(i.today)) return null;
-  }
   const w = WORDS[key];
   return {
     id: `discovery:${key}`,

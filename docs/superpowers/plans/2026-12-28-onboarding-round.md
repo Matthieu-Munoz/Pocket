@@ -28,7 +28,7 @@ Taken by the phase session where the lock is silent. The first three go back to 
 6. **Replayed from _Découvrir_**, the tour ends on _À toi._ with one button, _Terminer_. _Passer_, back on gesture 1 and _Terminer_ return to _Découvrir_.
 7. **A gesture made in the tour counts as tried** in _Découvrir_, as drawn.
 8. **Accounts** are drafts saved at _Continuer_, with stable ids so a second press never doubles them. An empty balance is 0. The row's name opens the existing sheet. _Prêt_ stays offered and keeps its sheet.
-9. **Lines**: flat bars as drawn; the strip _Marge prévue pour un mois_ reads _X de trop_ below zero and _—_ with no line. A usual line reopens its short sheet; the others open Plan's editor. The starter groups are ensured at the first line saved, when _Autre ligne_ opens, and at _Continuer_.
+9. **Lines**: flat bars as drawn; the strip _Marge prévue pour un mois_ reads _X de trop_ below zero and _—_ with no line. The prototype has no _Aucun revenu prévu._ note, so it goes. A usual line reopens its short sheet; the others open Plan's editor. The starter groups are ensured at the first line saved, when _Autre ligne_ opens, and at _Continuer_.
 10. **Old steps**: `/setup/pots` and `/setup/groups` redirect to `/setup/lines`; _Comptes_ stores `lines` next.
 11. **Discovery is one record per device**, `pocket.discovery`: the tour, the slips shown with their date, those put away, the features tried, Plan's visits. _One new a day_ is derived from the dates. A slip is last in its stack, behind the tips, and none is new where the screen has something to do. Folded into the count, it wasn't shown.
 12. **`DISCOVERY_FROM`** separates Pockets set up before this release, which see no slip. **It must be set to the release moment at ship time.**
@@ -40,16 +40,16 @@ Approved by the owner on 28 December 2026 for the web and Android, reduced motio
 
 ## Waves, lanes and files
 
-| Wave | Lane | Owns |
-| --- | --- | --- |
-| 0 | contracts (phase session) | `packages/shared/src/ui/onboarding/**` and its exports, `09-content.md`, `07-iconography.md`, the curated icon |
-| 0 | motion (phase session) | `docs/design/motion/**`: the five entries, previews and generated files |
-| 1 | web-tour | `apps/web/src/app/tour/**`, `apps/web/src/ui/tour/**`, `apps/web/src/ui/discover/**` and its page, `first-run.ts`, `first-run-gate.tsx`, the row in Réglages, web icon names, its e2e |
-| 1 | web-setup | `apps/web/src/app/setup/**` except the two gate files, `apps/web/src/ui/plan/group-style.ts`, setup's e2e |
-| 1 | mobile-tour | `apps/mobile/src/ui/tour/**`, `apps/mobile/src/ui/discover/**`, their routes, `useFirstRun.ts`, `route.ts`, `_layout.tsx`, `ui/account/routes`, the row in Réglages, `symbol-points.ts` |
-| 1 | mobile-setup | `apps/mobile/src/ui/setup/**` except `useFirstRun.ts` and `route.ts`, `apps/mobile/src/ui/plan/group-style.ts` |
-| 2 | web-slips | The web's Home, Activité, Plan, Comptes, À venir and Rapports pockets, `home-device.ts`, the device record's web side, e2e fixtures |
-| 2 | mobile-slips | The same six screens on Android, `use-slips.ts`, the device record's Android side |
+| Wave | Lane                      | Owns                                                                                                                                                                                    |
+| ---- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | contracts (phase session) | `packages/shared/src/ui/onboarding/**` and its exports, `09-content.md`, `07-iconography.md`, the curated icon                                                                          |
+| 0    | motion (phase session)    | `docs/design/motion/**`: the five entries, previews and generated files                                                                                                                 |
+| 1    | web-tour                  | `apps/web/src/app/tour/**`, `apps/web/src/ui/tour/**`, `apps/web/src/ui/discover/**` and its page, `first-run.ts`, `first-run-gate.tsx`, the row in Réglages, web icon names, its e2e   |
+| 1    | web-setup                 | `apps/web/src/app/setup/**` except the two gate files, `apps/web/src/ui/plan/group-style.ts`, setup's e2e                                                                               |
+| 1    | mobile-tour               | `apps/mobile/src/ui/tour/**`, `apps/mobile/src/ui/discover/**`, their routes, `useFirstRun.ts`, `route.ts`, `_layout.tsx`, `ui/account/routes`, the row in Réglages, `symbol-points.ts` |
+| 1    | mobile-setup              | `apps/mobile/src/ui/setup/**` except `useFirstRun.ts` and `route.ts`, `apps/mobile/src/ui/plan/group-style.ts`                                                                          |
+| 2    | web-slips                 | The web's Home, Activité, Plan, Comptes, À venir and Rapports pockets, `home-device.ts`, the device record's web side, e2e fixtures                                                     |
+| 2    | mobile-slips              | The same six screens on Android, `use-slips.ts`, the device record's Android side                                                                                                       |
 
 A file named in two lanes' reach belongs to the lane listed; the other reports what it needs. The device record's storage hook starts in the tour lanes (it holds _tour seen_) and passes to the slips lanes in wave 2.
 

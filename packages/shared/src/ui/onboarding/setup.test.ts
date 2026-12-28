@@ -12,6 +12,7 @@ import {
   setupSlip,
 } from "./setup-flow";
 import {
+  newStarterIds,
   newUsualIds,
   STARTER_GROUPS,
   savingsPlace,
@@ -217,6 +218,58 @@ describe("the usual lines", () => {
         s.all("group").length,
       ]).toEqual([1, 1, 1, STARTERS.length]);
     }
+  });
+
+  it.each(USUAL_LINES.map((u) => u.key))(
+    "%s cut at any command keeps the groups already chosen",
+    (key) => {
+      const u = usual(key);
+      const chosen = ["Courses", "Sorties"];
+      const start = () => {
+        const s = new TestStore(null, at.today);
+        for (const name of chosen)
+          s.ok({
+            type: "group.create",
+            body: {
+              ...STARTER_GROUPS.find((g) => g.name === name),
+              id: s.ctx.newId(),
+            },
+          } as never);
+        return s;
+      };
+      const input = {
+        usual: u,
+        amount: 5_000,
+        day: u.day,
+        line: null,
+        accountId: null,
+      };
+      const whole = start();
+      const count = usualLineCommands(
+        whole.state,
+        input,
+        newUsualIds(whole.ctx.newId),
+        at,
+      ).length;
+      for (let cut = 0; cut <= count; cut++) {
+        const s = start();
+        const ids = newUsualIds(s.ctx.newId);
+        runAll(s, usualLineCommands(s.state, input, ids, at).slice(0, cut));
+        runAll(s, usualLineCommands(s.state, input, ids, at));
+        expect(names(s).sort()).toEqual(
+          [...new Set([...chosen, u.group])].sort(),
+        );
+        expect(s.all("line")).toHaveLength(1);
+      }
+    },
+  );
+
+  it("a starter set cut by one sheet is finished by the next", () => {
+    const s = new TestStore(null, at.today);
+    const groups = newStarterIds(s.ctx.newId);
+    runAll(s, starterGroupCommands(s.state, groups).slice(0, 3));
+    save(s, "salaire", newUsualIds(s.ctx.newId, groups));
+    expect(names(s)).toEqual(STARTERS);
   });
 
   it("Épargne uses the pot there is, else the savings account", () => {

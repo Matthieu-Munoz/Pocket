@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { addDays, type IsoDate } from "../../domain/primitives";
 import { exampleWorld } from "../../fixtures/example-world";
 import { stateFromWorld } from "../../fixtures/state-from-world";
+import { TestStore } from "../../views/testing";
 import type { SlipView } from "../objects/slips";
 import {
   DISCOVERY_DAYS,
@@ -142,6 +143,35 @@ describe("each screen's slip", () => {
     ).toBeNull();
   });
 
+  it("Comptes: the line already shown stays while the pot's slip must wait", () => {
+    const today = addDays(day, 1);
+    const savings = { ...facts, savingsAccount: true };
+    const shown = { day, expense: today };
+    const i = { screen: "accounts", facts: savings, today } as const;
+    expect(id({ ...i, record: record({ shown }) })).toBe("discovery:day");
+    expect(id({ ...i, busy: true, record: record({ shown: { day } }) })).toBe(
+      "discovery:day",
+    );
+    expect(id({ ...i, record: record({ shown: { day } }) })).toBe(
+      "discovery:pot",
+    );
+    // Neither was shown: a new one never jumps the one above it.
+    expect(
+      id({ ...i, record: record({ shown: { expense: today } }) }),
+    ).toBeNull();
+  });
+
+  it("Rapports: opening the page isn't reading a month", () => {
+    const r = record({ tried: ["reports"] });
+    expect(
+      id({
+        screen: "reports",
+        facts: { ...facts, closedMonth: true },
+        record: r,
+      }),
+    ).toBe("discovery:compare");
+  });
+
   it("the line: the finger, or the mouse", () => {
     expect(ask({ screen: "accounts" })?.detail).toContain("doigt");
     expect(ask({ screen: "accounts", mouse: true })?.detail).toContain(
@@ -161,7 +191,7 @@ describe("each screen's slip", () => {
       id({
         screen: "reports",
         facts: closed,
-        record: record({ tried: ["reports"] }),
+        record: record({ tried: ["compare"] }),
       }),
     ).toBeNull();
   });
@@ -226,6 +256,48 @@ describe("the device's record", () => {
     expect(discoveryTried(r, "day")).toBe(r);
     const s = discoveryShown(r, "day", day);
     expect(discoveryShown(s, "day", addDays(day, 1))).toBe(s);
+  });
+});
+
+describe("what the budget says", () => {
+  const at = (month: string, amount: number, updatedAt: string, more = {}) => {
+    const s = new TestStore(exampleWorld);
+    const settings = s.all("settings")[0];
+    const line = s.all("line")[0];
+    for (const o of s.all("lineOverride"))
+      s.apply([{ kind: "lineOverride", id: o.id, data: null }]);
+    s.put("settings", { ...settings, setupDoneAt: doneAt });
+    s.put("lineOverride", {
+      id: s.ctx.newId(),
+      lineId: line?.id,
+      month,
+      amount,
+      createdAt: updatedAt,
+      updatedAt,
+      ...more,
+    });
+    return discoveryFacts(s.state).monthChanged;
+  };
+  const later = "2027-01-12T10:00:00.000Z";
+  it("a month's amount changed: not a skip, not a split, not setup's own", () => {
+    expect(at("2027-01", 4_000, later)).toBe(true);
+    expect(at("2027-01", 0, later)).toBe(false);
+    expect(at("2027-01", 4_000, doneAt)).toBe(false);
+    expect(at("2027-01", 4_000, later, { instalmentIndex: 1 })).toBe(false);
+    expect(
+      at("2027-01", 4_000, later, {
+        instalmentIndex: 1,
+        instalmentEdited: true,
+      }),
+    ).toBe(true);
+  });
+
+  it("a reopened month isn't closed", () => {
+    const s = new TestStore(exampleWorld);
+    expect(discoveryFacts(s.state).closedMonth).toBe(true);
+    for (const c of s.all("monthClose"))
+      s.put("monthClose", { ...c, reopenedAt: later });
+    expect(discoveryFacts(s.state).closedMonth).toBe(false);
   });
 });
 

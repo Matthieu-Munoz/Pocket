@@ -6764,7 +6764,7 @@ Waiting, accepted, refused, expired. The code itself never moves. Leaving the pa
 
 [Continue to the next setup step](../motion-library.html#interaction-setup.step.continue-to-the-next-setup-step) · [Premiers pas](../screens/setup.md) · own · SetupProgress
 
-The saved step advances the six-step indicator
+The saved step advances the step indicator
 
 Carry a highlighter mark to the next step. Reverse the direction on back.
 

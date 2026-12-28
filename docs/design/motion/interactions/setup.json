@@ -3,7 +3,7 @@
     "id": "setup.step.continue-to-the-next-setup-step",
     "preview": "step",
     "action": "Continue to the next setup step",
-    "outcome": "The saved step advances the six-step indicator",
+    "outcome": "The saved step advances the step indicator",
     "web": "custom",
     "android": "custom",
     "origin": "own",

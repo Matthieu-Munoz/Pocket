@@ -1,7 +1,7 @@
 // _Découvrir Pocket_ (onboarding design § Découvrir Pocket): every feature by
 // section, and whether it was already tried. Each app maps a key to its place.
 import type { LocalState } from "../../local/types";
-import type { DiscoveryRecord } from "./discovery";
+import { type DiscoveryRecord, isGesture, monthChanged } from "./discovery";
 
 export const FEATURE_KEYS = [
   "lines",
@@ -155,16 +155,14 @@ export function triedFeatures(
   { wordsNoted = false }: { wordsNoted?: boolean } = {},
 ): ReadonlySet<FeatureKey> {
   const tried = new Set<FeatureKey>();
-  for (const key of record.tried) if (key !== "colour") tried.add(key);
+  for (const key of record.tried) {
+    if (!isGesture(key)) tried.add(key);
+    else if (key === "compare") tried.add("reports");
+  }
   const lines = state.all("line");
   if (lines.length > 0) tried.add("lines");
   if (lines.some((l) => l.frequency === "yearly")) tried.add("yearly");
-  if (
-    state
-      .all("lineOverride")
-      .some((o) => o.instalmentIndex === undefined || o.instalmentEdited)
-  )
-    tried.add("month");
+  if (monthChanged(state)) tried.add("month");
   const spent = state.all("transaction");
   if (spent.some((t) => t.type === "expense" && t.source === "manual"))
     tried.add("expense");

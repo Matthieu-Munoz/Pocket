@@ -1101,7 +1101,7 @@ function onboarding(c) {
         ];
     show(
       (step ? '<b class="tourSay">Colorie ce qui est prévu.</b>' : "") +
-        pocket(step ? 600 : 1020) +
+        pocket(step ? 600 : 1020, step ? undefined : "Dans ta poche") +
         '<div class="tourLines">' +
         lines.map((l) => line(...l, step ? 100 : 0)).join("") +
         "</div>" +
@@ -1147,6 +1147,8 @@ function onboarding(c) {
         left -= amount;
         settle(ink, { width: "100%" });
         figure(left);
+        if (left === 600)
+          q(".tourPocket small").textContent = "Reste à dépenser";
       };
       b.onpointerdown = (e) => {
         if (full) return;

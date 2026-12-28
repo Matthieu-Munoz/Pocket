@@ -3,6 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { CommandInput } from "../../commands/types";
 import type { Id, IsoDate, MonthKey } from "../../domain/primitives";
+import { testPurchase } from "../../engine/purchase";
 import { homeBundle } from "../../views/home";
 import { TestStore } from "../../views/testing";
 import {
@@ -10,6 +11,7 @@ import {
   TOUR_LAST_MONTH,
   TOUR_LINES,
   TOUR_PAY,
+  TOUR_PRICE,
   TOUR_START,
   type TourAction,
   type TourLineKey,
@@ -213,6 +215,13 @@ describe("the five gestures", () => {
 });
 
 describe("what the tour says", () => {
+  const margin = appForecast();
+  const appForecasts = new Map(
+    [2_400, 40_000, 60_000, 90_000].map((amount) => [
+      amount,
+      appForecast({ line: "sorties", amount }),
+    ]),
+  );
   it("the expense: within, over, and more than is left", () => {
     expect(tourText(spend("courses", 2_400)).title).toBe(
       "Ta ligne raccourcit, ton reste ne bouge pas.",
@@ -259,6 +268,30 @@ describe("what the tour says", () => {
       detail: `305${NB}€ en décembre, 305${NB}€ en janvier.`,
     });
     expect(tourTest(s, 120_000).verdict).toContain("En deux fois");
+  });
+
+  it("yes or no is always the app's own answer", () => {
+    const expenses = [2_400, 40_000, 60_000, 90_000];
+    for (const amount of expenses)
+      for (
+        let price = TOUR_PRICE.min;
+        price <= TOUR_PRICE.max;
+        price += TOUR_PRICE.step
+      ) {
+        const s = spend("sorties", amount);
+        const app = testPurchase(
+          {
+            month,
+            forecast: appForecasts.get(amount) ?? 0,
+            coming: [
+              { month: "2027-01" as MonthKey, margin },
+              { month: "2027-02" as MonthKey, margin },
+            ],
+          },
+          { amount: price, when: "now" },
+        );
+        expect([price, tourTest(s, price).ok]).toEqual([price, app.ok]);
+      }
   });
 
   it("after a large expense, a test never promises two payments that don't fit", () => {

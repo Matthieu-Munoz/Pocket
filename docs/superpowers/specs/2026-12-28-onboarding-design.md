@@ -20,14 +20,14 @@ A new Pocket asks for ten minutes of typing before showing what it does. Then th
 
 One example month, one pocket that never moves. Each gesture leaves a part of Home on the screen.
 
-| # | Sentence | Gesture | Result | Teaches |
-| --- | --- | --- | --- | --- |
-| 1 | _Glisse ta paie dans la poche._ | Drag the slip down, or tap it | 2 000 € in the yellow stroke | Income, pocket, figure |
-| 2 | _Colorie ce qui est prévu._ | Draw across each line, or tap it | Loyer 780, Courses 320, Sorties 100, Voyage 200: 600 € left | Plan, bills, savings, _Reste à dépenser_ |
-| 3 | _Tu achètes quelque chose ? Note-le._ | +, an amount, a line | The line shortens, the figure stays still | Adding, colour, planned spending |
-| 4 | _Envie d’un achat ? Garde + appuyé._ | Hold +, slide a price | _Oui_ up to 600 €, in two payments above | _Tester un achat_, several payments |
-| 5 | _Et dans six mois ?_ | Run along the months | Voyage reaches 1 400 € in June | Pots, goals, months ahead |
-| End | _À toi._ | _Préparer mon mois_ or _Plus tard_ | The example empties, setup opens | |
+| #   | Sentence                              | Gesture                            | Result                                                      | Teaches                                  |
+| --- | ------------------------------------- | ---------------------------------- | ----------------------------------------------------------- | ---------------------------------------- |
+| 1   | _Glisse ta paie dans la poche._       | Drag the slip down, or tap it      | 2 000 € in the yellow stroke                                | Income, pocket, figure                   |
+| 2   | _Colorie ce qui est prévu._           | Draw across each line, or tap it   | Loyer 780, Courses 320, Sorties 100, Voyage 200: 600 € left | Plan, bills, savings, _Reste à dépenser_ |
+| 3   | _Tu achètes quelque chose ? Note-le._ | +, an amount, a line               | The line shortens, the figure stays still                   | Adding, colour, planned spending         |
+| 4   | _Envie d’un achat ? Garde + appuyé._  | Hold +, slide a price              | _Oui_ up to 600 €, in two payments above                    | _Tester un achat_, several payments      |
+| 5   | _Et dans six mois ?_                  | Run along the months               | Voyage reaches 1 400 € in June                              | Pots, goals, months ahead                |
+| End | _À toi._                              | _Préparer mon mois_ or _Plus tard_ | The example empties, setup opens                            |                                          |
 
 - _Passer_ is always there and goes straight to setup.
 - A gesture never fails. A drag let go early comes back. Any amount is accepted in gesture 3: above the plan, the line says _dépassé_ and the figure covers the difference, by the app's own rule.
@@ -37,12 +37,12 @@ One example month, one pocket that never moves. Each gesture leaves a part of Ho
 
 ### 2. Setup: four steps instead of six
 
-| Step | Change |
-| --- | --- |
-| _Début du mois_ | None |
-| _Comptes_ | _Compte courant_ is there from the start with its balance field; the others are added with one tap. A loan keeps its sheet |
-| _Ton plan_ | The usual lines as buttons: _Salaire_, _Loyer_, _Courses_, _Électricité_, _Téléphone_, _Transport_, _Sorties_, _Assurance_, _Épargne_. Each asks for an amount and, when dated, a day. _Autre ligne_ opens Plan's editor. A line already added reopens its short sheet |
-| _Ce qui reste à venir ce mois-ci_ | None |
+| Step                              | Change                                                                                                                                                                                                                                                                 |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| _Début du mois_                   | None                                                                                                                                                                                                                                                                   |
+| _Comptes_                         | _Compte courant_ is there from the start with its balance field; the others are added with one tap. A loan keeps its sheet                                                                                                                                             |
+| _Ton plan_                        | The usual lines as buttons: _Salaire_, _Loyer_, _Courses_, _Électricité_, _Téléphone_, _Transport_, _Sorties_, _Assurance_, _Épargne_. Each asks for an amount and, when dated, a day. _Autre ligne_ opens Plan's editor. A line already added reopens its short sheet |
+| _Ce qui reste à venir ce mois-ci_ | None                                                                                                                                                                                                                                                                   |
 
 - **Groupes** leaves. The ten starter groups are saved with the first line, exactly what an untouched step 4 saves today. _Plan_ › _Groupes_ edits them.
 - **Poches** leaves. _Comptes_ offers the first pot (layer 3).
@@ -51,15 +51,15 @@ One example month, one pocket that never moves. Each gesture leaves a part of Ho
 
 ### 3. One slip, on its own screen
 
-| Screen | Slip | Button | Shows when | Leaves when |
-| --- | --- | --- | --- | --- |
-| Accueil | _Ta dernière dépense ?_ · _Note-la, tu l’as encore en tête._ | _Noter_ | Setup done, no expense yet | First expense |
-| Activité | _Une couleur, une ligne_ · _Touche la barre pour ne voir qu’elle._ | _Compris_ | Two lines have spending | A colour is touched |
-| Plan | _Un mois différent ?_ · _Change un montant pour ce mois seulement._ | _Voir_ | Second visit | One month's amount is changed |
-| Comptes | _Un projet en tête ?_ · _Une poche met l’argent de côté._ | _Créer_ | A savings account, no pot | A pot exists |
-| Comptes | _Lis n’importe quel jour_ · _Fais glisser le doigt sur la courbe._ | _Compris_ | After the one above | The line is dragged |
-| À venir | _Et ton prochain projet ?_ · _Donne un prix, Pocket te dit quand._ | _Essayer_ | First visit | A project is tried |
-| Rapports | _Compare deux mois_ · _Touche un mois pour le voir de près._ | _Compris_ | A closed month | A month is read |
+| Screen   | Slip                                                                | Button    | Shows when                 | Leaves when                   |
+| -------- | ------------------------------------------------------------------- | --------- | -------------------------- | ----------------------------- |
+| Accueil  | _Ta dernière dépense ?_ · _Note-la, tu l’as encore en tête._        | _Noter_   | Setup done, no expense yet | First expense                 |
+| Activité | _Une couleur, une ligne_ · _Touche la barre pour ne voir qu’elle._  | _Compris_ | Two lines have spending    | A colour is touched           |
+| Plan     | _Un mois différent ?_ · _Change un montant pour ce mois seulement._ | _Voir_    | Second visit               | One month's amount is changed |
+| Comptes  | _Un projet en tête ?_ · _Une poche met l’argent de côté._           | _Créer_   | A savings account, no pot  | A pot exists                  |
+| Comptes  | _Lis n’importe quel jour_ · _Fais glisser le doigt sur la courbe._  | _Compris_ | After the one above        | The line is dragged           |
+| À venir  | _Et ton prochain projet ?_ · _Donne un prix, Pocket te dit quand._  | _Essayer_ | First visit                | A project is tried            |
+| Rapports | _Compare deux mois_ · _Touche un mois pour le voir de près._        | _Compris_ | A closed month             | A month is read               |
 
 - At most one new slip a day in the whole app, always behind what needs doing, only in the 30 days after `setupDoneAt`.
 - Doing the gesture first removes the slip before it was ever shown.
@@ -72,13 +72,13 @@ A page opened from _Réglages_: _Refaire le tour_, then every feature under _Pr�
 
 ## Who sees what
 
-| Person | Result |
-| --- | --- |
-| New Pocket | Web: sign-in, tour, setup. Android: sign-in, where the budget lives, the 12 words, tour, setup |
-| Closed halfway | The tour restarts from gesture 1 while step 1 of setup isn't saved |
-| Skipped or finished, setup not begun | Next launch opens setup, not the tour |
-| Setup already begun or done, or a second device | No tour. _Découvrir Pocket_ only |
-| Setup done before this release | No slip from layer 3 |
+| Person                                          | Result                                                                                         |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| New Pocket                                      | Web: sign-in, tour, setup. Android: sign-in, where the budget lives, the 12 words, tour, setup |
+| Closed halfway                                  | The tour restarts from gesture 1 while step 1 of setup isn't saved                             |
+| Skipped or finished, setup not begun            | Next launch opens setup, not the tour                                                          |
+| Setup already begun or done, or a second device | No tour. _Découvrir Pocket_ only                                                               |
+| Setup done before this release                  | No slip from layer 3                                                                           |
 
 ## Data
 
@@ -102,14 +102,14 @@ No schema change and no migration. Per device, beside the tips (`pocket.home.tip
 
 One phase session, on `onboarding-round`, as in [phase-sessions.md](../phase-sessions.md).
 
-| Wave | Lane | Scope |
-| --- | --- | --- |
-| 0 | contracts | `packages/shared`: the tour's state and sums as a pure model, copy, the discovery slips and their rules, the feature list, the usual lines, the four-step order and the resume rule. The five motion entries. `09-content.md` first |
-| 1 | web-tour | Route `/tour`, the gate in `first-run.ts` and `first-run-gate.tsx`, _Découvrir Pocket_ |
-| 1 | web-setup | `apps/web/src/app/setup`: four steps, usual lines, starter groups |
-| 1 | mobile-tour | Route `/tour`, `useFirstRun` and `route.ts`, _Découvrir Pocket_ |
-| 1 | mobile-setup | `apps/mobile/src/ui/setup`: the same four steps |
-| 2 | web-slips, mobile-slips | The slips on Home, Activité, Plan, Comptes, À venir, Rapports |
+| Wave | Lane                    | Scope                                                                                                                                                                                                                               |
+| ---- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0    | contracts               | `packages/shared`: the tour's state and sums as a pure model, copy, the discovery slips and their rules, the feature list, the usual lines, the four-step order and the resume rule. The five motion entries. `09-content.md` first |
+| 1    | web-tour                | Route `/tour`, the gate in `first-run.ts` and `first-run-gate.tsx`, _Découvrir Pocket_                                                                                                                                              |
+| 1    | web-setup               | `apps/web/src/app/setup`: four steps, usual lines, starter groups                                                                                                                                                                   |
+| 1    | mobile-tour             | Route `/tour`, `useFirstRun` and `route.ts`, _Découvrir Pocket_                                                                                                                                                                     |
+| 1    | mobile-setup            | `apps/mobile/src/ui/setup`: the same four steps                                                                                                                                                                                     |
+| 2    | web-slips, mobile-slips | The slips on Home, Activité, Plan, Comptes, À venir, Rapports                                                                                                                                                                       |
 
 The tour is its own route, so no other page loads its code. Web and APK ship together.
 

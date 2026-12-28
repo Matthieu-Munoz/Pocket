@@ -148,19 +148,33 @@ export function usualLeft(lines: readonly Line[]): UsualLine[] {
   return USUAL_LINES.filter((u) => !there.has(u.name));
 }
 
-/** The ids one sheet's save takes, chosen when it opens (`newUsualIds`). */
+/**
+ * The ids one sheet's save takes, chosen when it opens (`newUsualIds`).
+ * `groups` are the ten starters', the same for the whole step: a set cut
+ * halfway by one sheet is finished by the next. `group` is for one group
+ * alone, when the others were chosen before.
+ */
 export type UsualIds = {
   line: Id;
   pot: Id;
   account: Id;
+  group: Id;
   groups: readonly Id[];
 };
 
-export const newUsualIds = (newId: () => Id): UsualIds => ({
+/** Chosen once when the step opens. */
+export const newStarterIds = (newId: () => Id): readonly Id[] =>
+  STARTER_GROUPS.map(() => newId());
+
+export const newUsualIds = (
+  newId: () => Id,
+  groups: readonly Id[] = newStarterIds(newId),
+): UsualIds => ({
   line: newId(),
   pot: newId(),
   account: newId(),
-  groups: STARTER_GROUPS.map(() => newId()),
+  group: newId(),
+  groups,
 });
 
 /** Whether setup has groups of its own: _Prêts_ comes with a loan. */
@@ -265,11 +279,14 @@ export function usualLineCommands(
   const at0 = STARTER_GROUPS.findIndex((g) => g.name === u.group);
   let groupId = groupFor(state, u)?.id;
   if (groupId === undefined) {
-    groupId = ids.groups[at0] as Id;
-    // Groups were chosen before and this one wasn't: it comes with its line.
+    const starter = ids.groups[at0] as Id;
     if (
-      !commands.some((c) => c.type === "group.create" && c.body.id === groupId)
-    ) {
+      commands.some((c) => c.type === "group.create" && c.body.id === starter)
+    )
+      groupId = starter;
+    else {
+      // Groups were chosen before and this one wasn't: it comes with its line.
+      groupId = ids.group;
       const look = STARTER_GROUPS[at0] as StarterGroup;
       commands.push({ type: "group.create", body: { id: groupId, ...look } });
     }
