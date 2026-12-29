@@ -10,10 +10,10 @@ import { type SlipStack, type SlipView, stackSlips } from "../objects/slips";
 import { FEATURE_KEYS, type FeatureKey } from "./feature-keys";
 
 /**
- * Pockets set up before this release see no slip.
- * SHIP: set it to the release moment (round plan, Ship checklist).
+ * Pockets set up before this release (29 December 2026, noon in Paris) see
+ * no slip.
  */
-export const DISCOVERY_FROM = "2026-12-28T00:00:00.000Z";
+export const DISCOVERY_FROM = "2026-12-29T11:00:00.000Z";
 /** And none after this many days. */
 export const DISCOVERY_DAYS = 30;
 
