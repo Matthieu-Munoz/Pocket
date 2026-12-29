@@ -473,6 +473,76 @@ describe("month.begin at the end of setup", () => {
   });
 });
 
+describe("automatic lines before setup is done", () => {
+  /** On the 20th, Téléphone's day, with the line just made automatic. */
+  const dueToday = () => {
+    const s = inSetup("2026-12-20");
+    s.edit("line", ID.telephone, { automatic: true });
+    return s;
+  };
+  const post = (s: Ledger) => s.ok({ type: "automatic.materialize" }).logged;
+
+  it("due today, one waits for the last step: listed there, in no balance, then logged once if ticked", () => {
+    const s = dueToday();
+    expect(post(s)).toBe(0);
+    expect(s.state.all("transaction")).toEqual([]);
+    const step = beginPreview(s.state, s.today, "");
+    expect(step.accounts[0]?.balance).toBe(115000);
+    expect(step.lines[0]).toMatchObject({
+      lineId: ID.telephone,
+      dueToday: true,
+      ticked: false,
+    });
+    const { start, left: figure } = begin(s, {
+      kept: [ID.telephone, ID.epargne],
+    });
+    expect(start.held).toEqual([]);
+    expect([post(s), post(s)]).toEqual([1, 0]);
+    expect(s.state.all("transaction")).toMatchObject([
+      { lineId: ID.telephone, date: "2026-12-20", beforePocket: false },
+    ]);
+    expect(s.accountBalance(ID.courant)).toBe(115000 - 1600);
+    expect(left(s)).toBe(figure);
+  });
+
+  it("taken before the balance was typed and left unticked, it counts once", () => {
+    const s = dueToday();
+    post(s);
+    begin(s, { ...typed(113400), kept: [ID.epargne] });
+    expect(post(s)).toBe(0);
+    expect(s.accountBalance(ID.courant)).toBe(113400);
+  });
+
+  it("nothing due before the start day is logged once a setup left halfway ends", () => {
+    const s = inSetup("2026-12-06");
+    s.edit("line", ID.loyer, { automatic: true });
+    expect(post(s)).toBe(0);
+    s.at(d("2026-12-15"));
+    expect(post(s)).toBe(0);
+    begin(s);
+    expect(post(s)).toBe(0);
+    expect(s.accountBalance(ID.courant)).toBe(115000);
+  });
+
+  it("an entry an older app logged during setup stays, in the balance typed, and isn't logged again", () => {
+    const s = dueToday();
+    expect(s.materialize()).toBe(1);
+    expect(post(s)).toBe(0);
+    const [entry] = s.state.all("transaction");
+    const { start } = begin(s, typed(113400));
+    expect(start.held).toEqual([entry?.id]);
+    expect(post(s)).toBe(0);
+    expect(s.accountBalance(ID.courant)).toBe(113400);
+    expect(left(s)).toBe(113400 + 5000 - 10000);
+  });
+
+  it("no settings yet (a pull cut short): nothing is logged", () => {
+    const s = dueToday();
+    s.drop("settings", SETTINGS);
+    expect(post(s)).toBe(0);
+  });
+});
+
 describe("a restart", () => {
   it("over an old setup: every row kept, the balances typed, 1 084 €", () => {
     const s = oldSetup();

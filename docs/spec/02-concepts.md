@@ -209,7 +209,7 @@ So the same euros are never both sent to a pot and kept on the line.
 
 ### Lines on their day
 
-When a dated line's due day arrives, it is logged by itself (automatic on) or shows as _due_ (automatic off), on the line's default account. Lines still due keep counting at their planned amount in _left to spend_ until the month closes (see [month close](#month-close) for what happens to those still due then).
+When a dated line's due day arrives, it is logged by itself (automatic on) or shows as _due_ (automatic off), on the line's default account. Until setup is finished, nothing is logged by itself: its last step asks what is still to come, and a line due today ticked there is logged as setup ends. Lines still due keep counting at their planned amount in _left to spend_ until the month closes (see [month close](#month-close) for what happens to those still due then).
 
 ### Coming months
 

@@ -1,10 +1,11 @@
 // Automatic entries on the phone (design §5.3, `automatic.materialize`):
-// the store logs the ones due when it opens, when the day changes, and after
-// each complete pull (another device's plan may have made one due). The
-// day is also checked by a timer at the next midnight in Paris on the
-// corrected clock (the one `deviceToday()` reads), so a phone
-// left open overnight with nothing syncing logs the new day's entries. The
-// command is deterministic, so two devices' entries are the same records.
+// the store logs the ones due when it opens, when the day changes, after
+// each complete pull (another device's plan may have made one due) and when
+// setup ends (the command logs nothing before). The day is also checked by a
+// timer at the next midnight in Paris on the corrected clock (the one
+// `deviceToday()` reads), so a phone left open overnight with nothing syncing
+// logs the new day's entries. The command is deterministic, so two devices'
+// entries are the same records.
 // Pure of React and native modules: the root layout starts it.
 import { type IsoDate, POCKET_TIME_ZONE } from "@pocket/shared";
 import { correctedNow } from "@/data/today";
@@ -55,13 +56,15 @@ export type AutomaticSource = {
   lastSyncedAt(): string | null;
   /** Includes local-only imports with no sync timestamp. */
   receivedPlanVersion?(): number;
+  /** Setup's end makes the lines kept in its last step due, offline too. */
+  setupDone?(): boolean;
   subscribe(listener: () => void): () => void;
 };
 
 /**
- * Runs `materialize` once the store is ready, then again whenever the day
- * or the last complete pull changes: the day is looked at on each change
- * and on `nextDay`'s timer. Never two at once: a change while one runs
+ * Runs `materialize` once the store is ready, then again whenever the day,
+ * the last complete pull or setup's end changes: they are looked at on each
+ * change and on `nextDay`'s timer. Never two at once: a change while one runs
  * runs it once more after. Returns the unsubscribe (the timer stops too).
  */
 export function watchAutomatic(
@@ -80,7 +83,7 @@ export function watchAutomatic(
     }
     // Keep the last completed key. Do not mark the unchecked day seen.
     if (source.syncing()) return;
-    const key = `${today()}|${source.lastSyncedAt() ?? ""}|${source.receivedPlanVersion?.() ?? 0}`;
+    const key = `${today()}|${source.lastSyncedAt() ?? ""}|${source.receivedPlanVersion?.() ?? 0}|${source.setupDone?.() ?? true}`;
     if (key === seen) return;
     seen = key;
     if (running) {

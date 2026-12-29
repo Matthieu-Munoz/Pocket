@@ -394,6 +394,66 @@ test.describe("setup's last step", () => {
   });
 });
 
+test.describe("setup taken up again while the sync is slow", () => {
+  // Loyer is due today, the 5th, and logs itself.
+  const world = firstMonthWorld({ current: 115000, cash: 5000 });
+  test.use({
+    seed: {
+      ...world,
+      lines: world.lines.map((l) =>
+        l.id === L.loyer ? { ...l, automatic: true } : l,
+      ),
+    },
+  });
+
+  test("an automatic line due today waits for the last step, then is logged once @2026-12-05", async ({
+    page,
+  }) => {
+    await openStep(page);
+    await expect(line(page, "Loyer")).not.toBeChecked();
+    // Home asks for what is due to be logged; that waits for the sync, which
+    // ends only once setup is open again.
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    for (const url of ["**/api/sync/changes*", "**/api/devices/key"])
+      await page.route(url, async (route) => {
+        await held;
+        await route.continue();
+      });
+    await page.goto("/");
+    await page
+      .getByRole("link", { name: "Reprendre les premiers pas" })
+      .click();
+    await expect(page).toHaveURL("/setup/already");
+    await expect(line(page, "Loyer")).toBeVisible();
+    const synced = page.waitForResponse("**/api/sync/changes*");
+    release();
+    await (await synced).finished();
+    // Long enough for the entry to be written, if one were.
+    await page.waitForTimeout(1000);
+    await expect(line(page, "Loyer")).not.toBeChecked();
+    await expect(main(page)).toContainText("1 200,00 €");
+
+    // Ticked, it is still to come: logged once setup ends, never "before Pocket".
+    await line(page, "Loyer").check();
+    // 1 200 − 780 − 16 − 100 − 300 of Courses = 4 €.
+    await begin(page, "4,00 €");
+    await expect
+      .poll(async () =>
+        (await relayState(pocketOf(page)))
+          .all("transaction")
+          .map((t) => [t.lineId, t.date, t.source]),
+      )
+      .toEqual([[L.loyer, "2026-12-05", "automatic"]]);
+    await waitForPush(page);
+    const state = await relayState(pocketOf(page));
+    expect(state.all("firstMonth")[0]?.held).toEqual([]);
+    await expect(homeForecast(page)).toContainText("4,00 €");
+  });
+});
+
 test.describe("the restart of a first month under way", () => {
   // Set up before the start existed: Salaire and Loyer are waiting to be
   // confirmed, 42 € of Courses typed on the 10th. 2 400 − 896 − 42 − 258 still
