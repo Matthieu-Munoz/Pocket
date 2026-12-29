@@ -2,6 +2,10 @@
 // as `ensureAutomaticLogged`'s successor; Task L2). The store runs it at
 // launch, on foreground and after each pull.
 //
+// - Nothing is logged until setup is done (`settings.setupDoneAt`). Its last
+//   step asks which lines are still to come and what the accounts hold: an
+//   entry logged before it would leave the list and move the balance shown.
+//   No settings (a pull cut short) reads the same.
 // - Months covered: from the later of the first budget month and the month
 //   after the latest month with a close, reopened or not, through the latest
 //   month today is in, the budget's or an active account's own: a month ever
@@ -65,6 +69,7 @@ import type { AutomaticEntry } from "../engine/types";
 import { idFor } from "../local/ids";
 import type { DataOf } from "../local/records";
 import type { LocalState } from "../local/types";
+import { settingsOf } from "../views/support";
 import { countsItsPayments, entryDueOf, repayWrites } from "./account-month";
 import {
   closedMonthsOf,
@@ -167,7 +172,8 @@ const sameMonth = (a: IsoDate, b: IsoDate) => monthOf(a) === monthOf(b);
 /**
  * The automatic entries due by `today` and not yet written, live or deleted:
  * deterministic ids, zero clock. The oldest months first, `AUTOMATIC_BATCH`
- * entries or a little more: whole months.
+ * entries or a little more: whole months. Whether setup is done is the
+ * command's to check.
  */
 export function materializeAutomatic(
   state: LocalState,
@@ -564,7 +570,8 @@ export const automaticCommands: CommandHandlers<"automatic.materialize"> = {
     const rules = ledgerRules(state);
     const settled = settleEntries(state, rules, ctx);
     let now = ledgerWithWrites(state, settled, ctx);
-    const logged = materializeAutomatic(now, ctx.today);
+    const setupDone = (settingsOf(state)?.setupDoneAt ?? null) !== null;
+    const logged = setupDone ? materializeAutomatic(now, ctx.today) : [];
     // With every account on the budget's month an entry is known by its month
     // alone: one another device logged on an account's old month shows once
     // this one is logged.

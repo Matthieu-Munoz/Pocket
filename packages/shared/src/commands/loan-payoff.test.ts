@@ -18,6 +18,7 @@ function paid(amount: number, automatic = false, principal = 509) {
   const startingDate = "2026-10-01" as IsoDate;
   const s = new TestStore(null, startingDate);
   s.ok({ type: "settings.startDay", body: { startDay: 1 } });
+  s.ok({ type: "setup.patch", body: { done: true } });
   const account = (
     name: string,
     kind: "current" | "loan",

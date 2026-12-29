@@ -22,7 +22,7 @@ export const writes = createWrites({
 
 let stopAutomatic: (() => void) | null = null;
 
-/** Logs the automatic entries due, now, after each pull and at each new day (once per launch). */
+/** Logs the automatic entries due, now, after each pull, at each new day and when setup ends (once per launch). */
 export function startAutomatic(): void {
   if (stopAutomatic) return;
   const c = localController();
@@ -32,6 +32,8 @@ export function startAutomatic(): void {
       syncing: () => c.getSyncStatus().state === "sending",
       lastSyncedAt: () => c.getSyncStatus().lastSyncedAt,
       receivedPlanVersion: () => openStore()?.receivedPlanVersion ?? 0,
+      setupDone: () =>
+        (openStore()?.state.all("settings")[0]?.setupDoneAt ?? null) !== null,
       subscribe: c.subscribe,
     },
     () => deviceToday(),
