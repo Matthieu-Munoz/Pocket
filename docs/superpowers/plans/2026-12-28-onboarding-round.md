@@ -185,7 +185,43 @@ Built on 28 December 2026 in one day, on `onboarding-round`. No migration. Six l
 
 **After the last emulator check,** three small changes were made that it did not see: the tour's guard restarts for a second sheet, setup calls off TalkBack's move when another sheet opens, and a test. Calling a move off is unit tested; the guard's restart is not.
 
-## Ship checklist (on the owner's word)
+## Shipped
 
-- [ ] Set `DISCOVERY_FROM` to the release moment.
-- [ ] Web and APK together.
+**29 December 2026, on the owner's word ("Perfect, fully deploy to prod"): `main` and production `85fcf774`, APK 3820.** Web live at 12:22, APK at 12:26 (Paris). No migration. `DISCOVERY_FROM` is 12:00 that day. The five questions above are still open, and nothing was changed for them. The five motions stay unverified on a phone.
+
+**Checked in production**
+
+- **Backup:** `/opt/pocket-backups/pocket-20261229-111926.sql.gz`, restored in a throwaway database: the same counts as production, table by table. The deploy took its own, `pocket-20261229-112213.sql.gz`.
+- **Web:** health, version and build hash; every table's row count the same before and after (130 records, 3 devices); no error in the web log; the sign-in page in Chromium and WebKit.
+- **APK:** the published file's checksum, version code, commit and release key; a fresh install starts on the sign-in page in an emulator. The update check offers 3820.
+
+**Not checked:** anything signed in, a real phone, the update over 3756 (no older release was left to start from).
+
+**Going back:** the web's previous image is `pocket-web:previous` (`902778d0`), first case of [deploy/README.md § 6](../../../deploy/README.md); the server's nightly clean-up removes it, then rebuild from `902778d0`. No database restore. Android refuses a lower version code: revert on `main`, deploy, then publish again.
+
+### The release gate: three red runs, then a green one
+
+`pnpm verify --docker` on `85fcf774` (`f34f184f` and the slips' start date), 29 December. Load is the Mac's one-minute average; the red runs shared it with other projects.
+
+| Run | Time           | Load         | Result                                                                                             |
+| --- | -------------- | ------------ | -------------------------------------------------------------------------------------------------- |
+| 1   | 09:14 to 09:54 | 60 to 80     | 763 browser tests pass, 2 fail, 88 not run; unit tests cut short                                   |
+| 2   | 10:07 to 10:31 | about 35     | 850 pass, 2 fail; every other step passes                                                          |
+| 3   | 11:05 to 11:33 | 15, up to 78 | 1 unit test fails, 2 browser tests fail, the browser suite cut short                               |
+| 4   | 11:56 to 12:19 | 7 at start   | **Every step passes:** 852 browser tests, 68 skipped as before; unit tests, bundle, Docker, motion |
+
+No test was changed, skipped or loosened between the runs.
+
+- `activity-actions.spec.ts:55` ran out of its 30 s; `french-typography.test.ts` too, for 2 s of work alone.
+- `plan.spec.ts:361` met the race below.
+- `typed-amounts.spec.ts:139`, 25 times under load: 11 failures on `902778d0`, 4 on `85fcf774`. Older than the round; cause not pinned down.
+- `typed-amounts.spec.ts:163`: its forced click most likely hit a keypad key while the sheet was still rising (from the trace). 0 failures in 25 on both commits.
+- `addresses.spec.ts:764` and `plan-rollover.spec.ts:384`: details lost, the run was stopped before writing them. 3 passes out of 3 alone.
+
+### Found: automatic lines posted during setup
+
+Older than this round, and in production. Opening Home asks for the due automatic lines (`useAutomaticEntries`), which waits for the running sync. Back in setup by then, an automatic line due today is posted as soon as it is added. Step 4 no longer lists it, the balance shown already includes it, and Plan marks it _avant Pocket_. The totals were right in the case reproduced; a payment taken before the balance was typed would count twice until that balance is corrected.
+
+To reproduce: in `plan.spec.ts`, delay `/api/sync/changes` and `/api/devices/key` by 1.5 s before the click on _Reprendre les premiers pas_.
+
+Fixed apart, not shipped: `f83429e4` on `claude/elated-saha-1c271c`, both apps. It still needs the full gate.
